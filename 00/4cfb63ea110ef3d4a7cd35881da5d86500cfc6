@@ -1,0 +1,16 @@
+tests/unit/components/questions/Dropzone.spec.js
+  h_2231ff2aa93473 484-515
+tests/unit/components/questions/QuestionBranch.spec.js
+  h_2231ff2aa93473 38-39,226-272
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "004cfb63ea110ef3d4a7cd35881da5d86500cfc6",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
