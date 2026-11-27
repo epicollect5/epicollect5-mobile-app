@@ -359,9 +359,23 @@ export const branchEntryService = {
                 return;
             }
 
-            //on PWA, just remove branches from store
+            //on PWA, remove only this branch's unsaved entry from the queue,
+            //keeping the saved sibling branches queued for the owner entry
+            //upload: the whole-queue cleanup belongs to the parent-entry
+            //discard path (entry-service.removeTempBranches)
             if (rootStore.isPWA) {
-                rootStore.queueTempBranchEntriesPWA = {};
+                const ownerInputRef = self.entry.ownerInputRef;
+                const queuedBranches = rootStore.queueTempBranchEntriesPWA[ownerInputRef];
+                if (queuedBranches !== undefined) {
+                    const filteredBranches = queuedBranches.filter((branch) => {
+                        return branch.id !== self.entry.entryUuid;
+                    });
+                    if (filteredBranches.length > 0) {
+                        rootStore.queueTempBranchEntriesPWA[ownerInputRef] = filteredBranches;
+                    } else {
+                        delete rootStore.queueTempBranchEntriesPWA[ownerInputRef];
+                    }
+                }
                 resolve();
             } else {
                 //on native app, delete them from database
