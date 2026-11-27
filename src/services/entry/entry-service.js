@@ -371,7 +371,11 @@ export const entryService = {
             }, (error) => {
                 console.log(error);
                 const inputErrors =[];
-                if (error.data.errors) {
+                //uploadEntryPWA rejects with error.response: undefined on a
+                //dropped connection, or a body without the ec5 errors envelope
+                //(e.g. a proxy 502 html page). There is nothing to map: reject
+                //with the original value (the UI catch guards on it too)
+                if (error?.data?.errors) {
                     //add global errors (if any) to store
                     const inputsExtra = projectModel.getExtraInputs();
                     error.data.errors.forEach((error) => {

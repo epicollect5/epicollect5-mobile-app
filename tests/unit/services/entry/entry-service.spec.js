@@ -380,6 +380,27 @@ describe('entryService.saveEntryPWA', () => {
         expect(store.queueBranchUploadErrorsPWA).toEqual({});
     });
 
+    it('bails out completely when the hierarchy entry upload fails without a server error shape', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const { webService } = await import('@/services/web-service');
+        //webService rethrows error.response, undefined when the connection
+        //drops: the handler must reject with it as-is. A throw here (unguarded
+        //error.data.errors) would leave the outer promise pending forever and
+        //the save progress dialog stuck on screen
+        webService.uploadEntryPWA.mockRejectedValue(undefined);
+        useRootStore.mockReturnValue({
+            queueBranchUploadErrorsPWA: {},
+            queueGlobalUploadErrorsPWA: [],
+            queueTempBranchEntriesPWA: {}
+        });
+
+        await expect(entryService.saveEntryPWA()).rejects.toBeUndefined();
+
+        //the save stopped at the hierarchy entry (no branch uploads attempted)
+        expect(webService.uploadEntryPWA).toHaveBeenCalledTimes(1);
+        expect(useRootStore().queueGlobalUploadErrorsPWA).toEqual([]);
+    });
+
     it('caches branch upload errors even when the last-processed branch succeeds', async () => {
         const { useRootStore } = await import('@/stores/root-store');
         const { webService } = await import('@/services/web-service');
