@@ -5,11 +5,20 @@ import {useRootStore} from '@/stores/root-store';
 import {PARAMETERS} from '@/config';
 import {STRINGS} from '@/config/strings';
 import {projectModel} from '@/models/project-model.js';
+import {utilsService} from '@/services/utilities/utils-service';
 
 export async function saveEntryPWA(state, quit) {
     const rootStore = useRootStore();
     const language = rootStore.language;
     const labels = STRINGS[language].labels;
+
+    //bail out before any upload on a dropped connection: the save fires
+    //several requests in sequence (hierarchy entry, then each queued branch)
+    //and a dead connection rejects them with no server error shape to show
+    if (!(await utilsService.hasInternetConnection())) {
+        await notificationService.showAlert(STRINGS[language].status_codes.ec5_135, labels.error);
+        return false;
+    }
 
     function showEntrySavedSuccessScreen(response) {
         state.entrySavedPWA = true;
@@ -75,7 +84,9 @@ export async function saveEntryPWA(state, quit) {
         }
     } catch (errorResponse) {
         //random server errors bail out
-        if (!errorResponse.data?.errors) {
+        //(uploadEntryPWA rejects with error.response: undefined on a dropped
+        //connection, so the base object needs the guard too)
+        if (!errorResponse?.data?.errors) {
             console.log(errorResponse);
             notificationService.hideProgressDialog();
             await errorsService.handleWebError(errorResponse);

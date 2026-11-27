@@ -242,57 +242,60 @@ export const entryService = {
         //clear branch errors
         rootStore.queueBranchUploadErrorsPWA = {};
         rootStore.queueGlobalUploadErrorsPWA = [];
-        async function uploadBranchEntriesSequential (branchEntries) {
-
-            return new Promise((resolve) => {
-                const branchEntry = branchEntries.pop();
-                webService.uploadEntryPWA(projectSlug, branchEntry).then((response) => {
-
-                    console.log('branch entry uploaded', response);
-                    if (branchEntries.length > 0) {
-                        resolve(uploadBranchEntriesSequential(branchEntries));
-                    }
-                    else {
-                        resolve(uploadErrors);
-                    }
-                }, (error) => {
-                    console.log('branch entry upload error', error);
-                    console.log(error);
-
-                    //attach branch uuid to errors so we can identify which
-                    //branch entry failed and update UI
-                    // (branchRef is the same for multiple entries so not enough)
-                    //on pwa is needed, on native app we get it from the DB
-                    const branchErrors = error.data.errors.map((branchError) => {
-                        branchError.uuid = branchEntry.id;
-                        return branchError;
-                    });
-
-                    //cache errors (DISTINCT)
-                    uploadErrors = [...new Set([...uploadErrors, ...branchErrors])];
-                    if (branchEntries.length > 0) {
-                        resolve(uploadBranchEntriesSequential(branchEntries));
-                    }
-                    else {
-                        //group branch errors by branch input ref (source)
-
-                        rootStore.queueBranchUploadErrorsPWA = utilsService.arrayGroupBy(uploadErrors, (v) => { return v.source; });
-                        //extract global errors
-
-                        const inputsExtra = projectModel.getExtraInputs();
-                        for (const [inputRef, errors] of Object.entries(rootStore.queueBranchUploadErrorsPWA)) {
-                            if (!inputsExtra[inputRef]) {
-                                rootStore.queueGlobalUploadErrorsPWA.push(...errors);
-                            }
-                        }
-
-                        resolve(uploadErrors);
-                    }
-                });
-            });
-        }
 
         return new Promise((resolve, reject) => {
+
+            //the sequential uploader lives inside the executor on purpose: a
+            //branch upload failing without a server error shape (dropped
+            //connection, proxy 502 html page) bails out of the whole save
+            //through the outer reject
+            async function uploadBranchEntriesSequential (branchEntries) {
+
+                return new Promise((resolve) => {
+                    const branchEntry = branchEntries.pop();
+                    webService.uploadEntryPWA(projectSlug, branchEntry).then((response) => {
+
+                        console.log('branch entry uploaded', response);
+                        if (branchEntries.length > 0) {
+                            resolve(uploadBranchEntriesSequential(branchEntries));
+                        }
+                        else {
+                            resolve(uploadErrors);
+                        }
+                    }, (error) => {
+                        console.log('branch entry upload error', error);
+                        console.log(error);
+
+                        //uploadEntryPWA rejects with error.response: undefined on a
+                        //dropped connection, or a body without the ec5 errors envelope
+                        //(e.g. a proxy 502 html page). There is nothing to map: bail out
+                        //completely (the queued branches stay queued, the user retries
+                        //the whole save from the failed screen)
+                        if (!error?.data?.errors) {
+                            reject(error);
+                            return;
+                        }
+
+                        //attach branch uuid to errors so we can identify which
+                        //branch entry failed and update UI
+                        // (branchRef is the same for multiple entries so not enough)
+                        //on pwa is needed, on native app we get it from the DB
+                        const branchErrors = error.data.errors.map((branchError) => {
+                            branchError.uuid = branchEntry.id;
+                            return branchError;
+                        });
+
+                        //cache errors (DISTINCT)
+                        uploadErrors = [...new Set([...uploadErrors, ...branchErrors])];
+                        if (branchEntries.length > 0) {
+                            resolve(uploadBranchEntriesSequential(branchEntries));
+                        }
+                        else {
+                            resolve(uploadErrors);
+                        }
+                    });
+                });
+            }
 
             // Set the entry title
             entryCommonService.setEntryTitle(projectModel.getExtraForm(
@@ -337,6 +340,19 @@ export const entryService = {
 
                     //imp: collect upload errors for branches
                     const branchUploadErrors = await uploadBranchEntriesSequential(branchEntries);
+
+                    //group branch errors by branch input ref (source): done after
+                    //the loop, so it also runs when the last-processed branch
+                    //uploaded fine while an earlier one failed
+                    rootStore.queueBranchUploadErrorsPWA = utilsService.arrayGroupBy(branchUploadErrors, (v) => { return v.source; });
+                    //extract global errors
+
+                    const inputsExtra = projectModel.getExtraInputs();
+                    for (const [inputRef, errors] of Object.entries(rootStore.queueBranchUploadErrorsPWA)) {
+                        if (!inputsExtra[inputRef]) {
+                            rootStore.queueGlobalUploadErrorsPWA.push(...errors);
+                        }
+                    }
 
                     if (branchUploadErrors.length > 0) {
                         //remove uploaded temp branches, keep the failed only?
