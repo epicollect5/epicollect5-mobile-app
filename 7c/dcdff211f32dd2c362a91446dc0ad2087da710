@@ -1,0 +1,16 @@
+src/services/entry/entry-service.js
+  h_2231ff2aa93473 374-378
+tests/unit/services/entry/entry-service.spec.js
+  h_2231ff2aa93473 383-403
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7cdcdff211f32dd2c362a91446dc0ad2087da710",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
