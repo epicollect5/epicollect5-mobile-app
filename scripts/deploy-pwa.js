@@ -1,9 +1,11 @@
 // Copies the built PWA (dist/pwa/) into the server repo location defined by
 // VITE_DEPLOY_PWA (environment, or .env.local as a fallback). The target's
-// contents are wiped before the copy, so files from a previous deploy (old
-// chunks, stale sourcemaps from debug builds) cannot linger next to the new
-// ones: chunk names are hashed per build, so an overlay copy would leave
-// debris behind.
+// plain deployed files are wiped before the copy, so files from a previous
+// deploy (old chunks, stale sourcemaps from debug builds) cannot linger next
+// to the new ones: chunk names are hashed per build, so an overlay copy would
+// leave debris behind. The release/ directory is preserved so old versioned
+// archives remain available for rollback; only the current version archive is
+// rewritten on each deploy.
 //
 // Usage:
 //   npm run pwa:deploy
@@ -12,7 +14,9 @@
 // target is missing, relative or not a directory: deploying to a wrong or
 // half-configured location must stop here, not surface later as a broken app.
 
-import { cpSync, existsSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
@@ -48,8 +52,9 @@ export const hasDeployPathOverlap = (distDir, targetDir) => {
 //- the PWA pins rootStore.language to 'en' (boot-pwa), so only en.json of the
 //  status-codes set is ever requested (native builds keep them all in public/)
 const STATUS_CODES_DIR = 'assets/ec5-status-codes/';
+const RELEASE_DIR = 'releases';
 
-const isExcludedFromDeploy = (relativePath) => {
+export const isExcludedFromDeploy = (relativePath) => {
     if (relativePath === 'index.html' || relativePath === 'robots.txt') {
         return true;
     }
@@ -62,22 +67,101 @@ const isExcludedFromDeploy = (relativePath) => {
     return false;
 };
 
+export const getPwaVersion = (rootDir = ROOT) => {
+    const packageJsonPath = join(rootDir, 'package.json');
+    const { version } = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
+    if (!version || typeof version !== 'string') {
+        throw new Error('Missing version in ' + packageJsonPath);
+    }
+    return version;
+};
+
+export const getPwaArchiveName = (version) => `pwa-${version}.tar.gz`;
+
+const collectDeployableFiles = (dir, baseDir = dir) => {
+    const files = [];
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = join(dir, entry.name);
+        if (entry.isDirectory()) {
+            files.push(...collectDeployableFiles(fullPath, baseDir));
+            continue;
+        }
+        if (!entry.isFile()) {
+            continue;
+        }
+        const relativePath = relative(baseDir, fullPath).split('\\').join('/');
+        if (!isExcludedFromDeploy(relativePath)) {
+            files.push(relativePath);
+        }
+    }
+    return files.sort();
+};
+
+export const createPwaArchive = (distDir, archivePath) => {
+    const files = collectDeployableFiles(distDir);
+    const stagingDir = mkdtempSync(join(tmpdir(), 'pwa-deploy-archive-'));
+    try {
+        for (const relativePath of files) {
+            const sourcePath = join(distDir, relativePath);
+            const targetPath = join(stagingDir, relativePath);
+            mkdirSync(dirname(targetPath), { recursive: true });
+            cpSync(sourcePath, targetPath);
+        }
+        mkdirSync(dirname(archivePath), { recursive: true });
+        rmSync(archivePath, { force: true });
+        const result = spawnSync('tar', ['-czf', archivePath, '-C', stagingDir, '.'], {
+            encoding: 'utf8'
+        });
+        if (result.error) {
+            throw result.error;
+        }
+        if (result.status !== 0) {
+            throw new Error(result.stderr || result.stdout || 'tar failed with status ' + result.status);
+        }
+    } finally {
+        rmSync(stagingDir, { recursive: true, force: true });
+    }
+    return archivePath;
+};
+
 /*
  * False positive (review): failed deploy wipes target before copy completes — by design. See docs/known-review-false-positives.md
  * (`scripts/deploy-pwa.js`, `deploy()` wipe-then-copy).
  */
-const deploy = (distDir, targetDir) => {
-    //wipe the target's contents, keeping the directory itself
-    for (const entry of readdirSync(targetDir)) {
-        rmSync(join(targetDir, entry), { recursive: true, force: true });
-    }
-    cpSync(distDir, targetDir, {
-        recursive: true,
-        filter: (srcPath) => {
-            const relativePath = relative(distDir, srcPath);
-            return relativePath === '' || !isExcludedFromDeploy(relativePath);
+export const deploy = (distDir, targetDir, version = getPwaVersion()) => {
+    const archiveName = getPwaArchiveName(version);
+    const archiveTempDir = mkdtempSync(join(tmpdir(), 'pwa-deploy-tar-'));
+    const archiveTempPath = join(archiveTempDir, archiveName);
+
+    try {
+        createPwaArchive(distDir, archiveTempPath);
+
+        //wipe plain deployed contents, keeping release/ for rollback archives
+        for (const entry of readdirSync(targetDir)) {
+            if (entry === RELEASE_DIR) {
+                continue;
+            }
+            rmSync(join(targetDir, entry), { recursive: true, force: true });
         }
-    });
+
+        //same-version redeploys rewrite the current archive; keep older archives
+        const releaseDir = join(targetDir, RELEASE_DIR);
+        mkdirSync(releaseDir, { recursive: true });
+        rmSync(join(releaseDir, archiveName), { force: true });
+
+        cpSync(distDir, targetDir, {
+            recursive: true,
+            filter: (srcPath) => {
+                const relativePath = relative(distDir, srcPath);
+                return relativePath === '' || !isExcludedFromDeploy(relativePath);
+            }
+        });
+
+        cpSync(archiveTempPath, join(releaseDir, archiveName));
+        return join(releaseDir, archiveName);
+    } finally {
+        rmSync(archiveTempDir, { recursive: true, force: true });
+    }
 };
 
 const main = () => {
@@ -112,8 +196,10 @@ const main = () => {
         process.exit(1);
     }
 
-    deploy(distDir, targetDir);
+    const version = getPwaVersion();
+    const archivePath = deploy(distDir, targetDir, version);
     console.log('PWA deployed to ' + targetDir);
+    console.log('PWA archive written to ' + archivePath);
 };
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
