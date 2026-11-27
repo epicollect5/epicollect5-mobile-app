@@ -481,6 +481,38 @@ describe('Dropzone upload overlay', () => {
         expect(waitOverlayStore.pendingKey).toBe(null);
     });
 
+    it('commits the media answer only after a successful upload', async () => {
+        webService.uploadFilePWA.mockResolvedValue({data: {}});
+        const wrapper = factory({
+            type: PARAMETERS.QUESTION_TYPES.PHOTO,
+            filename: 'answer.jpg',
+            filestate: PARAMETERS.PWA_FILE_STATE.CACHED
+        });
+        await wrapper.vm.$nextTick();
+
+        await dropFile(wrapper, new File(['photo'], 'answer.jpg', {type: 'image/jpeg'}));
+
+        //the answer may reference the filename only once the upload succeeded
+        expect(wrapper.emitted('file-dropped')).toEqual([['answer.jpg']]);
+    });
+
+    it('does not commit the media answer when the upload fails', async () => {
+        webService.uploadFilePWA.mockRejectedValue({statusText: 'boom', status: 500});
+        const wrapper = factory({
+            type: PARAMETERS.QUESTION_TYPES.PHOTO,
+            filename: 'answer.jpg',
+            filestate: PARAMETERS.PWA_FILE_STATE.CACHED
+        });
+        await wrapper.vm.$nextTick();
+
+        await dropFile(wrapper, new File(['photo'], 'answer.jpg', {type: 'image/jpeg'}));
+
+        //a failed upload must leave the previous answer and cached-file state
+        //untouched: file-dropped is never emitted (file-error follows only
+        //after handleWebError's async alert, which jsdom cannot resolve)
+        expect(wrapper.emitted('file-dropped')).toBeUndefined();
+    });
+
     it('shows an audio or video preview as soon as its url is known', () => {
         const audio = factory({
             type: PARAMETERS.QUESTION_TYPES.AUDIO,

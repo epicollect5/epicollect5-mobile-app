@@ -35,7 +35,8 @@ vi.mock('@/use/entries/fetch-branch-entries', () => ({
 vi.mock('@/services/notification-service', () => ({
     notificationService: {
         showProgressDialog: vi.fn(() => Promise.resolve()),
-        hideProgressDialog: vi.fn()
+        hideProgressDialog: vi.fn(),
+        confirmSingle: vi.fn(() => Promise.resolve(true))
     }
 }));
 
@@ -220,5 +221,52 @@ describe('QuestionBranch PWA owner url restore', () => {
 
         expect(routerMock.replace).toHaveBeenCalled();
         expect(replaceStateSpy).not.toHaveBeenCalled();
+    });
+});
+
+describe('QuestionBranch PWA removeBranchPWA queue integrity', () => {
+    beforeEach(() => {
+        setActivePinia(createPinia());
+        vi.clearAllMocks();
+        const rootStore = seedStore();
+        rootStore.isPWA = true;
+    });
+
+    it('removes the branch from the full queue, keeping entries beyond the loaded page', async () => {
+        const rootStore = useRootStore();
+        const wrapper = await factory();
+
+        //the queue holds 30 branches, only the first page (25) is displayed
+        const queue = [];
+        for (let i = 1; i <= 30; i++) {
+            queue.push({id: 'branch-' + i});
+        }
+        rootStore.queueTempBranchEntriesPWA['input-ref'] = queue;
+        pwaVm(wrapper).state.branchEntries = queue.slice(0, PARAMETERS.ENTRIES_PER_PAGE);
+
+        await pwaVm(wrapper).removeBranchPWA('branch-1');
+        await flushPromises();
+
+        const updatedQueue = rootStore.queueTempBranchEntriesPWA['input-ref'];
+        expect(updatedQueue).toHaveLength(29);
+        expect(updatedQueue.some((entry) => entry.id === 'branch-1')).toBe(false);
+        //branches beyond the displayed page are preserved
+        expect(updatedQueue.some((entry) => entry.id === 'branch-30')).toBe(true);
+        //displayed list drops the deleted branch only
+        expect(pwaVm(wrapper).state.branchEntries).toHaveLength(24);
+    });
+
+    it('removes the queue key when the last queued branch is deleted', async () => {
+        const rootStore = useRootStore();
+        const wrapper = await factory();
+
+        rootStore.queueTempBranchEntriesPWA['input-ref'] = [{id: 'branch-1'}];
+        pwaVm(wrapper).state.branchEntries = [{id: 'branch-1'}];
+
+        await pwaVm(wrapper).removeBranchPWA('branch-1');
+        await flushPromises();
+
+        expect(rootStore.queueTempBranchEntriesPWA).not.toHaveProperty('input-ref');
+        expect(pwaVm(wrapper).state.branchEntries).toEqual([]);
     });
 });
