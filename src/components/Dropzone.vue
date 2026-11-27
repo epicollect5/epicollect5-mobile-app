@@ -259,6 +259,11 @@ export default {
                         state.filesource = getMediaUrlPWA(filename, props.type, PARAMETERS.PWA_FILE_STATE.CACHED);
                     }
                     state.loadingError = false;
+
+                    //the upload succeeded: only now the answer may commit the
+                    //filename (the failure path must leave the previous answer
+                    //and cached-file state untouched)
+                    context.emit('file-dropped', filename);
                   },
                   async (error) => {
                     //todo: handle error
@@ -270,7 +275,6 @@ export default {
                   }
               )
               .finally(() => {
-                context.emit('file-dropped', filename);
                 setTimeout(() => {
                   state.isDraggingOver = false;
                 }, PARAMETERS.DELAY_LONG);
