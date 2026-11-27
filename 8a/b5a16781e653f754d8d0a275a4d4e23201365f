@@ -1,0 +1,14 @@
+src/components/platform/BranchPwa.vue
+  h_2231ff2aa93473 136-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ab5a16781e653f754d8d0a275a4d4e23201365f",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
