@@ -1,5 +1,18 @@
 ## Release Notes
 
+# 98.7.0 - build 9870
+
+ - PWA: dedicated PWA build and boot path, with separate native/PWA outputs, deploy tooling, and a dev loop served by the Laravel page.
+ - PWA: file uploads show a wait overlay that blocks navigation until the upload settles; photo previews wait for the image to load before clearing the overlay.
+ - PWA: entry navigation is guarded while a file is uploading, and "add another entry" resets entry state so stale answers are not reused.
+ - PWA: error reporting is gated behind a consent toast, controlled by the Rollbar consent environment flag.
+ - PWA: dropzone previews and rejection messages were reworked, server save responses are surfaced as toasts, and upload/uniqueness responses are handled correctly.
+ - Location: manual coordinate edits report accuracy correctly, clearing both coordinates drops the marker and answer, pending map work is cancelled on unmount, and Update Location/Search/locate controls have accessible labels.
+ - Boot: native boot no longer reports openDB/migrateDB failures before the collect-errors preference is known; opted-in users still receive held boot failures.
+ - Validation and entry flow: concurrent validation no longer hides errors, group uniqueness errors are reported on the child input, and missing inputs are guarded when a project is destroyed.
+ - UI and notifications: confirmation prompts cannot be dismissed by the backdrop, back-button prompt stacking is prevented, numeric chip interaction is restricted to icons and input, and the sticky toast handle is kept on dismiss.
+ - Build and tooling: the release web bundle is verified, font subset builds are reproducible and pinned, Node.js 24.x is required, and Android Capacitor web dir/plugin registrations are updated.
+
 # 98.6.2 - build 9862
 
  - Restoring the question regex pattern flags: an accidental edit had broken the flags expression, so answers with multi-byte characters (e.g. accented text) could be matched incorrectly; UTF-aware pattern matching is back.
