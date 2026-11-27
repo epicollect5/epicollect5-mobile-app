@@ -1,0 +1,18 @@
+tests/unit/services/entry/branch-entry-service.spec.js
+  h_2231ff2aa93473 5,403-465
+tests/unit/services/entry/entry-service.spec.js
+  h_2231ff2aa93473 233-249,353-425
+tests/unit/services/entry/save-entry-pwa.spec.js
+  h_2231ff2aa93473 6,42-47,54-60,214-278
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "963630f7029364ad468369fdc277795c7ff4d60a",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
