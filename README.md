@@ -118,8 +118,12 @@ at build time include `VITE_ROLLBAR_POST_TOKEN` (required by the prod builds),
   - Disables debug mode and uniqueness bypass
   - Runs tests before building (`prepwa:prod`)
 
-- **`npm run pwa:deploy`** - Build for production and copy into the server
-  repo location (`VITE_DEPLOY_PWA`)
+- **`npm run pwa:deploy`** - Build for production, copy the deployed plain
+  files into the server repo location (`VITE_DEPLOY_PWA`), and write a
+  versioned deployed-payload archive at `releases/pwa-${version}.tar.gz`
+  - Plain deployed files are wiped before copy; `releases/` is preserved
+  - Redeploying the same version rewrites `releases/pwa-${version}.tar.gz`;
+    archives for other versions are kept for rollback/hotfix
 
 - **`npm run pwa:debug`** - Build PWA unminified (debug features in builds only)
 
