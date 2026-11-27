@@ -133,17 +133,25 @@ export default {
 				);
 
 				if (confirmed) {
-					//remove branch from store
+					//remove the branch from the complete queued collection, which
+					//may hold entries beyond the currently displayed pages
+					const queuedEntries = rootStore.queueTempBranchEntriesPWA[props.inputRef];
+					if (queuedEntries !== undefined) {
+						const filteredQueue = queuedEntries.filter((entry) => {
+							return entry.id !== id;
+						});
+						if (filteredQueue.length > 0) {
+							rootStore.queueTempBranchEntriesPWA[props.inputRef] = filteredQueue;
+						} else {
+							//remove branch key when no branch entries
+							delete rootStore.queueTempBranchEntriesPWA[props.inputRef];
+						}
+					}
+
+					//remove branch from displayed entries
 					state.branchEntries = state.branchEntries.filter((entry) => {
 						return entry.id !== id;
 					});
-
-					if (state.branchEntries.length > 0) {
-						rootStore.queueTempBranchEntriesPWA[props.inputRef] = state.branchEntries;
-					} else {
-						//remove branch key when no branch entries
-						delete rootStore.queueTempBranchEntriesPWA[props.inputRef];
-					}
 				}
 			},
 			async editBranchPWA(id) {
