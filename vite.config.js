@@ -53,14 +53,25 @@ export default defineConfig(({ mode, command }) => {
             //DevTools on debug builds; they are never deployed (deploy-pwa.js
             //excludes *.map)
             sourcemap: true,
-            minify: isDebug ? false : 'esbuild',
+            minify: isDebug ? false : 'oxc',
             cssMinify: isDebug ? false : 'esbuild',
-            esbuild: {
-                // strip noisy logs in prod but keep console.error for observability
-                pure: isDebug ? [] : ['console.log', 'console.warn']
-            },
-            rollupOptions: {
+            rolldownOptions: {
                 output: {
+                    minify: isDebug ? false : {
+                        compress: {
+                            treeshake: {
+                                manualPureFunctions: [
+                                    'console.log',
+                                    'console.warn',
+                                    'console.error',
+                                    'console.debug',
+                                    'console.trace'
+                                ]
+                            }
+                        },
+                        mangle: true,
+                        codegen: true
+                    },
                     //PWA: content-hashed names, cache busting without ?v= (relative
                     //chunk imports carry the hashes; the blade reads the manifest).
                     //Native: stable names as before - its web bundle ships inside
