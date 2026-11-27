@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { branchEntryService } from '@/services/entry/branch-entry-service';
 import { mediaService } from '@/services/entry/media-service';
 import { entriesDownloadProgressService } from '@/services/utilities/entries-download-progress-service';
+import { PARAMETERS } from '@/config';
 
 vi.mock('@/stores/root-store', () => ({
     useRootStore: vi.fn(() => ({
@@ -397,5 +398,68 @@ describe('branchEntryService.setUpExisting media agreement', () => {
         mediaService.getEntryStoredMedia.mockRejectedValue(new Error('db gone'));
 
         await expect(branchEntryService.setUpExisting(branchEntry({}))).rejects.toThrow('db gone');
+    });
+});
+
+describe('branchEntryService.removeTempBranches', () => {
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        branchEntryService.action = PARAMETERS.ENTRY_ADD;
+        branchEntryService.entry = {};
+    });
+
+    it('on PWA quit, removes only the quitting branch, preserving saved sibling branches', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const store = {
+            isPWA: true,
+            queueTempBranchEntriesPWA: {
+                'input-1': [{ id: 'branch-a' }, { id: 'branch-b' }, { id: 'branch-c' }]
+            }
+        };
+        useRootStore.mockReturnValueOnce(store);
+        branchEntryService.entry = { entryUuid: 'branch-b', ownerInputRef: 'input-1' };
+
+        await branchEntryService.removeTempBranches();
+
+        expect(store.queueTempBranchEntriesPWA['input-1']).toEqual([
+            { id: 'branch-a' },
+            { id: 'branch-c' }
+        ]);
+    });
+
+    it('on PWA quit, keeps queues of other input refs and drops the emptied one', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const store = {
+            isPWA: true,
+            queueTempBranchEntriesPWA: {
+                'input-1': [{ id: 'branch-b' }],
+                'input-2': [{ id: 'branch-x' }]
+            }
+        };
+        useRootStore.mockReturnValueOnce(store);
+        branchEntryService.entry = { entryUuid: 'branch-b', ownerInputRef: 'input-1' };
+
+        await branchEntryService.removeTempBranches();
+
+        expect(store.queueTempBranchEntriesPWA).not.toHaveProperty('input-1');
+        expect(store.queueTempBranchEntriesPWA['input-2']).toEqual([{ id: 'branch-x' }]);
+    });
+
+    it('on PWA quit of an edited branch, leaves the queue untouched', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const store = {
+            isPWA: true,
+            queueTempBranchEntriesPWA: {
+                'input-1': [{ id: 'branch-a' }]
+            }
+        };
+        useRootStore.mockReturnValueOnce(store);
+        branchEntryService.action = PARAMETERS.ENTRY_EDIT;
+        branchEntryService.entry = { entryUuid: 'branch-a', ownerInputRef: 'input-1' };
+
+        await branchEntryService.removeTempBranches();
+
+        expect(store.queueTempBranchEntriesPWA['input-1']).toEqual([{ id: 'branch-a' }]);
     });
 });

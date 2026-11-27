@@ -3,6 +3,7 @@ import { saveEntryPWA } from '@/services/entry/save-entry-pwa';
 import { notificationService } from '@/services/notification-service';
 import { questionCommonService } from '@/services/entry/question-common-service';
 import { errorsService } from '@/services/errors-service';
+import { utilsService } from '@/services/utilities/utils-service';
 import { useRootStore } from '@/stores/root-store';
 import { PARAMETERS } from '@/config';
 
@@ -38,13 +39,25 @@ vi.mock('@/models/project-model', () => ({
     }
 }));
 
+vi.mock('@/services/utilities/utils-service', () => ({
+    utilsService: {
+        hasInternetConnection: vi.fn().mockResolvedValue(true)
+    }
+}));
+
 vi.mock('@/config/strings', () => ({
     STRINGS: {
         en: {
             labels: {
                 wait: 'wait',
                 saving: 'saving',
-                saving_with_encoding: 'saving_with_encoding'
+                saving_with_encoding: 'saving_with_encoding',
+                error: 'error'
+            },
+            //status codes are fetched at boot (init-service) and merged into
+            //STRINGS: the offline alert reads the same lookup as errors-service
+            status_codes: {
+                ec5_135: 'No internet connection.'
             }
         }
     }
@@ -196,5 +209,70 @@ describe('saveEntryPWA progress dialog', () => {
         );
         expect(errorsService.handleWebError).not.toHaveBeenCalled();
         expect(notificationService.hideProgressDialog).toHaveBeenCalled();
+    });
+});
+
+describe('saveEntryPWA connectivity and error shapes', () => {
+
+    const saveEntryMock = vi.fn();
+    const quit = vi.fn();
+    let state;
+    let entryService;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        state = {
+            entrySavedPWA: false,
+            entryFailedPWA: false,
+            showSave: false,
+            showSaved: false,
+            disablePrevious: false,
+            disableNext: false,
+            error: { errors: {} }
+        };
+        entryService = {
+            entry: {
+                entryUuid: 'entry-uuid',
+                media: {}
+            },
+            type: PARAMETERS.ENTRY,
+            action: PARAMETERS.PWA_ADD_ENTRY,
+            allowSave: false,
+            saveEntryPWA: saveEntryMock
+        };
+        useRootStore.mockReturnValue({
+            language: 'en',
+            branchEditType: null,
+            entriesAddScope: {
+                entryService
+            }
+        });
+    });
+
+    it('bails out with the no-internet alert before any upload when offline', async () => {
+        utilsService.hasInternetConnection.mockResolvedValueOnce(false);
+
+        await saveEntryPWA(state, quit);
+
+        //the check runs before the progress dialog and before the entry upload
+        expect(notificationService.showAlert).toHaveBeenCalledWith('No internet connection.', 'error');
+        expect(notificationService.showProgressDialog).not.toHaveBeenCalled();
+        expect(saveEntryMock).not.toHaveBeenCalled();
+        expect(quit).not.toHaveBeenCalled();
+    });
+
+    it('bails out cleanly when the upload rejects without a response (dropped connection)', async () => {
+        //webService.uploadEntryPWA rejects with error.response, which is
+        //undefined on a network failure: the catch must not throw on it
+        saveEntryMock.mockRejectedValue(undefined);
+
+        await saveEntryPWA(state, quit);
+
+        expect(errorsService.handleWebError).toHaveBeenCalledWith(undefined);
+        expect(notificationService.hideProgressDialog).toHaveBeenCalled();
+        expect(notificationService.showErrorToast).not.toHaveBeenCalled();
+        //the entry stays on the current screen for a retry
+        expect(state.entryFailedPWA).toBe(false);
+        expect(quit).not.toHaveBeenCalled();
     });
 });

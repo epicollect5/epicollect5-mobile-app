@@ -230,6 +230,23 @@ describe('entryService.removeTempBranches', () => {
         expect(databaseDeleteService.deleteTempBranchEntries).not.toHaveBeenCalled();
         expect(databaseDeleteService.deleteTempUniqueAnswers).not.toHaveBeenCalled();
     });
+
+    it('on PWA, wipes the whole queue when the parent entry is discarded', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const store = {
+            isPWA: true,
+            queueTempBranchEntriesPWA: {
+                'input-1': [{ id: 'branch-a' }],
+                'input-2': [{ id: 'branch-x' }]
+            }
+        };
+        useRootStore.mockReturnValueOnce(store);
+        entryService.entry = { entryUuid: 'entry-1' };
+
+        await entryService.removeTempBranches();
+
+        expect(store.queueTempBranchEntriesPWA).toEqual({});
+    });
 });
 
 describe('entryService.setUpExisting', () => {
@@ -332,5 +349,78 @@ describe('entryService.saveEntryPWA', () => {
         const response = await entryService.saveEntryPWA();
 
         expect(response).toBe(serverResponse);
+    });
+
+    it('bails out completely when a branch upload fails without a server error shape', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const { webService } = await import('@/services/web-service');
+        //1st call: hierarchy entry uploads fine; 2nd call: branch upload rejects
+        //with undefined (webService rethrows error.response, undefined when the
+        //connection drops) or with a body without the errors envelope
+        webService.uploadEntryPWA
+            .mockResolvedValueOnce(serverResponse)
+            .mockRejectedValueOnce(undefined);
+        const store = {
+            queueBranchUploadErrorsPWA: {},
+            queueGlobalUploadErrorsPWA: [],
+            queueTempBranchEntriesPWA: {
+                'branch-ref': [{id: 'branch-uuid-1'}, {id: 'branch-uuid-2'}]
+            }
+        };
+        useRootStore.mockReturnValue(store);
+
+        await expect(entryService.saveEntryPWA()).rejects.toBeUndefined();
+
+        //the save stops at the failed branch (no further branch uploads) and
+        //the queue stays queued: the retry re-runs hierarchy entry + all branches
+        expect(webService.uploadEntryPWA).toHaveBeenCalledTimes(2);
+        expect(store.queueTempBranchEntriesPWA).toEqual({
+            'branch-ref': [{id: 'branch-uuid-1'}, {id: 'branch-uuid-2'}]
+        });
+        expect(store.queueBranchUploadErrorsPWA).toEqual({});
+    });
+
+    it('caches branch upload errors even when the last-processed branch succeeds', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const { webService } = await import('@/services/web-service');
+        const { utilsService } = await import('@/services/utilities/utils-service');
+        //uploads pop the queue from the end: the second queue item uploads
+        //first and fails with a proper ec5 envelope, the first item uploads
+        //last and succeeds. The grouping must still run after the loop
+        webService.uploadEntryPWA
+            .mockResolvedValueOnce(serverResponse)
+            .mockRejectedValueOnce({data: {errors: [{source: 'branch-input-ref', code: 'ec5_22', title: 'not unique'}]}})
+            .mockResolvedValueOnce({data: {}});
+        utilsService.arrayGroupBy.mockImplementationOnce((arr, keyFn) => {
+            return arr.reduce((acc, item) => {
+                const key = keyFn(item);
+                acc[key] = acc[key] || [];
+                acc[key].push(item);
+                return acc;
+            }, {});
+        });
+        const store = {
+            queueBranchUploadErrorsPWA: {},
+            queueGlobalUploadErrorsPWA: [],
+            queueTempBranchEntriesPWA: {
+                'branch-ref': [{id: 'branch-uuid-1'}, {id: 'branch-uuid-2'}]
+            }
+        };
+        useRootStore.mockReturnValue(store);
+
+        await expect(entryService.saveEntryPWA()).rejects.toEqual({
+            data: {
+                errors: [
+                    {source: 'branch-input-ref', code: 'ec5_22', title: 'not unique', uuid: 'branch-uuid-2'}
+                ]
+            }
+        });
+
+        //the failed branch is flagged for the branch list (hasPWABranchUploadError)
+        expect(store.queueBranchUploadErrorsPWA).toEqual({
+            'branch-input-ref': [
+                {source: 'branch-input-ref', code: 'ec5_22', title: 'not unique', uuid: 'branch-uuid-2'}
+            ]
+        });
     });
 });
