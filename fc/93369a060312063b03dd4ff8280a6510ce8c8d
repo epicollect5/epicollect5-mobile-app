@@ -1,0 +1,14 @@
+docs/PWA-ROADMAP.md
+  h_2231ff2aa93473 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fc93369a060312063b03dd4ff8280a6510ce8c8d",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
