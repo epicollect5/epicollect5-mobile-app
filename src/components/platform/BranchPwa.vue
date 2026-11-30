@@ -65,7 +65,7 @@
 				</ion-list>
 
 				<ion-infinite-scroll
-					:disabled="state.branchEntries.length <= PARAMETERS.ENTRIES_PER_PAGE"
+					:disabled="state.branchEntries.length % PARAMETERS.ENTRIES_PER_PAGE !== 0"
 					v-show="state.branchEntries.length > 0"
 					@ionInfinite="loadEntriesChunk($event)"
 					threshold="100px"

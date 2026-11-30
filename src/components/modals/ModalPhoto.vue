@@ -34,13 +34,20 @@
 				<div class="swiper-zoom-container">
 					<ion-spinner
 						class="spinner ion-margin-top"
-						v-show="!state.imageLoaded"
+						v-show="!state.imageLoaded && !state.imageError"
 						name="crescent"
 					></ion-spinner>
 					<img
+						v-show="!state.imageError"
 						:src="imageSource"
 						@load="onImageLoad()"
+						@error="onImageError()"
 					>
+					<div
+						class="ion-text-center ion-margin-top"
+						v-show="state.imageError"
+						data-translate="error"
+					>{{ labels.error }}</div>
 				</div>
 			</swiper-slide>
 
@@ -60,6 +67,9 @@ import { Zoom } from 'swiper/modules';
 import 'swiper/css';
 import '@ionic/vue/css/ionic-swiper.css';
 import 'swiper/css/zoom';
+import { useRootStore } from '@/stores/root-store';
+import { STRINGS } from '@/config/strings';
+import { rollbarService } from '@/services/utilities/rollbar-service';
 
 export default {
 	components: { Swiper, SwiperSlide },
@@ -78,9 +88,12 @@ export default {
 		}
 	},
 	setup(props) {
+		const rootStore = useRootStore();
+		const labels = STRINGS[rootStore.language].labels;
 		const sliderModules = [Zoom, IonicSlides];
 		const state = reactive({
-			imageLoaded: false
+			imageLoaded: false,
+			imageError: false
 		});
 		const methods = {
 			dismiss() {
@@ -102,6 +115,13 @@ export default {
 			},
 			onImageLoad() {
 				state.imageLoaded = true;
+			},
+			//a 404 or a failed request never fires @load: stop the spinner,
+			//surface an error message and report the failure instead of
+			//spinning forever
+			onImageError() {
+				state.imageError = true;
+				rollbarService.criticalWithContext('photo viewer load failed', { imageSource: props.imageSource });
 			}
 		};
 
@@ -109,6 +129,7 @@ export default {
 			...props,
 			state,
 			sliderModules,
+			labels,
 			...methods,
 			//icons
 			shareSocialSharp,
