@@ -33,9 +33,13 @@ function isStoragePermissionDenied(error, missingPermissionMessage) {
         || message.toLowerCase().includes('user denied permission');
 }
 
+//Android reports an unwritable export folder as EACCES or, through some
+//bridge versions, as EPERM ('Operation not permitted') on the writeFile call
 function isExportFolderNotWritableError(error) {
     const message = typeof error === 'string' ? error : error?.message;
-    return error?.code === 'EACCES' || String(message || '').includes('EACCES');
+    return error?.code === 'EACCES' || error?.code === 'EPERM'
+        || String(message || '').includes('EACCES')
+        || String(message || '').includes('Operation not permitted');
 }
 
 export const exportService = {
@@ -553,7 +557,11 @@ export const exportService = {
                 throw new Error(labels.missing_permission);
             }
             console.error('Send to device failed:', error);
-            rollbarService.critical(error);
+            //an unwritable export folder is a device condition the user is
+            //alerted about below, not a defect worth a critical report
+            if (!isExportFolderNotWritableError(error)) {
+                rollbarService.critical(error);
+            }
             const message = isExportFolderNotWritableError(error)
                 ? STRINGS[language].labels.export_folder_not_writable
                 : labels.unknown_error;

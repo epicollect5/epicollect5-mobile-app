@@ -270,3 +270,100 @@ describe('QuestionBranch PWA removeBranchPWA queue integrity', () => {
         expect(pwaVm(wrapper).state.branchEntries).toEqual([]);
     });
 });
+
+describe('QuestionBranch PWA infinite scroll pagination', () => {
+    beforeEach(() => {
+        setActivePinia(createPinia());
+        vi.clearAllMocks();
+        seedStore();
+        useRootStore().isPWA = true;
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    //one queued branch as rendered in the branches list
+    function queuedBranch(i) {
+        return {id: 'branch-' + i, branch_entry: {title: 'Branch ' + i}};
+    }
+
+    //the chunk fetch slices the queue exactly like the real PWA path of
+    //fetch-branch-entries, so the offset math of loadEntriesChunk runs for real
+    async function loadChunk(wrapper, queue) {
+        fetchBranchEntries.mockImplementation((params) => {
+            return Promise.resolve({
+                branchEntries: queue.slice(params.entriesOffset, params.entriesOffset + PARAMETERS.ENTRIES_PER_PAGE),
+                hasUnsavedBranches: false
+            });
+        });
+        const ev = {target: {complete: vi.fn(), disabled: null}};
+        vi.useFakeTimers();
+        wrapper.vm.loadEntriesChunk(ev);
+        await vi.advanceTimersByTimeAsync(PARAMETERS.DELAY_MEDIUM);
+        await flushPromises();
+        vi.useRealTimers();
+        return ev;
+    }
+
+    it('keeps scrolling enabled on a full first page so the last queued branch is reachable', async () => {
+        const rootStore = useRootStore();
+        const wrapper = await factory();
+
+        //the queue holds 26 branches, the first page shows 25
+        const queue = [];
+        for (let i = 1; i <= PARAMETERS.ENTRIES_PER_PAGE + 1; i++) {
+            queue.push(queuedBranch(i));
+        }
+        rootStore.queueTempBranchEntriesPWA['input-ref'] = queue;
+        pwaVm(wrapper).state.branchEntries = queue.slice(0, PARAMETERS.ENTRIES_PER_PAGE);
+        await wrapper.vm.$nextTick();
+
+        const scroll = () => wrapper.find('ion-infinite-scroll');
+        //a full first page must not disable the infinite scroll; ion tags are
+        //raw custom elements in tests, so the binding shows as an attribute
+        expect(scroll().attributes('disabled')).toBe('false');
+
+        const ev = await loadChunk(wrapper, queue);
+
+        //the branches beyond the first page were appended and the scroll
+        //disables itself once a partial chunk was fetched
+        expect(pwaVm(wrapper).state.branchEntries).toHaveLength(PARAMETERS.ENTRIES_PER_PAGE + 1);
+        expect(scroll().attributes('disabled')).toBe('true');
+        expect(ev.target.complete).toHaveBeenCalled();
+    });
+
+    it('stops scrolling when a chunk comes back empty for an exactly full queue', async () => {
+        const rootStore = useRootStore();
+        const wrapper = await factory();
+
+        const queue = [];
+        for (let i = 1; i <= PARAMETERS.ENTRIES_PER_PAGE; i++) {
+            queue.push(queuedBranch(i));
+        }
+        rootStore.queueTempBranchEntriesPWA['input-ref'] = queue;
+        pwaVm(wrapper).state.branchEntries = queue.slice(0, PARAMETERS.ENTRIES_PER_PAGE);
+        await wrapper.vm.$nextTick();
+
+        const ev = await loadChunk(wrapper, queue);
+
+        expect(pwaVm(wrapper).state.branchEntries).toHaveLength(PARAMETERS.ENTRIES_PER_PAGE);
+        expect(pwaVm(wrapper).state.isInfiniteScrollDisabled).toBe(true);
+        expect(ev.target.disabled).toBe(true);
+    });
+
+    it('keeps scrolling disabled when the first page is not full', async () => {
+        const rootStore = useRootStore();
+        const wrapper = await factory();
+
+        const queue = [];
+        for (let i = 1; i <= PARAMETERS.ENTRIES_PER_PAGE - 1; i++) {
+            queue.push(queuedBranch(i));
+        }
+        rootStore.queueTempBranchEntriesPWA['input-ref'] = queue;
+        pwaVm(wrapper).state.branchEntries = queue.slice(0, queue.length);
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.find('ion-infinite-scroll').attributes('disabled')).toBe('true');
+    });
+});

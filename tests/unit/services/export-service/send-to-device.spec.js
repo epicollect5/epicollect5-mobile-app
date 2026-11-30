@@ -268,6 +268,32 @@ describe('exportService.sendToDevice', () => {
             });
     });
 
+    it('should map an EPERM writeFile failure to the unwritable-folder message without a critical report', async () => {
+        exportService.exportHierarchyEntries.mockRejectedValueOnce(
+            new Error('\'writeFile\' failed with: Operation not permitted')
+        );
+
+        await expect(exportService.sendToDevice(MOCK_PROJECT_REF, MOCK_PROJECT_SLUG))
+            .rejects.toMatchObject({
+                code: PARAMETERS.EXPORT_FOLDER_NOT_WRITABLE,
+                message: STRINGS.en.labels.export_folder_not_writable
+            });
+
+        expect(rollbarService.critical).not.toHaveBeenCalled();
+    });
+
+    it('should map an EPERM error code to the unwritable-folder message', async () => {
+        exportService.exportHierarchyEntries.mockRejectedValueOnce(
+            Object.assign(new Error('File operation failed'), { code: 'EPERM' })
+        );
+
+        await expect(exportService.sendToDevice(MOCK_PROJECT_REF, MOCK_PROJECT_SLUG))
+            .rejects.toMatchObject({
+                code: PARAMETERS.EXPORT_FOLDER_NOT_WRITABLE,
+                message: STRINGS.en.labels.export_folder_not_writable
+            });
+    });
+
     it('should keep unrelated export failures generic', async () => {
         deleteFileService.removeDirectoryIfExists.mockRejectedValueOnce(new Error('Database failed'));
 
