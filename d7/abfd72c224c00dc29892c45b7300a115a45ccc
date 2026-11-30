@@ -1,0 +1,20 @@
+tests/unit/components/modals/ModalPhoto.spec.js
+  h_2231ff2aa93473 1-78
+tests/unit/components/questions/QuestionBranch.spec.js
+  h_2231ff2aa93473 273-369
+src/services/export-service.js
+  h_2231ff2aa93473 36-37,40-42,560-564
+tests/unit/services/export-service/send-to-device.spec.js
+  h_2231ff2aa93473 267-292
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d7abfd72c224c00dc29892c45b7300a115a45ccc",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
