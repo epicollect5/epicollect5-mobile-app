@@ -1,0 +1,16 @@
+tests/unit/components/modals/ModalPhoto.spec.js
+  h_2231ff2aa93473 1-78
+tests/unit/components/questions/QuestionBranch.spec.js
+  h_2231ff2aa93473 273-369
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2d139591aeb9158d88de406596eafd251da77c53",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
