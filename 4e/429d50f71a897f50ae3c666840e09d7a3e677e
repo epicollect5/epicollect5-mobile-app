@@ -1,0 +1,16 @@
+src/components/modals/ModalPhoto.vue
+  h_2231ff2aa93473 37,41,44,46-50,70-72,91-92,95-96,118-124,132
+src/components/platform/BranchPwa.vue
+  h_2231ff2aa93473 68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4e429d50f71a897f50ae3c666840e09d7a3e677e",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
