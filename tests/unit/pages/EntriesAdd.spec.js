@@ -12,6 +12,8 @@ import QuestionSaved from '@/components/questions/QuestionSaved.vue';
 import { setupPWAEntry } from '@/use/entry/setup-pwa-entry';
 import { handlePrev } from '@/use/questions/handle-prev';
 import { notificationService } from '@/services/notification-service';
+import { errorsService } from '@/services/errors-service';
+import { rollbarService } from '@/services/utilities/rollbar-service';
 import { projectModel } from '@/models/project-model.js';
 import { formModel } from '@/models/form-model.js';
 
@@ -57,7 +59,20 @@ vi.mock('@/services/notification-service', () => ({
         hideProgressDialog: vi.fn(),
         showAlert: vi.fn(),
         showToast: vi.fn(),
-        confirmMultiple: vi.fn()
+        confirmMultiple: vi.fn(),
+        hideNativeLoader: vi.fn()
+    }
+}));
+
+vi.mock('@/services/errors-service', () => ({
+    errorsService: {
+        handleEntryErrors: vi.fn()
+    }
+}));
+
+vi.mock('@/services/utilities/rollbar-service', () => ({
+    rollbarService: {
+        criticalWithContext: vi.fn()
     }
 }));
 
@@ -218,6 +233,58 @@ describe('EntriesAdd - add another entry (PWA)', () => {
 
             //a button is the only way to close the prompt, so the latch always clears
             expect(wrapper.vm.state.isQuitPromptOpen).toBe(false);
+        } finally {
+            if (originalStatusCodes === undefined) {
+                delete STRINGS.en.status_codes;
+            } else {
+                STRINGS.en.status_codes = originalStatusCodes;
+            }
+            wrapper.unmount();
+        }
+    });
+
+    it('ignores quitEntry while saving, quitting, or quit prompt is open', async () => {
+        const wrapper = mountPage();
+        try {
+            wrapper.vm.state.isSavingEntry = true;
+            expect(await wrapper.vm.quitEntry()).toBe(false);
+
+            wrapper.vm.state.isSavingEntry = false;
+            wrapper.vm.state.isQuitting = true;
+            expect(await wrapper.vm.quitEntry()).toBe(false);
+
+            wrapper.vm.state.isQuitting = false;
+            wrapper.vm.state.isQuitPromptOpen = true;
+            expect(await wrapper.vm.quitEntry()).toBe(false);
+
+            expect(notificationService.confirmMultiple).not.toHaveBeenCalled();
+        } finally {
+            wrapper.unmount();
+        }
+    });
+
+    it('reports unexpected errors in quitEntry save instead of calling handleEntryErrors', async () => {
+        const wrapper = mountPage();
+        const rootStore = useRootStore();
+        const originalStatusCodes = STRINGS.en.status_codes;
+        STRINGS.en.status_codes = { ec5_100: 'Are you sure you want to quit?' };
+        const unexpectedError = new TypeError('destroyed model');
+        rootStore.entriesAddScope.entryService.validateAnswer = vi.fn().mockRejectedValue(unexpectedError);
+        wrapper.vm.state.questionParams.currentInputRef = 'first_ref';
+        notificationService.confirmMultiple.mockResolvedValue(PARAMETERS.ACTIONS.ENTRY_SAVE);
+
+        try {
+            await wrapper.vm.quitEntry();
+
+            expect(errorsService.handleEntryErrors).not.toHaveBeenCalled();
+            expect(rollbarService.criticalWithContext).toHaveBeenCalledWith(
+                'quitEntry: save failed',
+                unexpectedError
+            );
+            expect(notificationService.showAlert).toHaveBeenCalledWith(
+                'destroyed model',
+                STRINGS.en.labels.error
+            );
         } finally {
             if (originalStatusCodes === undefined) {
                 delete STRINGS.en.status_codes;

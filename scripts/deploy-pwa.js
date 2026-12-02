@@ -3,9 +3,10 @@
 // plain deployed files are wiped before the copy, so files from a previous
 // deploy (old chunks, stale sourcemaps from debug builds) cannot linger next
 // to the new ones: chunk names are hashed per build, so an overlay copy would
-// leave debris behind. The release/ directory is preserved so old versioned
-// archives remain available for rollback; only the current version archive is
-// rewritten on each deploy.
+// leave debris behind. The versioned tar archive is written to the directory
+// defined by VITE_DEPLOY_PWA_RELEASE_ARCHIVE (environment, or .env.local as a
+// fallback) so old archives remain available for rollback; only the current
+// version archive is rewritten on each deploy.
 //
 // Usage:
 //   npm run pwa:deploy
@@ -33,6 +34,14 @@ const loadDeployTarget = (env = process.env) => {
     return cleanEnvValue(loadEnv('', ROOT, '').VITE_DEPLOY_PWA);
 };
 
+const loadReleaseArchiveDir = (env = process.env) => {
+    const fromEnv = cleanEnvValue(env.VITE_DEPLOY_PWA_RELEASE_ARCHIVE);
+    if (fromEnv) {
+        return fromEnv;
+    }
+    return cleanEnvValue(loadEnv('', ROOT, '').VITE_DEPLOY_PWA_RELEASE_ARCHIVE);
+};
+
 //true when the two paths are equal or either one is an ancestor of the other:
 //the deploy wipes the target before copying, so a target overlapping dist/pwa
 //(same dir, its parent or one of its children) would destroy the build or
@@ -52,7 +61,6 @@ export const hasDeployPathOverlap = (distDir, targetDir) => {
 //- the PWA pins rootStore.language to 'en' (boot-pwa), so only en.json of the
 //  status-codes set is ever requested (native builds keep them all in public/)
 const STATUS_CODES_DIR = 'assets/ec5-status-codes/';
-const RELEASE_DIR = 'releases';
 
 export const isExcludedFromDeploy = (relativePath) => {
     if (relativePath === 'index.html' || relativePath === 'robots.txt') {
@@ -128,7 +136,7 @@ export const createPwaArchive = (distDir, archivePath) => {
  * False positive (review): failed deploy wipes target before copy completes — by design. See docs/known-review-false-positives.md
  * (`scripts/deploy-pwa.js`, `deploy()` wipe-then-copy).
  */
-export const deploy = (distDir, targetDir, version = getPwaVersion()) => {
+export const deploy = (distDir, targetDir, version = getPwaVersion(), releaseArchiveDir) => {
     const archiveName = getPwaArchiveName(version);
     const archiveTempDir = mkdtempSync(join(tmpdir(), 'pwa-deploy-tar-'));
     const archiveTempPath = join(archiveTempDir, archiveName);
@@ -136,16 +144,16 @@ export const deploy = (distDir, targetDir, version = getPwaVersion()) => {
     try {
         createPwaArchive(distDir, archiveTempPath);
 
-        //wipe plain deployed contents, keeping release/ for rollback archives
+        //wipe plain deployed contents: the archive lives outside the deploy target
         for (const entry of readdirSync(targetDir)) {
-            if (entry === RELEASE_DIR) {
-                continue;
-            }
             rmSync(join(targetDir, entry), { recursive: true, force: true });
         }
 
         //same-version redeploys rewrite the current archive; keep older archives
-        const releaseDir = join(targetDir, RELEASE_DIR);
+        if (!releaseArchiveDir) {
+            throw new Error('Missing PWA release archive directory');
+        }
+        const releaseDir = releaseArchiveDir;
         mkdirSync(releaseDir, { recursive: true });
         rmSync(join(releaseDir, archiveName), { force: true });
 
@@ -166,6 +174,7 @@ export const deploy = (distDir, targetDir, version = getPwaVersion()) => {
 
 const main = () => {
     const targetDir = loadDeployTarget();
+    const releaseArchiveDir = loadReleaseArchiveDir();
 
     if (!targetDir) {
         console.error('VITE_DEPLOY_PWA is not set: add it to .env.local (absolute path of the server location)');
@@ -177,6 +186,14 @@ const main = () => {
     }
     if (!existsSync(targetDir) || !statSync(targetDir).isDirectory()) {
         console.error('VITE_DEPLOY_PWA does not exist or is not a directory: ' + targetDir);
+        process.exit(1);
+    }
+    if (!releaseArchiveDir) {
+        console.error('VITE_DEPLOY_PWA_RELEASE_ARCHIVE is not set: add it to .env.local (absolute path of the release archive directory)');
+        process.exit(1);
+    }
+    if (!isAbsolute(releaseArchiveDir)) {
+        console.error('VITE_DEPLOY_PWA_RELEASE_ARCHIVE must be an absolute path, got: ' + releaseArchiveDir);
         process.exit(1);
     }
 
@@ -197,7 +214,7 @@ const main = () => {
     }
 
     const version = getPwaVersion();
-    const archivePath = deploy(distDir, targetDir, version);
+    const archivePath = deploy(distDir, targetDir, version, releaseArchiveDir);
     console.log('PWA deployed to ' + targetDir);
     console.log('PWA archive written to ' + archivePath);
 };

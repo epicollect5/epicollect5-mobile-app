@@ -1,7 +1,10 @@
 import { PARAMETERS } from '@/config';
+import { STRINGS } from '@/config/strings';
+import { useRootStore } from '@/stores/root-store';
 import { initialSetup } from '@/use/questions/initial-setup';
 import { errorsService } from '@/services/errors-service';
 import { notificationService } from '@/services/notification-service';
+import { rollbarService } from '@/services/utilities/rollbar-service';
 
 // Initial set up for each question
 export async function handleNext (state, scope) {
@@ -79,7 +82,20 @@ export async function handleNext (state, scope) {
             state.disablePrevious = false;
             // Set current type back
             state.questionParams.type = state.inputDetails.type;
-            errorsService.handleEntryErrors(error.error, state.error, error.inputRefs);
+            if (error?.error && error?.inputRefs && state.error) {
+                errorsService.handleEntryErrors(error.error, state.error, error.inputRefs);
+            } else {
+                const rootStore = useRootStore();
+                const language = rootStore.language;
+                rollbarService.criticalWithContext(
+                    'handleNext: unexpected error',
+                    error instanceof Error ? error : new Error('handleNext: ' + JSON.stringify(error))
+                );
+                notificationService.showAlert(
+                    error?.message || String(error),
+                    STRINGS[language].labels.error
+                );
+            }
         }, PARAMETERS.DELAY_SHORT);
     }
 }

@@ -1,14 +1,24 @@
 import { vi } from 'vitest';
+import { setActivePinia, createPinia } from 'pinia';
 import { PARAMETERS } from '@/config';
+import { STRINGS } from '@/config/strings';
 import { notificationService } from '@/services/notification-service';
 import { errorsService } from '@/services/errors-service';
+import { rollbarService } from '@/services/utilities/rollbar-service';
 import { initialSetup } from '@/use/questions/initial-setup';
 import { handleNext } from '@/use/questions/handle-next';
 
 vi.mock('@/services/notification-service', () => ({
     notificationService: {
         showNativeLoader: vi.fn().mockResolvedValue(),
-        hideNativeLoader: vi.fn().mockResolvedValue()
+        hideNativeLoader: vi.fn().mockResolvedValue(),
+        showAlert: vi.fn().mockResolvedValue()
+    }
+}));
+
+vi.mock('@/services/utilities/rollbar-service', () => ({
+    rollbarService: {
+        criticalWithContext: vi.fn()
     }
 }));
 
@@ -43,6 +53,7 @@ function setupState() {
 
 describe('handleNext', () => {
     beforeEach(() => {
+        setActivePinia(createPinia());
         vi.clearAllMocks();
         window.localStorage.clear();
     });
@@ -114,5 +125,31 @@ describe('handleNext', () => {
         expect(errorsService.handleEntryErrors).toHaveBeenCalledTimes(1);
         expect(state.disableNext).toBe(false);
         expect(state.disablePrevious).toBe(false);
+    });
+
+    it('reports unexpected errors instead of calling handleEntryErrors', async () => {
+        const state = setupState();
+        const unexpectedError = new TypeError('unexpected failure');
+        const scope = {
+            entryService: {
+                validateAnswer: vi.fn().mockRejectedValue(unexpectedError),
+                wasJumpEdited: vi.fn().mockReturnValue(false)
+            }
+        };
+
+        await handleNext(state, scope);
+        await vi.waitFor(() => {
+            expect(state.questionParams.type).toBe(PARAMETERS.QUESTION_TYPES.TEXT);
+        });
+
+        expect(errorsService.handleEntryErrors).not.toHaveBeenCalled();
+        expect(rollbarService.criticalWithContext).toHaveBeenCalledWith(
+            'handleNext: unexpected error',
+            unexpectedError
+        );
+        expect(notificationService.showAlert).toHaveBeenCalledWith(
+            'unexpected failure',
+            STRINGS.en.labels.error
+        );
     });
 });

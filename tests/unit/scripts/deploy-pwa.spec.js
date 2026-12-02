@@ -122,16 +122,17 @@ describe('deploy archive', () => {
 
     it('deploys plain files and archive, preserving old release archives', () => {
         writeFile(join(targetDir, 'stale.txt'), 'stale');
-        writeFile(join(targetDir, 'releases/pwa-98.6.0.tar.gz'), 'old-archive');
+        const releaseDir = join(base, 'server-hotfix-releases', 'pwa');
+        writeFile(join(releaseDir, 'pwa-98.6.0.tar.gz'), 'old-archive');
 
-        const archivePath = deploy(distDir, targetDir, '98.7.0');
+        const archivePath = deploy(distDir, targetDir, '98.7.0', releaseDir);
 
         expect(existsSync(join(targetDir, 'stale.txt'))).toBe(false);
         expect(existsSync(join(targetDir, 'assets/app.js'))).toBe(true);
         expect(existsSync(join(targetDir, 'assets/app.js.map'))).toBe(false);
         expect(existsSync(join(targetDir, 'index.html'))).toBe(false);
-        expect(readFileSync(join(targetDir, 'releases/pwa-98.6.0.tar.gz'), 'utf8')).toBe('old-archive');
-        expect(archivePath).toBe(join(targetDir, 'releases/pwa-98.7.0.tar.gz'));
+        expect(readFileSync(join(releaseDir, 'pwa-98.6.0.tar.gz'), 'utf8')).toBe('old-archive');
+        expect(archivePath).toBe(join(releaseDir, 'pwa-98.7.0.tar.gz'));
         expect(listTarEntries(archivePath).sort()).toEqual([
             'assets/app.js',
             'assets/ec5-status-codes/en.json'
@@ -140,8 +141,9 @@ describe('deploy archive', () => {
 
     it('rewrites current version archive on redeploy', () => {
         writeFile(join(distDir, 'assets/app.js'), 'console.log("new")');
+        const releaseDir = join(base, 'server-hotfix-releases', 'pwa');
 
-        const archivePath = deploy(distDir, targetDir, '98.7.0');
+        const archivePath = deploy(distDir, targetDir, '98.7.0', releaseDir);
         const entries = listTarEntries(archivePath);
 
         expect(entries.sort()).toEqual([

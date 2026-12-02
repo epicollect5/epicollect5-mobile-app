@@ -174,7 +174,10 @@ export default {
 					uniqueAnswers: {},
 					syncedError: '',
 					isBranch: true,
-					answers: entry.branch_entry.answers
+					//deep copy: the editor writes answers into this object in place,
+					//and a shared reference would mutate the queued branch even when
+					//the edit is quit without saving (the queue uploads on parent save)
+					answers: JSON.parse(JSON.stringify(entry.branch_entry.answers))
 				};
 				// Show loader
 				await notificationService.showProgressDialog(STRINGS[language].labels.wait);
