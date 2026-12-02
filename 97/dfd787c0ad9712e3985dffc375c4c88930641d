@@ -1,0 +1,16 @@
+src/services/database/database-select-service.js
+  h_2231ff2aa93473 12-46,81-88,91-121
+tests/unit/services/database/database-select-service.spec.js
+  h_2231ff2aa93473 72-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "97dfd787c0ad9712e3985dffc375c4c88930641d",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
