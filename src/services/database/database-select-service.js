@@ -9,6 +9,18 @@ function _sanitiseLikeParameters(value) {
     return '%' + escaped + '%';
 }
 
+// Android reads SQLite rows through a CursorWindow capped at ~2MB: a projects
+// row whose json_extra exceeds it fails with "Row too big to fit into
+// CursorWindow". The two large TEXT columns are therefore read in substr
+// chunks; 250,000 chars cap each chunk at ~1MB of UTF-8, well under the window.
+const PROJECT_ROW_CHUNK_SIZE = 250000;
+
+// Rows whose large TEXT columns total fewer chars than this go through the
+// legacy single-row read: 500,000 chars stay under 2MB of UTF-8 even in the
+// worst case (4 bytes/char), i.e. always inside the CursorWindow. Production
+// data: only a handful of projects exceed 2MB (12 of ~150K).
+const PROJECT_ROW_LEGACY_MAX_CHARS = 500000;
+
 export const databaseSelectService = {
 
     async getRows(query, params) {
@@ -43,10 +55,83 @@ export const databaseSelectService = {
     },
 
     async selectProject(projectRef) {
-        const query = 'SELECT * FROM projects WHERE project_ref = ?';
+        // Only the metadata is small enough for a single-row read; the large
+        // TEXT columns are fetched separately in chunks (see PROJECT_ROW_CHUNK_SIZE).
+        // The chunked queries run in one readTransaction so the reassembled row
+        // is a consistent snapshot, like the previous single SELECT * was.
+        const query = 'SELECT id, name, slug, logo_thumb, project_ref, server_url, last_updated, ' +
+            'length(json_extra) AS json_extra_length, length(mapping) AS mapping_length ' +
+            'FROM projects WHERE project_ref = ?';
         const params = [projectRef];
 
-        return await this.getRows(query, params);
+        const meta = await this.getRows(query, params);
+        if (meta.rows.length === 0) {
+            return meta;
+        }
+
+        const row = meta.rows.item(0);
+        const jsonExtraLength = row.json_extra_length;
+        const mappingLength = row.mapping_length;
+        const totalChars = (jsonExtraLength || 0) + (mappingLength || 0);
+        // Legacy path: small rows load exactly like before, one single-row read
+        if (totalChars < PROJECT_ROW_LEGACY_MAX_CHARS) {
+            return await this.getRows('SELECT * FROM projects WHERE project_ref = ?', params);
+        }
+
+        const jsonExtra = await this._selectProjectRowColumn('json_extra', jsonExtraLength, projectRef);
+        const mapping = await this._selectProjectRowColumn('mapping', mappingLength, projectRef);
+
+        return {
+            rows: {
+                length: 1,
+                item: () => ({
+                    id: row.id,
+                    name: row.name,
+                    slug: row.slug,
+                    logo_thumb: row.logo_thumb,
+                    project_ref: row.project_ref,
+                    server_url: row.server_url,
+                    last_updated: row.last_updated,
+                    json_extra: jsonExtra,
+                    mapping
+                })
+            }
+        };
+    },
+
+    async _selectProjectRowColumn(column, totalLength, projectRef) {
+        const dbStore = useDBStore();
+
+        // NULL length() means the column itself is NULL: preserve it
+        if (totalLength === null) {
+            return null;
+        }
+
+        return new Promise((resolve, reject) => {
+            function _onError(error) {
+                reject(error);
+            }
+
+            dbStore.db.readTransaction((tx) => {
+                let value = '';
+                function _readChunk(offset) {
+                    if (offset > totalLength) {
+                        resolve(value);
+                        return;
+                    }
+                    tx.executeSql(
+                        'SELECT substr(' + column + ', ?, ?) AS chunk FROM projects WHERE project_ref = ?',
+                        [offset, PROJECT_ROW_CHUNK_SIZE, projectRef],
+                        (tx, res) => {
+                            value += res.rows.item(0).chunk;
+                            _readChunk(offset + PROJECT_ROW_CHUNK_SIZE);
+                        },
+                        _onError
+                    );
+                }
+                _readChunk(1);
+            }, _onError);
+        });
     },
 
     // Function to get all stored projects
