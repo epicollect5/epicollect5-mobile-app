@@ -108,11 +108,13 @@ export function oldHtmlDecode (input) {
 }
 
 //the NEW harness, byte-faithful to the fixed htmlDecode: whole decoded
-//content, then DOMPurify
+//content, then DOMPurify with the README policy (no anchors, no images)
 export function newHtmlDecode (input) {
     const div = auditDocument.createElement('div');
     div.innerHTML = input;
-    return DOMPurify.sanitize(div.textContent);
+    return DOMPurify.sanitize(div.textContent, {
+        FORBID_TAGS: ['a', 'img']
+    });
 }
 
 //decode WITHOUT sanitizing: the active-content scan must see what is actually

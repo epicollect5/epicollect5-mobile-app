@@ -424,8 +424,12 @@ export const utilsService = {
 
         //decoded markup is untrusted (author-supplied README content):
         //strip scripts, event handlers and javascript: urls before any
-        //caller renders the result via v-html
-        return DOMPurify.sanitize(html);
+        //caller renders the result via v-html. Anchors unwrap to their
+        //label text (no clickable links) and images (base64 or hot-linked)
+        //are dropped entirely: README content is formatting-only by policy
+        return DOMPurify.sanitize(html, {
+            FORBID_TAGS: ['a', 'img']
+        });
     },
 
     /**

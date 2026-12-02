@@ -25,7 +25,7 @@ describe('utilsService.htmlDecode', () => {
         const decoded = utilsService.htmlDecode('&lt;img src=x onerror=alert(1)&gt;');
 
         expect(decoded).not.toContain('onerror');
-        expect(decoded).toContain('<img');
+        expect(decoded).not.toContain('<img');
     });
 
     it('removes script tags from a decoded payload', () => {
@@ -35,10 +35,41 @@ describe('utilsService.htmlDecode', () => {
         expect(decoded).toContain('<p>ok</p>');
     });
 
-    it('removes javascript: urls', () => {
-        const decoded = utilsService.htmlDecode('&lt;a href="javascript:alert(1)"&gt;link&lt;/a&gt;');
+    it('unwraps anchors to their label text (no clickable links)', () => {
+        const decoded = utilsService.htmlDecode('&lt;p&gt;See &lt;a href=&quot;https://epicollect5.example&quot;&gt;docs&lt;/a&gt; here&lt;/p&gt;');
 
-        expect(decoded).not.toContain('javascript:');
+        expect(decoded).toBe('<p>See docs here</p>');
+        expect(decoded).not.toContain('<a');
+        expect(decoded).not.toContain('href');
+        expect(decoded).toContain('docs');
+    });
+
+    it('renders styling-only anchors (no href) as plain text', () => {
+        const decoded = utilsService.htmlDecode('&lt;a&gt;highlighted&lt;/a&gt;');
+
+        expect(decoded).toBe('highlighted');
+    });
+
+    it('drops base64 data-uri images entirely', () => {
+        const decoded = utilsService.htmlDecode('&lt;p&gt;before&lt;/p&gt;&lt;img src=&quot;data:image/png;base64,iVBORw0KGgo=&quot;&gt;&lt;p&gt;after&lt;/p&gt;');
+
+        expect(decoded).toBe('<p>before</p><p>after</p>');
+        expect(decoded).not.toContain('<img');
+        expect(decoded).not.toContain('data:');
+    });
+
+    it('drops hot-linked images entirely', () => {
+        const decoded = utilsService.htmlDecode('&lt;p&gt;text&lt;/p&gt;&lt;img src=&quot;https://epicollect5.example/logo.png&quot;&gt;');
+
+        expect(decoded).toBe('<p>text</p>');
+        expect(decoded).not.toContain('logo.png');
+    });
+
+    it('keeps bare urls in text as inert plain text (no linkification)', () => {
+        const decoded = utilsService.htmlDecode('&lt;p&gt;Visit https://epicollect5.example for info&lt;/p&gt;');
+
+        expect(decoded).toBe('<p>Visit https://epicollect5.example for info</p>');
+        expect(decoded).not.toContain('<a');
     });
 
     it('strips event handlers on svg elements too', () => {
@@ -47,13 +78,14 @@ describe('utilsService.htmlDecode', () => {
         expect(decoded).not.toContain('onload');
     });
 
-    it('keeps normal formatting html untouched', () => {
+    it('keeps normal formatting html and unwraps anchors to label text', () => {
         const encoded = '&lt;p&gt;&lt;strong&gt;hi&lt;/strong&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;a&lt;/li&gt;&lt;/ul&gt;&lt;a href="https://epicollect5.example"&gt;docs&lt;/a&gt;';
         const decoded = utilsService.htmlDecode(encoded);
 
         expect(decoded).toContain('<strong>hi</strong>');
         expect(decoded).toContain('<ul><li>a</li></ul>');
-        expect(decoded).toContain('href="https://epicollect5.example"');
+        expect(decoded).not.toContain('<a');
+        expect(decoded).toContain('docs');
     });
 
     it('returns an empty string for empty input', () => {
@@ -100,6 +132,58 @@ describe('utilsService.htmlDecode', () => {
         const decoded = utilsService.htmlDecode('SECTION: B.2 Sample Group &amp; Notes');
 
         expect(decoded).toBe('SECTION: B.2 Sample Group & Notes');
+    });
+
+    //shapes found in the production READMEs but absent from the cases above:
+    //one test per tag/attribute combination observed in the audit
+
+    it('keeps br and u line formatting', () => {
+        const decoded = utilsService.htmlDecode('&lt;p&gt;a&lt;br&gt;b&lt;/p&gt;&lt;u&gt;underline&lt;/u&gt;');
+
+        expect(decoded).toBe('<p>a<br>b</p><u>underline</u>');
+    });
+
+    it('keeps font tags with size attributes', () => {
+        //bushfire field-trip READMEs size headings with font tags
+        const decoded = utilsService.htmlDecode('&lt;div class=&quot;paragraph&quot;&gt;&lt;font size=&quot;6&quot;&gt;Heading&lt;/font&gt;&lt;/div&gt;');
+
+        expect(decoded).toBe('<div class="paragraph"><font size="6">Heading</font></div>');
+    });
+
+    it('keeps h3/h4 headings and tables', () => {
+        const decoded = utilsService.htmlDecode('&lt;h3&gt;H3&lt;/h3&gt;&lt;h4&gt;H4&lt;/h4&gt;&lt;table&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td&gt;cell&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;');
+
+        expect(decoded).toBe('<h3>H3</h3><h4>H4</h4><table><tbody><tr><td>cell</td></tr></tbody></table>');
+    });
+
+    it('unwraps mailto anchors to their label text', () => {
+        //sog-cliff-path-inspections and prediabetes readmes use mailto links
+        const decoded = utilsService.htmlDecode('&lt;p&gt;Contact &lt;a href=&quot;mailto:aclms@gov.gg&quot;&gt;the team&lt;/a&gt;&lt;/p&gt;');
+
+        expect(decoded).toBe('<p>Contact the team</p>');
+    });
+
+    it('unwraps anchors carrying target and rel attributes', () => {
+        const decoded = utilsService.htmlDecode('&lt;a href=&quot;https://epicollect5.example&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;docs&lt;/a&gt;');
+
+        expect(decoded).toBe('docs');
+    });
+
+    it('keeps &nbsp; entities rendering as non-breaking spaces', () => {
+        //the formbuilder collapses runs of whitespace on save, single nbsp survives;
+        //the sanitizer serializes U+00A0 back to the &nbsp; entity, v-html renders it
+        const decoded = utilsService.htmlDecode('&lt;p&gt;word&nbsp;gap&lt;/p&gt;');
+
+        expect(decoded).toBe('<p>word&nbsp;gap</p>');
+    });
+
+    it('keeps class and style attributes on Word pasted paragraphs', () => {
+        //object-control readmes carry MsoListParagraph classes with inline styles
+        const decoded = utilsService.htmlDecode(
+            '&lt;p class=&quot;MsoListParagraph&quot; style=&quot;margin-left:22.5pt;&quot;&gt;&lt;b&gt;Item&lt;/b&gt;&lt;/p&gt;'
+        );
+
+        expect(decoded).toBe('<p class="MsoListParagraph" style="margin-left:22.5pt;"><b>Item</b></p>');
     });
 
     //one case per script found in the production READMEs (Latin scripts are
