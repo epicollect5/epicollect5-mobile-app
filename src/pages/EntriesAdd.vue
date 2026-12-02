@@ -320,6 +320,7 @@ import { setupPWAEntry } from '@/use/entry/setup-pwa-entry';
 import NotFound from '@/pages/NotFound';
 import { notificationService } from '@/services/notification-service';
 import { utilsService } from '@/services/utilities/utils-service';
+import { rollbarService } from '@/services/utilities/rollbar-service';
 import { locationService } from '@/services/utilities/location-cordova-service';
 import { errorsService } from '@/services/errors-service';
 import { entryService } from '@/services/entry/entry-service';
@@ -505,6 +506,9 @@ export default {
 				methods.prev();
 			},
 			async quitEntry() {
+				if (state.isSavingEntry || state.isQuitting || state.isQuitPromptOpen) {
+					return false;
+				}
 				//do quit things
 				console.log('> Quit entry was called *************************************');
 				// By default, mark saved entries unsynced (native app only)
@@ -610,7 +614,15 @@ export default {
 								await methods.saveEntry(syncType);
 							} catch (error) {
 								// An error occurred
-								await errorsService.handleEntryErrors(error.error, state.error, error.inputRefs);
+								if (error?.error && error?.inputRefs && state.error) {
+									await errorsService.handleEntryErrors(error.error, state.error, error.inputRefs);
+								} else {
+									rollbarService.criticalWithContext(
+										'quitEntry: save failed',
+										error instanceof Error ? error : new Error('quitEntry: ' + JSON.stringify(error))
+									);
+									await notificationService.showAlert(error?.message || String(error), labels.error);
+								}
 							}
 						}
 						break;
