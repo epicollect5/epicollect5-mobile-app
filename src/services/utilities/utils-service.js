@@ -11,6 +11,7 @@ import {CapacitorBarcodeScanner, CapacitorBarcodeScannerTypeHint} from '@capacit
 import {v4 as uuidv4} from 'uuid';
 import {notificationService} from '@/services/notification-service';
 import {Directory} from '@capacitor/filesystem';
+import DOMPurify from 'dompurify';
 
 export const utilsService = {
 
@@ -413,28 +414,18 @@ export const utilsService = {
 
     htmlDecode(input) {
 
-        let html = '';
-        let div;
-        let scripts = '';
-        let i;
-
-        div = document.createElement('div');
+        //first parse decodes entity-encoded markup into text
+        const div = document.createElement('div');
         div.innerHTML = input;
-        // Get parsed html
-        html = div.childNodes.length === 0 ? '' : div.childNodes[0].nodeValue;
 
-        // Now remove all script tags
-        div = document.createElement('div');
-        div.innerHTML = html;
-        scripts = div.getElementsByTagName('script');
-        // Loop them and remove
-        i = scripts.length;
-        while (i--) {
-            scripts[i].parentNode.removeChild(scripts[i]);
-        }
+        //textContent keeps the whole decoded content; the previous
+        //childNodes[0].nodeValue dropped everything past the first node
+        const html = div.textContent;
 
-        // Return the inner HTML
-        return div.innerHTML;
+        //decoded markup is untrusted (author-supplied README content):
+        //strip scripts, event handlers and javascript: urls before any
+        //caller renders the result via v-html
+        return DOMPurify.sanitize(html);
     },
 
     /**
