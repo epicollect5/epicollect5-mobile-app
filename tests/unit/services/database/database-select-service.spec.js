@@ -69,6 +69,30 @@ describe('databaseSelectService', () => {
             expect(result.rows.item(0).name).toBe('My project');
         });
 
+        it('selectProject returns small rows identical to a raw SELECT * (legacy path)', async () => {
+            seedProject(db, { name: 'Small project', json_extra: '{"forms":{}}', mapping: '[]' });
+
+            const result = await databaseSelectService.selectProject(PROJECT_REF);
+            const raw = await databaseSelectService.getRows('SELECT * FROM projects WHERE project_ref = ?', [PROJECT_REF]);
+
+            expect(result.rows.item(0)).toEqual(raw.rows.item(0));
+        });
+
+        it('selectProject reassembles json_extra and mapping larger than one CursorWindow chunk', async () => {
+            // Bigger than PROJECT_ROW_CHUNK_SIZE so multiple substr chunks are needed
+            const jsonExtra = JSON.stringify({ forms: { form_1: { name: 'x'.repeat(600000) } } });
+            const mapping = '["' + 'y'.repeat(300000) + '"]';
+
+            seedProject(db, { name: 'Big project', json_extra: jsonExtra, mapping });
+
+            const result = await databaseSelectService.selectProject(PROJECT_REF);
+
+            expect(rowsToList(result)).toHaveLength(1);
+            expect(result.rows.item(0).name).toBe('Big project');
+            expect(result.rows.item(0).json_extra).toBe(jsonExtra);
+            expect(result.rows.item(0).mapping).toBe(mapping);
+        });
+
         it('selectProjects returns every project', async () => {
             seedProject(db, { name: 'A' });
             seedProject(db, { project_ref: 'other-project', name: 'B' });
