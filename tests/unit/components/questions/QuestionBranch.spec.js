@@ -224,6 +224,55 @@ describe('QuestionBranch PWA owner url restore', () => {
     });
 });
 
+describe('QuestionBranch PWA editBranchPWA queue isolation', () => {
+    beforeEach(() => {
+        setActivePinia(createPinia());
+        vi.clearAllMocks();
+        seedStore();
+        routerMock.replace = vi.fn(() => Promise.resolve());
+        routerMock.currentRoute = {value: {fullPath: OWNER_URL}};
+        useRootStore().isPWA = true;
+    });
+
+    it('hands the editor a copy of the queued answers so quitting without saving leaves the queue untouched', async () => {
+        const rootStore = useRootStore();
+        const wrapper = await factory();
+
+        const queuedEntry = {
+            id: 'branch-uuid-1',
+            relationships: {
+                branch: {
+                    data: {owner_entry_uuid: 'owner-uuid', owner_input_ref: 'input-ref'}
+                }
+            },
+            branch_entry: {
+                created_at: '2024-01-01 10:00:00',
+                title: 'Branch A',
+                answers: {'q-text': {answer: 'original-value'}}
+            }
+        };
+        rootStore.queueTempBranchEntriesPWA['input-ref'] = [queuedEntry];
+        //the list mirrors what fetch-branch-entries returns on PWA: a shallow
+        //slice of the queue, so the queued entry objects are shared by reference
+        pwaVm(wrapper).state.branchEntries = rootStore.queueTempBranchEntriesPWA['input-ref'].slice();
+
+        await pwaVm(wrapper).editBranchPWA('branch-uuid-1');
+        await flushPromises();
+
+        //the editor writes answers in place into the entry it was handed
+        //(entry-common-service, answer-service): simulate a user edit
+        const editorEntry = branchEntryService.setUpExisting.mock.calls[0][0];
+        editorEntry.answers['q-text'].answer = 'abandoned-edit';
+
+        //quitting the editor is a no-op for the queue (removeTempBranches bails
+        //out on ENTRY_EDIT), so the queue the parent save uploads must still
+        //hold the original answers, not the abandoned edit
+        expect(rootStore.queueTempBranchEntriesPWA['input-ref'][0].branch_entry.answers).toEqual({
+            'q-text': {answer: 'original-value'}
+        });
+    });
+});
+
 describe('QuestionBranch PWA removeBranchPWA queue integrity', () => {
     beforeEach(() => {
         setActivePinia(createPinia());
