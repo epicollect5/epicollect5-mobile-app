@@ -13,10 +13,19 @@ vi.mock('@/stores/root-store', () => ({
 vi.mock('@/models/project-model.js', () => ({
     projectModel: {
         getProjectRef: vi.fn(() => 'project-ref'),
+        getSlug: vi.fn(() => 'test-slug'),
+        getLastUpdated: vi.fn(() => 'v1'),
         getExtraForm: vi.fn(() => ({})),
         getExtraInputs: vi.fn(() => ({})),
         getBranches: vi.fn(() => []),
         getBranchMediaQuestions: vi.fn(() => [])
+    }
+}));
+
+vi.mock('@/services/utilities/json-transformer-service', () => ({
+    JSONTransformerService: {
+        //identity: the queue assertions below read the parsed entry as built
+        makeJsonEntry: vi.fn((entryType, entry) => entry)
     }
 }));
 
@@ -461,5 +470,70 @@ describe('branchEntryService.removeTempBranches', () => {
         await branchEntryService.removeTempBranches();
 
         expect(store.queueTempBranchEntriesPWA['input-1']).toEqual([{ id: 'branch-a' }]);
+    });
+});
+
+describe('branchEntryService.saveEntryPWA', () => {
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    function editedBranchEntry(answers) {
+        return {
+            entryUuid: 'branch-a',
+            parentEntryUuid: 'parent-1',
+            ownerEntryUuid: 'parent-1',
+            ownerInputRef: 'input-1',
+            formRef: 'form-1',
+            parentFormRef: '',
+            title: 'Branch A',
+            answers
+        };
+    }
+
+    it('replaces the queued branch with the edited answers on an explicit save', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const store = {
+            isPWA: true,
+            branchEditType: PARAMETERS.PWA_BRANCH_LOCAL,
+            queueBranchUploadErrorsPWA: {},
+            queueTempBranchEntriesPWA: {
+                'input-1': [{ id: 'branch-a', branch_entry: { title: 'Branch A' } }]
+            }
+        };
+        useRootStore.mockReturnValueOnce(store);
+        branchEntryService.action = PARAMETERS.ENTRY_EDIT;
+        branchEntryService.entry = editedBranchEntry({ 'q-text': { answer: 'saved-edit' } });
+
+        await branchEntryService.saveEntryPWA();
+
+        const queue = store.queueTempBranchEntriesPWA['input-1'];
+        expect(queue).toHaveLength(1);
+        expect(JSON.parse(queue[0].answers)).toEqual({ 'q-text': { answer: 'saved-edit' } });
+    });
+
+    it('appends a new branch to the queue without touching the queued siblings', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const sibling = { id: 'branch-b', branch_entry: { title: 'Branch B' } };
+        const store = {
+            isPWA: true,
+            branchEditType: PARAMETERS.PWA_BRANCH_LOCAL,
+            queueBranchUploadErrorsPWA: {},
+            queueTempBranchEntriesPWA: {
+                'input-1': [sibling]
+            }
+        };
+        useRootStore.mockReturnValueOnce(store);
+        branchEntryService.action = PARAMETERS.ENTRY_ADD;
+        branchEntryService.entry = editedBranchEntry({ 'q-text': { answer: 'new-branch' } });
+        branchEntryService.entry.entryUuid = 'branch-new';
+
+        await branchEntryService.saveEntryPWA();
+
+        const queue = store.queueTempBranchEntriesPWA['input-1'];
+        expect(queue).toHaveLength(2);
+        expect(queue[0]).toBe(sibling);
+        expect(JSON.parse(queue[1].answers)).toEqual({ 'q-text': { answer: 'new-branch' } });
     });
 });
