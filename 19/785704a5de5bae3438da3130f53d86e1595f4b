@@ -1,0 +1,14 @@
+src/services/filesystem/move-file-service.js
+  h_2231ff2aa93473 19,21-36,45,49-53,58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "19785704a5de5bae3438da3130f53d86e1595f4b",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
