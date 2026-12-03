@@ -16,9 +16,24 @@ export const moveFileService = {
         const rootStore = useRootStore();
         return new Promise((resolve, reject) => {
 
-            function _onError(error) {
+            function _onError(step, error) {
                 console.log(error);
-                reject(error);
+                const code = error && error.code !== undefined ? error.code : undefined;
+                const detail = error && error.message ? error.message : 'code ' + code;
+                const wrappedError = new Error('moveToAppTemporaryDir ' + step + ' failed (' + detail + ')');
+                if (code !== undefined) {
+                    wrappedError.code = code;
+                }
+                const tempDir = typeof cordova !== 'undefined' && cordova.file
+                    ? cordova.file.dataDirectory + PARAMETERS.TEMP_DIR
+                    : undefined;
+                wrappedError.moveContext = {
+                    step,
+                    sourcePathURL,
+                    tempDir,
+                    filename
+                };
+                reject(wrappedError);
             }
 
             function _onSuccess(file_entry) {
@@ -27,16 +42,20 @@ export const moveFileService = {
                     file_entry.moveTo(filesystem, filename, function (success) {
                         console.log(success);
                         resolve();
-                    }, _onError);
+                    }, (error) => _onError('moveTo', error));
                 }
 
                 //request temporary folder from file system
-                window.resolveLocalFileSystemURL(cordova.file.dataDirectory + PARAMETERS.TEMP_DIR, _gotFS, _onError);
+                window.resolveLocalFileSystemURL(
+                    cordova.file.dataDirectory + PARAMETERS.TEMP_DIR,
+                    _gotFS,
+                    (error) => _onError('resolveTempDir', error)
+                );
             }
 
             //imp: ios needs the file:// protocol
             const protocol = (rootStore.device.platform === PARAMETERS.IOS) ? utilsService.getProtocol(sourcePathURL) : '';
-            window.resolveLocalFileSystemURL(protocol + sourcePathURL, _onSuccess, _onError);
+            window.resolveLocalFileSystemURL(protocol + sourcePathURL, _onSuccess, (error) => _onError('resolveSource', error));
         });
     },
 
