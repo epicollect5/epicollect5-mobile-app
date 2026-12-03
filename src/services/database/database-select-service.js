@@ -10,7 +10,7 @@ function _sanitiseLikeParameters(value) {
 }
 
 // Android reads SQLite rows through a CursorWindow capped at ~2MB: a projects
-// row whose json_extra exceeds it fails with "Row too big to fit into
+// row whose `json_extra` exceeds it fails with "Row too big to fit into
 // CursorWindow". The two large TEXT columns are therefore read in substr
 // chunks; 250,000 chars cap each chunk at ~1MB of UTF-8, well under the window.
 const PROJECT_ROW_CHUNK_SIZE = 250000;
@@ -98,8 +98,7 @@ export const databaseSelectService = {
             }
         };
     },
-
-    async _selectProjectRowColumn(column, totalLength, projectRef) {
+    _selectProjectRowColumn(column, totalLength, projectRef) {
         const dbStore = useDBStore();
 
         // NULL length() means the column itself is NULL: preserve it
