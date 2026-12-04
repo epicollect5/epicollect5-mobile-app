@@ -174,6 +174,8 @@ vi.mock('@/models/project-model.js', () => ({
     }
 }));
 vi.mock('@/use/entry/setup-pwa-entry', () => ({setupPWAEntry: vi.fn()}));
+//the PWA boot routes project load failures through the shared web error handler
+vi.mock('@/services/errors-service', () => ({errorsService: {handleWebError: vi.fn()}}));
 
 describe('Main.js Architecture', () => {
 
@@ -609,17 +611,47 @@ describe('Main.js Architecture', () => {
         const {initService} = await import('@/services/init-service');
         const {webService} = await import('@/services/web-service');
         const {notificationService} = await import('@/services/notification-service');
+        const {errorsService} = await import('@/services/errors-service');
 
         initService.getDeviceInfo.mockResolvedValue({platform: 'web'});
-        // Force the service to fail
-        webService.getProjectPWA.mockRejectedValue({statusText: 'Not Found', status: 404});
+        // Force the service to fail, carrying the server error shape
+        const rejection = {
+            statusText: 'Not Found',
+            status: 404,
+            data: {errors: [{code: 'ec5_11', title: 'Project does not exist.', source: 'project'}]}
+        };
+        webService.getProjectPWA.mockRejectedValue(rejection);
 
         window.location.pathname = '/project/add-entry';
 
         await import('@/main');
         await flushPromises();
 
-        expect(notificationService.showAlert).toHaveBeenCalledWith('Not Found', 404);
+        // The server message ("Project does not exist.") is shown through the
+        // shared web error handler, never the raw http status text
+        expect(errorsService.handleWebError).toHaveBeenCalledWith(rejection);
+        expect(notificationService.showAlert).not.toHaveBeenCalled();
+
+        const {useRootStore} = await import('@/stores/root-store');
+        expect(useRootStore().notFound).toBe(true);
+    });
+
+    it('PWA: routes a project fetch failure without a response to the web error handler', async () => {
+        // A dropped connection rejects with no response at all: the handler is
+        // the one telling the user they are offline
+        const {initService} = await import('@/services/init-service');
+        const {webService} = await import('@/services/web-service');
+        const {errorsService} = await import('@/services/errors-service');
+
+        initService.getDeviceInfo.mockResolvedValue({platform: 'web'});
+        webService.getProjectPWA.mockRejectedValue(undefined);
+
+        window.location.pathname = '/project/add-entry';
+
+        await import('@/main');
+        await flushPromises();
+
+        expect(errorsService.handleWebError).toHaveBeenCalledWith(undefined);
 
         const {useRootStore} = await import('@/stores/root-store');
         expect(useRootStore().notFound).toBe(true);
