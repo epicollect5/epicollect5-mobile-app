@@ -450,4 +450,66 @@ describe('getAnswersTitles', () => {
         entryCommonService.setEntryTitle({}, {}, entry, true);
         expect(entry.title).toBe('some-uuid');
     });
+
+    //a jumped question keeps its answer in memory: the flow skipped it and the
+    //server blanks it on upload, so it must not end up in the title
+    it('excludes a jumped title answer and keeps the others', () => {
+        const rootStore = useRootStore();
+        rootStore.language = 'en';
+
+        const fake = faker(PARAMETERS.QUESTION_TYPES.TEXT);
+        fake.entry.answers[fake.inputs[1]].was_jumped = true;
+
+        expect(answerService.getAnswersTitles(fake.entry, fake.inputs, [], fake.inputList, null))
+            .toMatchObject(['Title 0', 'Title 2']);
+    });
+
+    it('excludes a jumped checkbox (search) title answer', () => {
+        const rootStore = useRootStore();
+        rootStore.language = 'en';
+
+        let fake = faker(PARAMETERS.QUESTION_TYPES.CHECKBOX);
+        fake.entry.answers[fake.inputs[0]].was_jumped = true;
+
+        expect(answerService.getAnswersTitles(fake.entry, fake.inputs, [], fake.inputList, null))
+            .toMatchObject(['2', '3']);
+
+        fake = faker(PARAMETERS.QUESTION_TYPES.SEARCH_MULTIPLE);
+        fake.entry.answers[fake.inputs[2]].was_jumped = true;
+
+        expect(answerService.getAnswersTitles(fake.entry, fake.inputs, [], fake.inputList, null))
+            .toMatchObject(['1', '2']);
+    });
+
+    it('excludes a jumped group input', () => {
+        const rootStore = useRootStore();
+        rootStore.language = 'en';
+
+        const fake = fakerGroup(PARAMETERS.QUESTION_TYPES.TEXT);
+        fake.entry.answers[fake.group[fake.inputs[0]][1]].was_jumped = true;
+
+        expect(answerService.getAnswersTitles(fake.entry, fake.inputs, fake.group, fake.inputList, null))
+            .toMatchObject(['Title 0', 'Title 2']);
+    });
+
+    //when every title input was jumped there is no title left: the entry falls
+    //back to its uuid, like an entry with no title answers
+    it('titles an entry with its uuid when all its title inputs were jumped', () => {
+        const rootStore = useRootStore();
+        rootStore.language = 'en';
+
+        const fake = faker(PARAMETERS.QUESTION_TYPES.TEXT);
+        fake.inputs.forEach((inputRef) => {
+            fake.entry.answers[inputRef].was_jumped = true;
+        });
+        const entry = {
+            entryUuid: 'some-uuid',
+            answers: fake.entry.answers,
+            title: 'stale title'
+        };
+
+        entryCommonService.setEntryTitle({inputs: fake.inputs}, fake.inputList, entry, false);
+
+        expect(entry.title).toBe('some-uuid');
+    });
 });

@@ -29,6 +29,13 @@ vi.mock('@/services/utilities/json-transformer-service', () => ({
     }
 }));
 
+//a remote branch edit uploads straight away
+vi.mock('@/services/web-service', () => ({
+    webService: {
+        uploadEntryPWA: vi.fn()
+    }
+}));
+
 vi.mock('@/services/entry/entry-common-service', () => ({
     entryCommonService: {
         setEntryTitle: vi.fn()
@@ -535,5 +542,73 @@ describe('branchEntryService.saveEntryPWA', () => {
         expect(queue).toHaveLength(2);
         expect(queue[0]).toBe(sibling);
         expect(JSON.parse(queue[1].answers)).toEqual({ 'q-text': { answer: 'new-branch' } });
+    });
+
+    //the server keeps the payload created_at in the entry json, the one the
+    //data viewer shows: an edit must send the original value back
+    it('uploads a remote branch edit with its original created_at', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const { webService } = await import('@/services/web-service');
+        const createdAt = '2024-02-12T11:32:32.000Z';
+        const store = {
+            isPWA: true,
+            branchEditType: PARAMETERS.PWA_BRANCH_REMOTE,
+            queueBranchUploadErrorsPWA: {},
+            queueTempBranchEntriesPWA: {}
+        };
+        useRootStore.mockReturnValueOnce(store);
+        webService.uploadEntryPWA.mockResolvedValue({});
+        branchEntryService.action = PARAMETERS.ENTRY_EDIT;
+        branchEntryService.entry = editedBranchEntry({ 'q-text': { answer: 'saved-edit' } });
+        branchEntryService.entry.createdAt = createdAt;
+
+        await branchEntryService.saveEntryPWA();
+
+        expect(webService.uploadEntryPWA)
+            .toHaveBeenCalledWith('test-slug', expect.objectContaining({ created_at: createdAt }));
+    });
+
+    it('stamps created_at at save time for a new branch', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        // A new branch is set up with an empty created_at...
+        const store = {
+            isPWA: true,
+            branchEditType: PARAMETERS.PWA_BRANCH_LOCAL,
+            queueBranchUploadErrorsPWA: {},
+            queueTempBranchEntriesPWA: {}
+        };
+        useRootStore.mockReturnValueOnce(store);
+        branchEntryService.action = PARAMETERS.ENTRY_ADD;
+        branchEntryService.entry = editedBranchEntry({ 'q-text': { answer: 'new-branch' } });
+        branchEntryService.entry.createdAt = '';
+
+        await branchEntryService.saveEntryPWA();
+
+        // ...so it is stamped when it is saved
+        expect(store.queueTempBranchEntriesPWA['input-1'][0].created_at)
+            .toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    });
+
+    it('keeps the first stamp when a queued branch is edited again', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        // The branch list hands the queued entry's created_at to the editor
+        // (BranchPwa.editBranchPWA), so a re-save must not stamp a new one
+        const firstStamp = '2024-02-12T11:32:32.000Z';
+        const store = {
+            isPWA: true,
+            branchEditType: PARAMETERS.PWA_BRANCH_LOCAL,
+            queueBranchUploadErrorsPWA: {},
+            queueTempBranchEntriesPWA: {
+                'input-1': [{ id: 'branch-a', branch_entry: { title: 'Branch A' } }]
+            }
+        };
+        useRootStore.mockReturnValueOnce(store);
+        branchEntryService.action = PARAMETERS.ENTRY_EDIT;
+        branchEntryService.entry = editedBranchEntry({ 'q-text': { answer: 'saved-edit' } });
+        branchEntryService.entry.createdAt = firstStamp;
+
+        await branchEntryService.saveEntryPWA();
+
+        expect(store.queueTempBranchEntriesPWA['input-1'][0].created_at).toBe(firstStamp);
     });
 });

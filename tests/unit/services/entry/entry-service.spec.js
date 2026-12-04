@@ -17,6 +17,7 @@ vi.mock('@/models/project-model.js', () => ({
         getExtraInputs: vi.fn(() => ({})),
         getFormIndex: vi.fn(() => 0),
         getFormInputs: vi.fn(() => []),
+        getFormBranches: vi.fn(() => ({})),
         hasLocation: vi.fn(() => false)
     }
 }));
@@ -290,6 +291,30 @@ describe('entryService.setUpNew', () => {
     });
 });
 
+describe('entryService.hasJumpedBranchOwner', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('reports whether any branch owner input of the entry is jumped', async () => {
+        const { projectModel } = await import('@/models/project-model.js');
+        projectModel.getFormBranches.mockReturnValue({'branch-ref': [], 'jumped-branch-ref': []});
+        entryService.entry = {
+            formRef: 'form-ref',
+            answers: {
+                'branch-ref': {answer: '', was_jumped: false},
+                'jumped-branch-ref': {answer: '', was_jumped: false}
+            }
+        };
+
+        expect(entryService.hasJumpedBranchOwner()).toBe(false);
+
+        entryService.entry.answers['jumped-branch-ref'].was_jumped = true;
+
+        expect(entryService.hasJumpedBranchOwner()).toBe(true);
+    });
+});
+
 describe('entryService.saveEntryPWA', () => {
     const serverResponse = {
         data: {
@@ -303,7 +328,10 @@ describe('entryService.saveEntryPWA', () => {
             parentEntryUuid: '',
             formRef: 'form-ref',
             parentFormRef: '',
-            answers: {},
+            //the owner of the queued 'branch-ref' branches, not jumped
+            answers: {
+                'branch-ref': {answer: '', was_jumped: false}
+            },
             title: 'title'
         };
     }
@@ -349,6 +377,41 @@ describe('entryService.saveEntryPWA', () => {
         const response = await entryService.saveEntryPWA();
 
         expect(response).toBe(serverResponse);
+    });
+
+    it('skips the queued branches owned by a jumped input', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const { webService } = await import('@/services/web-service');
+        const uploadedBranchUuids = [];
+        webService.uploadEntryPWA.mockImplementation((slug, payload) => {
+            //branch payloads are the queued entries as-is, carrying their uuid
+            if (payload.id) {
+                uploadedBranchUuids.push(payload.id);
+            }
+            return Promise.resolve(serverResponse);
+        });
+        //the user queued branches for two branch questions, then changed an
+        //earlier answer: a jump now skips the second branch question
+        entryService.entry.answers['jumped-branch-ref'] = {answer: '', was_jumped: true};
+        const store = {
+            queueBranchUploadErrorsPWA: {},
+            queueGlobalUploadErrorsPWA: [],
+            queueTempBranchEntriesPWA: {
+                'branch-ref': [{id: 'branch-uuid-1'}],
+                'jumped-branch-ref': [{id: 'branch-uuid-2'}]
+            }
+        };
+        useRootStore.mockReturnValue(store);
+
+        const response = await entryService.saveEntryPWA();
+
+        //the save succeeds and only the branches of the not-jumped owner are
+        //uploaded: the server removes the branch entries owned by the jumped
+        //input when the entry is saved, re-uploading the queued ones would
+        //just re-create them. They are dropped with the rest of the queue
+        expect(response).toBe(serverResponse);
+        expect(uploadedBranchUuids).toEqual(['branch-uuid-1']);
+        expect(store.queueTempBranchEntriesPWA).toEqual({});
     });
 
     it('bails out completely when a branch upload fails without a server error shape', async () => {
@@ -443,5 +506,50 @@ describe('entryService.saveEntryPWA', () => {
                 {source: 'branch-input-ref', code: 'ec5_22', title: 'not unique', uuid: 'branch-uuid-2'}
             ]
         });
+    });
+
+    //the server keeps the payload created_at in the entry json, the one the
+    //data viewer shows: an edit must send the original value back or the
+    //entry looks re-created at edit time (the column itself is never touched)
+    it('keeps the original created_at when editing an existing entry', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const { webService } = await import('@/services/web-service');
+        const { JSONTransformerService } = await import('@/services/utilities/json-transformer-service');
+        const { PARAMETERS } = await import('@/config');
+        const createdAt = '2024-02-12T11:32:32.000Z';
+        entryService.entry.createdAt = createdAt;
+        webService.uploadEntryPWA.mockResolvedValue(serverResponse);
+        useRootStore.mockReturnValue({
+            queueBranchUploadErrorsPWA: {},
+            queueGlobalUploadErrorsPWA: [],
+            queueTempBranchEntriesPWA: {}
+        });
+
+        await entryService.saveEntryPWA();
+
+        expect(JSONTransformerService.makeJsonEntry)
+            .toHaveBeenCalledWith(PARAMETERS.ENTRY, expect.objectContaining({created_at: createdAt}));
+    });
+
+    it('stamps created_at at save time for a new entry', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const { webService } = await import('@/services/web-service');
+        const { JSONTransformerService } = await import('@/services/utilities/json-transformer-service');
+        const { PARAMETERS } = await import('@/config');
+        // A new entry is set up with an empty created_at...
+        entryService.setUpNew('form-ref', '', '');
+        webService.uploadEntryPWA.mockResolvedValue(serverResponse);
+        useRootStore.mockReturnValue({
+            queueFilesToDelete: [],
+            queueBranchUploadErrorsPWA: {},
+            queueGlobalUploadErrorsPWA: [],
+            queueTempBranchEntriesPWA: {}
+        });
+
+        await entryService.saveEntryPWA();
+
+        // ...so it is stamped when it is saved (the mocked clock)
+        expect(JSONTransformerService.makeJsonEntry)
+            .toHaveBeenCalledWith(PARAMETERS.ENTRY, expect.objectContaining({created_at: '2024-01-01T00:00:00.000Z'}));
     });
 });
