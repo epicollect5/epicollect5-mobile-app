@@ -1,0 +1,16 @@
+src/use/entry/boot-pwa.js
+  h_2231ff2aa93473 11,140-143
+src/use/entry/setup-pwa-entry.js
+  h_2231ff2aa93473 70-72,91,112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e714597488f06e7bb70054ba1443d6f2437693e1",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
