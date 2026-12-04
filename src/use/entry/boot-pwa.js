@@ -1,15 +1,14 @@
-import {STRINGS} from '@/config/strings';
 import {PARAMETERS} from '@/config';
 import {useRootStore} from '@/stores/root-store';
 import {setupPWAEntry} from '@/use/entry/setup-pwa-entry';
 import {commonValidate} from '@/services/validation/common-validate';
 import {projectValidate} from '@/services/validation/project-validate';
 import {projectModel} from '@/models/project-model.js';
-import {notificationService} from '@/services/notification-service';
 import {utilsService} from '@/services/utilities/utils-service';
 import {initService} from '@/services/init-service';
 import {webService} from '@/services/web-service';
 import {applyErrorReportingConsent} from '@/use/entry/error-reporting-consent';
+import {errorsService} from '@/services/errors-service';
 
 //PWA boot: apply the error reporting consent, parse the entry URL, fetch the
 //project and set up a new or existing entry. The app mounts afterwards in
@@ -137,12 +136,11 @@ export async function bootPWA() {
             if (error?.isInvalidRegexError) {
                 // Project definition has a pattern the app cannot evaluate
                 await projectValidate.showInvalidRegexAlert(error.invalidRegexes, error.project, 'open');
-            } else if (error) {
-                await notificationService
-                    .showAlert(error.statusText, error.status);
             } else {
-                await notificationService
-                    .showAlert(STRINGS[rootStore.language].labels.unknown_error);
+                // Show the server message (project does not exist, private
+                // project, no permission, offline...) like the entry fetch does,
+                // never the raw http status text
+                await errorsService.handleWebError(error);
             }
             rootStore.notFound = true;
         }

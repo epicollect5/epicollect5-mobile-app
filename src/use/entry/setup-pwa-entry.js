@@ -67,6 +67,9 @@ export async function setupPWAEntry (action, isBranch) {
                         webEntry = response.data.data.entries[0];
                     }
                     else {
+                        // The uuid is unknown or the entry is not visible to this
+                        // user: say so, like any other fetch failure
+                        await errorsService.handleWebError({data: {errors: [{code: 'ec5_239'}]}});
                         reject();
                         return false;
                     }
@@ -85,7 +88,7 @@ export async function setupPWAEntry (action, isBranch) {
                     isRemote: 0,
                     synced: 0,
                     canEdit: 1,
-                    createdAt: webEntry[entryType].createdAt,
+                    createdAt: webEntry[entryType].created_at,
                     title: webEntry[entryType].title,
                     formRef,
                     parentFormRef,
@@ -106,7 +109,7 @@ export async function setupPWAEntry (action, isBranch) {
                     parent_form_ref: parentFormRef,
                     parent_entry_uuid: parentEntryUuid,
                     project_ref: projectRef,
-                    created_at: webEntry[entryType].createdAt,
+                    created_at: webEntry[entryType].created_at,
                     title: webEntry[entryType].title,
                     synced: 0,
                     synced_error: '',
