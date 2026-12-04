@@ -3,3 +3,12 @@
 .question-card {
     @include question-card-base;
 }
+
+//inline docs link inside the branches-to-be-deleted warning: plain text link,
+//no chrome, inherits the surrounding warning label style (like the PWA
+//branch-edit warning link in QuestionBranch)
+.branches-to-be-deleted-warning-link {
+    color: inherit;
+    font-weight: bold;
+    text-decoration: underline;
+}

@@ -44,6 +44,21 @@
 						</ion-button>
 					</ion-col>
 				</ion-row>
+				<!-- if a hierarchy edit and some existing branches will be deleted, show warning -->
+				<ion-row v-if="showBranchesToBeDeletedWarning">
+					<ion-col>
+						<ion-item color="warning">
+							<ion-label class="item-divider-label-centered ion-text-wrap">{{ labels.branches_to_be_deleted_warning }}
+								<a
+									class="branches-to-be-deleted-warning-link"
+									:href="jumpsAndBranchesDocsUrl"
+									target="_blank"
+									rel="noopener noreferrer"
+								>{{ labels.more_info }}</a>
+							</ion-label>
+						</ion-item>
+					</ion-col>
+				</ion-row>
 			</ion-grid>
 		</ion-card-content>
 	</ion-card>
@@ -52,7 +67,9 @@
 <script>
 import { onMounted } from 'vue';
 import { STRINGS } from '@/config/strings.js';
+import { PARAMETERS } from '@/config';
 import { useRootStore } from '@/stores/root-store';
+import { entryService } from '@/services/entry/entry-service';
 import { archive, cloudUpload } from 'ionicons/icons';
 import { reactive, computed } from '@vue/reactivity';
 import { inject } from 'vue';
@@ -104,6 +121,18 @@ export default {
 		const computedScope = {
 			isPWA: computed(() => {
 				return rootStore.isPWA;
+			}),
+			jumpsAndBranchesDocsUrl: PARAMETERS.JUMPS_AND_BRANCHES_DOCS_URL,
+			//if a jump now skips a branch question of an existing entry, saving
+			//removes the branch entries owned by the jumped input (PWA only: the
+			//server does it on the web upload, not on the app one)
+			showBranchesToBeDeletedWarning: computed(() => {
+				return (
+					rootStore.isPWA &&
+					!entriesAddState.questionParams.isBranch &&
+					entryService.action === PARAMETERS.ENTRY_EDIT &&
+					entryService.hasJumpedBranchOwner()
+				);
 			})
 		};
 
