@@ -1,0 +1,20 @@
+src/components/questions/QuestionSave.vue
+  h_2231ff2aa93473 47-61,70,72,124-135
+src/config/index.js
+  h_2231ff2aa93473 16
+src/config/strings.js
+  h_2231ff2aa93473 42-43,338-339,634-635,930-931,1226-1227,1522-1523,1818-1819,2114-2115,2410-2411
+src/theme/components/questions/QuestionSave.scss
+  h_2231ff2aa93473 6-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dba4df6aa36a80f35b8058e016d96453910528c8",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
