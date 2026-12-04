@@ -250,7 +250,10 @@ export const branchEntryService = {
                 answers: JSON.stringify(self.entry.answers),
                 form_ref: self.entry.formRef,
                 parent_form_ref: self.entry.parentFormRef,
-                created_at: utilsService.getISODateTime(),
+                // An edit keeps the created_at of the branch entry: the server
+                // stores it in the entry json (the one the data viewer shows),
+                // only a new branch entry is stamped at save time
+                created_at: self.entry.createdAt ? self.entry.createdAt : utilsService.getISODateTime(),
                 title: self.entry.title,
                 synced: 0,
                 can_edit: 1,

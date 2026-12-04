@@ -77,6 +77,24 @@ export const jumpsService = {
         entry.answers[inputRef].was_jumped = true;
     },
 
+    // Is the owner input of a branch currently jumped?
+    // imp: an answer may be missing (eg an entry edited after a failed
+    // upload), so guard it before reading was_jumped to avoid a crash
+    isBranchOwnerJumped (entry, ownerInputRef) {
+        return entry.answers[ownerInputRef]?.was_jumped === true;
+    },
+
+    // Is any branch owner input of the entry's form currently jumped?
+    // When an existing hierarchy entry is saved on the PWA, the server removes
+    // the branch entries owned by a jumped input
+    hasJumpedBranchOwner (entry) {
+        const branches = projectModel.getFormBranches(entry.formRef);
+
+        return Object.keys(branches).some((ownerInputRef) => {
+            return this.isBranchOwnerJumped(entry, ownerInputRef);
+        });
+    },
+
     /**
      * Get the previous input ref
      * Check for previous questions that were jumped

@@ -18,6 +18,7 @@ import { mediaService } from '@/services/entry/media-service';
 import { webService } from '@/services/web-service';
 import { JSONTransformerService } from '@/services/utilities/json-transformer-service';
 import { wasJumpEdited } from '@/use/questions/was-jump-edited';
+import { jumpsService } from '@/services/entry/jumps-service';
 
 export const entryService = {
     type: PARAMETERS.ENTRY,
@@ -313,7 +314,10 @@ export const entryService = {
                 answers: JSON.stringify(self.entry.answers),
                 form_ref: self.entry.formRef,
                 parent_form_ref: self.entry.parentFormRef,
-                created_at: utilsService.getISODateTime(),
+                // An edit keeps the created_at of the entry: the server stores it
+                // in the entry json (the one the data viewer shows), only a new
+                // entry is stamped at save time
+                created_at: self.entry.createdAt ? self.entry.createdAt : utilsService.getISODateTime(),
                 title: self.entry.title,
                 synced: 0,
                 can_edit: 1,
@@ -332,7 +336,16 @@ export const entryService = {
                 const allBranchEntries = toRaw(rootStore.queueTempBranchEntriesPWA);
                 if (Object.keys(allBranchEntries).length > 0) {
                     const branchEntries = [];
-                    Object.values(allBranchEntries).forEach((questionBranchEntries) => {
+                    Object.entries(allBranchEntries).forEach(([ownerInputRef, questionBranchEntries]) => {
+                        //if the ownerInputRef was jumped, skip any branches upload
+                        //this happens when the user adds branches but then goes back
+                        //and forth changing jumps (and therefore the conditional
+                        //flow): the server removes the branch entries owned by a
+                        //jumped input when the entry is saved, so uploading these
+                        //would just re-create them
+                        if (jumpsService.isBranchOwnerJumped(self.entry, ownerInputRef)) {
+                            return;
+                        }
                         questionBranchEntries.forEach(async (branchEntry) => {
                             branchEntries.push(branchEntry);
                         });
@@ -399,6 +412,11 @@ export const entryService = {
 
     wasJumpEdited (params) {
         return wasJumpEdited(this, params);
+    },
+
+    // Is any branch owner input of this entry's form currently jumped?
+    hasJumpedBranchOwner () {
+        return jumpsService.hasJumpedBranchOwner(this.entry);
     },
 
     //Validate and append answer/title to entry object

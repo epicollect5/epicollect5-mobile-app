@@ -336,6 +336,12 @@ export const answerService = {
         let index;
         let input;
 
+        // A jumped question keeps its answer in memory, but the flow skipped it
+        // and the server blanks it on upload: it must not end up in the title
+        const isJumped = function (input) {
+            return entry.answers[input.ref]?.was_jumped === true;
+        };
+
         const getTitles = function (input) {
 
             switch (input.type) {
@@ -357,7 +363,7 @@ export const answerService = {
                 case PARAMETERS.QUESTION_TYPES.SEARCH_SINGLE:
                 case PARAMETERS.QUESTION_TYPES.SEARCH_MULTIPLE:
                     // checkbox types are arrays
-                    if (entry.answers[input.ref]) {
+                    if (entry.answers[input.ref] && !isJumped(input)) {
                         answer = entry.answers[input.ref].answer;
 
                         // If we have a title and answer not empty array
@@ -369,7 +375,7 @@ export const answerService = {
                 default: {
                     // Default i.e. any other question
                     // Check we have an answer
-                    if (entry.answers[input.ref]) {
+                    if (entry.answers[input.ref] && !isJumped(input)) {
                         answer = entry.answers[input.ref].answer;
 
                         // If we have a title
