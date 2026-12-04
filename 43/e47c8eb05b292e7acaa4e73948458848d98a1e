@@ -1,0 +1,16 @@
+tests/unit/main.spec.js
+  h_2231ff2aa93473 177-178,614,617-647,654
+tests/unit/use/entry/setup-pwa-entry.spec.js
+  h_2231ff2aa93473 1-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "43e47c8eb05b292e7acaa4e73948458848d98a1e",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
