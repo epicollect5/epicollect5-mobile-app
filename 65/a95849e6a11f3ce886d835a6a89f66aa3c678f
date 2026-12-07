@@ -1,0 +1,21 @@
+tests/unit/services/utilities/rollbar-service.spec.js
+  s_964325cb07de63::t_75ca00badf690d 103,118-120
+tests/unit/use/questions/photo-take.spec.js
+  s_964325cb07de63::t_5c024683ef774f 71,99-106,127,141,148,157,167,172,183,201,221,247,423,431,440,445,454,477,496,512,525,544,684,692,705,711,738,747
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "65a95849e6a11f3ce886d835a6a89f66aa3c678f",
+  "prompts": {},
+  "sessions": {
+    "s_964325cb07de63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a251ba-96e9-7dd2-bb2d-243256f065f6",
+        "model": "unknown"
+      },
+      "human_author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
