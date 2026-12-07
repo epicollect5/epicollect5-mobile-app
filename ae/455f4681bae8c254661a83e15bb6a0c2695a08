@@ -1,0 +1,21 @@
+src/services/database/database-select-service.js
+  s_964325cb07de63::t_b62f85379ad46c 457-461,601-606
+src/services/utilities/versioning-service.js
+  s_964325cb07de63::t_b62f85379ad46c 373,418
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ae455f4681bae8c254661a83e15bb6a0c2695a08",
+  "prompts": {},
+  "sessions": {
+    "s_964325cb07de63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a251ba-96e9-7dd2-bb2d-243256f065f6",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
