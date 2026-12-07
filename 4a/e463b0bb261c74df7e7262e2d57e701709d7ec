@@ -1,0 +1,19 @@
+.githooks/pre-push
+  s_1a0fa420a23b30::t_d1405afa125fde 5,33-34,40-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ae463b0bb261c74df7e7262e2d57e701709d7ec",
+  "prompts": {},
+  "sessions": {
+    "s_1a0fa420a23b30": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a250d6-c236-7930-a0d7-0e21f3275467",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
