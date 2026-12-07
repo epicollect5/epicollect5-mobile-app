@@ -2,32 +2,31 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const BOT_MENTIONS = [
-    'aider',
-    'amazon q',
-    'anthropic',
-    'chatgpt',
-    'claude',
-    'cline',
-    'codex',
-    'codebuff',
-    'commandcode',
-    'commandcodebot',
-    'continue.dev',
-    'copilot',
-    'cursor',
-    'devin',
-    'gemini',
-    'mistral',
-    'openai',
-    'roo code',
-    'sourcegraph cody',
-    'tabnine',
-    'windsurf',
+    'Aider',
+    'Amazon Q',
+    'Anthropic',
+    'ChatGPT',
+    'Claude',
+    'Cline',
+    'Codex',
+    'Codebuff',
+    'CommandCode',
+    'CommandCodeBot',
+    'Continue.dev',
+    'Copilot',
+    'Cursor',
+    'Devin',
+    'Gemini',
+    'Mistral',
+    'OpenAI',
+    'Roo Code',
+    'Sourcegraph Cody',
+    'Tabnine',
+    'Windsurf',
 ];
 
 const botMentionPattern = new RegExp(
-    `\\b(?:${BOT_MENTIONS.map(escapeRegExp).join('|')})\\b`,
-    'i'
+    `\\b(?:${BOT_MENTIONS.map(escapeRegExp).join('|')})\\b`
 );
 
 function escapeRegExp(value) {
@@ -46,13 +45,18 @@ function isBotAttribution(line) {
 }
 
 function sanitize(message) {
-    const lines = message.split(/\r?\n/).filter((line) => !isBotAttribution(line));
+    const lines = message.split(/(\r\n|\n|\r)/);
+    let sanitizedMessage = '';
 
-    while (lines.length > 0 && lines.at(-1).trim() === '') {
-        lines.pop();
+    for (let index = 0; index < lines.length; index += 2) {
+        const line = lines[index];
+        const lineEnding = lines[index + 1] ?? '';
+        if (!isBotAttribution(line)) {
+            sanitizedMessage += line + lineEnding;
+        }
     }
 
-    return lines.join('\n') + (message.endsWith('\n') && lines.length > 0 ? '\n' : '');
+    return sanitizedMessage;
 }
 
 function checkRange(range) {
@@ -63,9 +67,11 @@ function checkRange(range) {
     const dirtyCommits = [];
 
     for (const commit of commits) {
-        const message = execFileSync('git', ['show', '-s', '--format=%B', commit], { encoding: 'utf8' });
+        const commitObject = execFileSync('git', ['cat-file', 'commit', commit], { encoding: 'utf8' });
+        const messageStart = commitObject.indexOf('\n\n');
+        const message = commitObject.slice(messageStart + 2);
         if (sanitize(message) !== message) {
-            const subject = execFileSync('git', ['show', '-s', '--format=%s', commit], { encoding: 'utf8' }).trim();
+            const subject = message.split(/\r?\n/, 1)[0];
             dirtyCommits.push(`${commit.slice(0, 12)} ${subject}`);
         }
     }
@@ -81,7 +87,7 @@ if (mode === 'sanitize' && value) {
 } else if (mode === 'check-range' && value) {
     const dirtyCommits = checkRange(value);
     if (dirtyCommits.length > 0) {
-        process.stdout.write(dirtyCommits.join('\n'));
+        process.stdout.write(dirtyCommits.join('\n') + '\n');
         process.exitCode = 1;
     }
 } else {
