@@ -1,0 +1,36 @@
+src/main.js
+  h_2231ff2aa93473 13,100-105,126-128
+src/services/database/database-insert-service.js
+  h_2231ff2aa93473 8,19-23
+src/services/database/database-select-service.js
+  h_2231ff2aa93473 6,34-38
+src/services/utilities/db-diagnostics-service.js
+  h_2231ff2aa93473 1-233
+src/services/utilities/rollbar-service.js
+  h_2231ff2aa93473 33-91,125,180-182,242-244,251-270,275,288,304
+src/stores/db-store.js
+  h_2231ff2aa93473 9-12
+src/use/entry/boot-native.js
+  h_2231ff2aa93473 17,28-31,57-65,85-92
+tests/unit/main.spec.js
+  h_2231ff2aa93473 156-172
+tests/unit/services/database/db-diagnostics-statement.spec.js
+  h_2231ff2aa93473 1-68
+tests/unit/services/utilities/db-diagnostics-service.spec.js
+  h_2231ff2aa93473 1-257
+tests/unit/services/utilities/rollbar-service.spec.js
+  h_2231ff2aa93473 130-227
+tests/unit/use/entry/boot-native.spec.js
+  h_2231ff2aa93473 1-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1ed6e32da07aac1470121caf010a415bdeda7df1",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
