@@ -1,0 +1,16 @@
+src/services/notification-service.js
+  h_2231ff2aa93473 532-533,536-539,543-544,548,550
+tests/unit/notification-service.spec.js
+  h_2231ff2aa93473 17,62-63,429-430,441,469,498,520,548,573
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6d8af6bb693015231fb2b37c9fa2bfa004bbf601",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
