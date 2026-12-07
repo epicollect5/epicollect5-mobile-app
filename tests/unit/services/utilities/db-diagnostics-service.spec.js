@@ -115,6 +115,9 @@ describe('dbDiagnosticsService', () => {
             if (path === 'epicollect5.db') {
                 return Promise.resolve({ size: 4096 });
             }
+            if (path === 'epicollect5.db-wal') {
+                return Promise.resolve({ size: 64 });
+            }
             if (path === 'LocalDatabase/epicollect5.db-wal') {
                 return Promise.resolve({ size: 32 });
             }
@@ -130,6 +133,9 @@ describe('dbDiagnosticsService', () => {
             migration_result: 'exception',
             legacy_present: true,
             legacy_size: 4096,
+            legacy_wal_present: true,
+            legacy_wal_size: 64,
+            legacy_shm_present: false,
             private_copy_present: false,
             wal_present: true,
             wal_size: 32,

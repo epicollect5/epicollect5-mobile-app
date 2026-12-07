@@ -73,14 +73,23 @@ function _baseFields(stage) {
 }
 
 //presence and size of the legacy (Documents) and private
-//(Library/LocalDatabase) copies plus wal/shm sidecar files: a stale sidecar
-//next to the copied .db or a half-copied private file is the candidate root
-//cause this must confirm or rule out in the field. Best-effort: absence of the
-//sidecars (and of the legacy copy) is the expected state
+//(Library/LocalDatabase) copies plus the wal/shm sidecars at BOTH locations:
+//the live database can be at either (the Documents fallback), and a stale
+//sidecar next to a copied .db — at either location — is a candidate root
+//cause this must confirm or rule out in the field. Best-effort: absence of
+//the sidecars (and of the legacy copy) is the expected state
 async function _fileFields() {
     const dbName = PARAMETERS.DB_NAME;
     const entries = [
         ['legacy_present', 'legacy_size', { path: dbName, directory: Directory.Documents }],
+        ['legacy_wal_present', 'legacy_wal_size', {
+            path: dbName + '-wal',
+            directory: Directory.Documents
+        }],
+        ['legacy_shm_present', 'legacy_shm_size', {
+            path: dbName + '-shm',
+            directory: Directory.Documents
+        }],
         ['private_copy_present', 'private_size', {
             path: LOCAL_DATABASE_FOLDER + '/' + dbName,
             directory: Directory.Library
