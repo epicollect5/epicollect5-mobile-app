@@ -38,6 +38,14 @@ function failingDb(error) {
     };
 }
 
+function failingTransactionDb(error) {
+    return {
+        transaction: vi.fn((cb, onError) => {
+            onError(error);
+        })
+    };
+}
+
 describe('db statement diagnostics in getRows/insertRows', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -58,6 +66,28 @@ describe('db statement diagnostics in getRows/insertRows', () => {
     it('insertRows attaches the failing statement and reports the sql failure', async () => {
         const error = { code: 0, message: 'database not open' };
         useDBStore().db = failingDb(error);
+        const query = 'INSERT OR REPLACE INTO temp_branch_entries (entry_uuid) VALUES (?)';
+
+        await expect(databaseInsertService.insertRows(query, ['uuid'])).rejects.toBe(error);
+
+        expect(dbDiagnosticsMock.attachStatement).toHaveBeenCalledWith(error, query);
+        expect(dbDiagnosticsMock.reportSqlFailure).toHaveBeenCalledWith(error, query);
+    });
+
+    it('getRows attaches and reports an error raised by the transaction', async () => {
+        const error = { code: 0, message: 'unable to open database file' };
+        useDBStore().db = failingTransactionDb(error);
+        const query = 'SELECT entry_uuid FROM entries WHERE project_ref = ?';
+
+        await expect(databaseSelectService.getRows(query, ['ref'])).rejects.toBe(error);
+
+        expect(dbDiagnosticsMock.attachStatement).toHaveBeenCalledWith(error, query);
+        expect(dbDiagnosticsMock.reportSqlFailure).toHaveBeenCalledWith(error, query);
+    });
+
+    it('insertRows attaches and reports an error raised by the transaction', async () => {
+        const error = { code: 0, message: 'database not open' };
+        useDBStore().db = failingTransactionDb(error);
         const query = 'INSERT OR REPLACE INTO temp_branch_entries (entry_uuid) VALUES (?)';
 
         await expect(databaseInsertService.insertRows(query, ['uuid'])).rejects.toBe(error);

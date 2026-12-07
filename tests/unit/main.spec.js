@@ -157,6 +157,7 @@ vi.mock('@/services/utilities/rollbar-service', () => ({
         init: vi.fn(),
         criticalWithContext: vi.fn(),
         configure: vi.fn(),
+        applyReportingPolicy: vi.fn(),
         configureNativePayloadContext: vi.fn()
     }
 }));

@@ -37,6 +37,13 @@ const isPwaBuild = import.meta.env.VITE_MODE === 'PWA';
 //configureNativePayloadContext); init() stamps the same values from then on
 let nativePayloadContext = null;
 
+//the enabled state the app's reporting policy dictates (the collect-errors
+//preference, build gates, the boot-time "starts off" default). Diagnostics
+//are a one-off exception on top of it (see reportDiagnostic): after they
+//send, the reporter returns to this state, so an opted-out user never gets
+//ordinary errors reported
+let reportingPolicyEnabled = false;
+
 //normalises the app.js frame filename for iOS source maps, folded here so the
 //constructor transform and init()'s transformer share one implementation
 function _normaliseAppFrames(payload) {
@@ -321,16 +328,41 @@ export const rollbarService = {
             if (rootStore.collectErrors) {
                 console.log('Rollbar reporting enabled');
                 app.use(rollbarService);
-                rollbar.configure({ enabled: true });
+                rollbarService.applyReportingPolicy(true);
             }
             else {
                 console.log('Rollbar reporting disabled');
-                rollbar.configure({ enabled: false });
+                rollbarService.applyReportingPolicy(false);
             }
         }
         else {
             console.log('Rollbar reporting disabled');
-            rollbar.configure({ enabled: false });
+            rollbarService.applyReportingPolicy(false);
+        }
+    },
+
+    //records the reporting policy state and applies it. Call this instead of
+    //configure({ enabled }) everywhere the app's reporting policy (not a
+    //diagnostic exception) decides the enabled flag, so reportDiagnostic can
+    //restore it afterwards
+    applyReportingPolicy(enabled) {
+        reportingPolicyEnabled = enabled;
+        rollbar.configure({ enabled: enabled });
+    },
+
+    //one-off exception to the reporting policy for db diagnostics: sends a
+    //single report with reporting temporarily enabled, then restores the
+    //policy state, so an opted-out user's ordinary reporting is untouched.
+    //Safe because the SDK's enabled gate is checked synchronously at
+    //notifier.log entry and never re-checked by the queue
+    reportDiagnostic(context, error, extraFields) {
+        try {
+            rollbar.configure({ enabled: true });
+            rollbarService.criticalWithContext(context, error, extraFields);
+        } catch (ignored) {
+            console.log('rollbar diagnostic report failed');
+        } finally {
+            rollbar.configure({ enabled: reportingPolicyEnabled });
         }
     }
 };

@@ -153,8 +153,9 @@ export async function bootNative() {
     rootStore.collectErrors = await initService.getCollectErrorsPreference();
     //the preference is finally known: apply it, then flush the boot failures
     //held above. An opt-out drops them; an opt-in still gets them reported,
-    //just at this point rather than the moment they happened
-    rollbarService.configure({ enabled: rootStore.collectErrors });
+    //just at this point rather than the moment they happened. applyReportingPolicy
+    //records the policy state so db diagnostics can restore it after sending
+    rollbarService.applyReportingPolicy(rootStore.collectErrors);
     heldBootReports.forEach(([reportContext, reportError]) => {
         if (rootStore.collectErrors) {
             rollbarService.criticalWithContext(reportContext, reportError);

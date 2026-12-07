@@ -132,9 +132,9 @@ function _emit(context, error, fields) {
     reportedStages.add(fields.stage);
     //these payloads are anonymous technical data: report even though the
     //collect-errors preference cannot be read yet (it lives in the database
-    //that just failed). init() re-applies the stored preference later
-    rollbarService.configure({ enabled: true });
-    rollbarService.criticalWithContext(context, error, fields);
+    //that just failed). reportDiagnostic restores the reporting policy state
+    //afterwards, so an opted-out user's ordinary reporting is untouched
+    rollbarService.reportDiagnostic(context, error, fields);
 }
 
 export const dbDiagnosticsService = {

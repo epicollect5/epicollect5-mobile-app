@@ -87,8 +87,26 @@ describe('dbDiagnosticsService', () => {
             cold_start: true
         });
         //the report must go out even though the collect-errors preference
-        //lives in the database that just failed
+        //lives in the database that just failed...
         expect(rollbarInstance.configure).toHaveBeenCalledWith({ enabled: true });
+        //...but reporting is restored to the policy state (off by default
+        //before the preference is read) afterwards, so ordinary reporting is
+        //not re-enabled on an opted-out device
+        expect(rollbarInstance.configure.mock.lastCall[0]).toEqual({ enabled: false });
+    });
+
+    it('restores an enabled reporting policy after the diagnostic', async () => {
+        const { rollbarService } = await import('@/services/utilities/rollbar-service');
+        rollbarService.applyReportingPolicy(true);
+        rollbarInstance.configure.mockClear();
+
+        const service = await loadService();
+        await service.reportSqlFailure({ message: 'database not open' }, 'SELECT * FROM entries');
+
+        expect(rollbarInstance.configure).toHaveBeenCalledWith({ enabled: true });
+        //an opted-in user's ordinary reporting keeps working
+        expect(rollbarInstance.configure.mock.lastCall[0]).toEqual({ enabled: true });
+        expect(rollbarInstance.critical).toHaveBeenCalledTimes(1);
     });
 
     it('includes the file fields from the filesystem stats', async () => {

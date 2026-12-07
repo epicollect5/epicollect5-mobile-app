@@ -79,6 +79,7 @@ const rollbarMock = vi.hoisted(() => ({
     configure: vi.fn(),
     criticalWithContext: vi.fn(),
     configureNativePayloadContext: vi.fn(),
+    applyReportingPolicy: vi.fn(),
     critical: vi.fn()
 }));
 
@@ -141,7 +142,7 @@ describe('bootNative db diagnostics', () => {
         expect(dbDiagnosticsMock.reportOpenFailure).toHaveBeenCalledWith(openError, 'default');
         //the held-report flush would never run on an aborted boot: no held report
         expect(rollbarMock.criticalWithContext).not.toHaveBeenCalled();
-        expect(rollbarMock.configure).not.toHaveBeenCalled();
+        expect(rollbarMock.applyReportingPolicy).not.toHaveBeenCalled();
         expect(initServiceMock.getAppInfo).toHaveBeenCalled();
     });
 
@@ -157,7 +158,7 @@ describe('bootNative db diagnostics', () => {
         //iOS does not use the held-report path
         expect(rollbarMock.criticalWithContext).not.toHaveBeenCalled();
         //the preference is still applied at the flush point
-        expect(rollbarMock.configure).toHaveBeenCalledWith({ enabled: true });
+        expect(rollbarMock.applyReportingPolicy).toHaveBeenCalledWith(true);
         expect(rollbarMock.configureNativePayloadContext).toHaveBeenCalled();
     });
 

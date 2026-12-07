@@ -107,8 +107,10 @@ export const app = createApp(App)
     //(without a stored answer the consent toast keeps it off), while a native
     //boot failure must not submit before the collectErrors preference is read
     //(it lives in the settings table, so it cannot be read until the DB is
-    //open) — bootNative holds its failures and flushes them once it is known
-    rollbarService.configure({ enabled: false });
+    //open) — bootNative holds its failures and flushes them once it is known.
+    //applyReportingPolicy records this as the policy state (the default), so
+    //db diagnostics restore it after their one-off exception
+    rollbarService.applyReportingPolicy(false);
 
     //boot the platform, then mount. Only a native openDB failure aborts the
     //boot (bootNative returns false): the splash stays up instead of a dead UI

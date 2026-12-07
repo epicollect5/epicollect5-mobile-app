@@ -225,3 +225,58 @@ describe('rollbarService.criticalWithContext extraFields', () => {
         });
     });
 });
+
+describe('rollbarService reporting policy', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('applyReportingPolicy records the policy state and applies it', () => {
+        rollbarService.applyReportingPolicy(true);
+
+        expect(rollbarInstance.configure).toHaveBeenCalledWith({ enabled: true });
+
+        rollbarService.applyReportingPolicy(false);
+
+        expect(rollbarInstance.configure).toHaveBeenLastCalledWith({ enabled: false });
+    });
+
+    it('reportDiagnostic enables reporting for one report, then restores the policy state', () => {
+        rollbarService.applyReportingPolicy(false);
+        rollbarInstance.configure.mockClear();
+
+        rollbarService.reportDiagnostic('boot: openDB failed', new Error('unable to open database file'), {
+            stage: 'ios_open'
+        });
+
+        expect(rollbarInstance.critical).toHaveBeenCalledTimes(1);
+        expect(rollbarInstance.critical.mock.calls[0][1]).toMatchObject({
+            context: 'boot: openDB failed',
+            stage: 'ios_open'
+        });
+        //enable → report → restore: the gate is checked synchronously at
+        //notifier.log entry, so the report is past it before the restore
+        const enabledFlags = rollbarInstance.configure.mock.calls.map((call) => call[0].enabled);
+        expect(enabledFlags).toEqual([true, false]);
+    });
+
+    it('reportDiagnostic restores an enabled policy for opted-in users', () => {
+        rollbarService.applyReportingPolicy(true);
+        rollbarInstance.configure.mockClear();
+
+        rollbarService.reportDiagnostic('boot: openDB failed', new Error('unable to open database file'), {});
+
+        expect(rollbarInstance.configure.mock.lastCall[0]).toEqual({ enabled: true });
+    });
+
+    it('reportDiagnostic restores the policy state even when reporting throws', () => {
+        rollbarService.applyReportingPolicy(false);
+        rollbarInstance.critical.mockImplementation(() => {
+            throw new Error('notifier exploded');
+        });
+        rollbarInstance.configure.mockClear();
+
+        expect(() => rollbarService.reportDiagnostic('ctx', new Error('boom'), {})).not.toThrow();
+        expect(rollbarInstance.configure.mock.lastCall[0]).toEqual({ enabled: false });
+    });
+});
