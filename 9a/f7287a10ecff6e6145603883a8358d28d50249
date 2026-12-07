@@ -1,0 +1,20 @@
+src/pages/Settings.vue
+  h_2231ff2aa93473 478-481
+src/use/entry/error-reporting-consent.js
+  h_2231ff2aa93473 23,31,35,57
+tests/unit/pages/Settings.spec.js
+  h_2231ff2aa93473 61,141-157
+tests/unit/use/error-reporting-consent.spec.js
+  h_2231ff2aa93473 26,49,62,71,83,95,108,123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9af7287a10ecff6e6145603883a8358d28d50249",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
