@@ -1,0 +1,24 @@
+src/services/database/database-select-service.js
+  s_1a0fa420a23b30::t_8e5f70b0fd20e9 31-32,34,38-40
+src/services/database/database-insert-service.js
+  s_1a0fa420a23b30::t_8e5f70b0fd20e9 16-17,19,23-25
+tests/unit/services/database/db-diagnostics-statement.spec.js
+  s_1a0fa420a23b30::t_8e5f70b0fd20e9 41-48,76-90,95-97
+  s_1a0fa420a23b30::t_2cd9ac9d2bcd4b 91-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e0c6c70e5ad1d0895acf1ac1566b01df98f720b0",
+  "prompts": {},
+  "sessions": {
+    "s_1a0fa420a23b30": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a250d6-c236-7930-a0d7-0e21f3275467",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
