@@ -261,28 +261,44 @@ describe('Init Service', () => {
                     });
                 })
             };
+            //the bridge close is async: hold the callback so the test can
+            //flush the microtask queue (any resolution that happened before
+            //the close would have run by then) before releasing it
+            let releaseClose = null;
             const mockDb = {
                 transaction: vi.fn((cb, error, success) => {
                     cb(mockTx);
                     success();
                 }),
                 close: vi.fn((success) => {
-                    //the bridge close is async: the verdict must wait for it
-                    expect(verifyPromiseSettled).toBe(false);
-                    success();
+                    releaseClose = success;
                 })
             };
 
-            let verifyPromiseSettled = false;
             window.sqlitePlugin.openDatabase.mockReturnValue(mockDb);
 
-            const promise = initService.verifyDatabaseIntegrity('test.db').then((result) => {
+            let verifyPromiseSettled = false;
+            const promise = initService.verifyDatabaseIntegrity('test.db');
+            promise.then(() => {
                 verifyPromiseSettled = true;
-                return result;
             });
 
-            const result = await promise;
+            //runAllTimersAsync runs timers only after draining the whole
+            //microtask queue: if the verdict resolved before the close (the
+            //fire-and-forget regression), the handler above has run by now.
+            //flushed proves the boundary was actually crossed, so the next
+            //assertion cannot pass vacuously
+            let flushed = false;
+            setTimeout(() => {
+                flushed = true;
+            }, 0);
+            await vi.runAllTimersAsync();
+            expect(flushed).toBe(true);
+            expect(verifyPromiseSettled).toBe(false);
 
+            releaseClose();
+
+            const result = await promise;
             expect(result).toBe(true);
             expect(mockDb.close).toHaveBeenCalledTimes(1);
         });
