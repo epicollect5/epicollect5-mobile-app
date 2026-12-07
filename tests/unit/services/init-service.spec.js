@@ -48,6 +48,20 @@ vi.mock('@/services/database/database-select-service', () => ({
     }
 }));
 
+const dbDiagnosticsMock = vi.hoisted(() => ({
+    markAppMounted: vi.fn(),
+    attachStatement: vi.fn(),
+    reportOpenFailure: vi.fn(),
+    reportMigrationFailure: vi.fn(),
+    reportIntegrityFailure: vi.fn(),
+    reportBootMigrateFailure: vi.fn(),
+    reportSqlFailure: vi.fn()
+}));
+
+vi.mock('@/services/utilities/db-diagnostics-service', () => ({
+    dbDiagnosticsService: dbDiagnosticsMock
+}));
+
 describe('Init Service', () => {
     let initService;
 
@@ -96,6 +110,21 @@ describe('Init Service', () => {
             }));
             integritySpy.mockRestore();
         });
+
+        it('reports the iOS migration diagnostic when the copy fails', async () => {
+            Filesystem.stat.mockResolvedValueOnce({});
+            Filesystem.stat.mockRejectedValueOnce(new Error('No dir'));
+            Filesystem.mkdir.mockResolvedValue({});
+            Filesystem.copy.mockRejectedValue(new Error('copy failed'));
+
+            const result = await initService.migrateLegacyDatabase();
+
+            expect(result).toBe(false);
+            expect(dbDiagnosticsMock.reportMigrationFailure).toHaveBeenCalledWith(
+                expect.objectContaining({ message: 'copy failed' }),
+                'exception'
+            );
+        });
     });
 
     describe('openDB()', () => {
@@ -123,6 +152,25 @@ describe('Init Service', () => {
             expect(window.sqlitePlugin.openDatabase).toHaveBeenCalledWith(expect.objectContaining({
                 androidDatabaseProvider: 'system'
             }));
+        });
+
+        it('rejects and reports the iOS diagnostic when the open fails', async () => {
+            const { useDBStore } = await import('@/stores/db-store');
+            const dbStore = useDBStore();
+            //no legacy file: migration is a no-op and the open is requested at 'default'
+            Filesystem.stat.mockRejectedValue(new Error('Not found'));
+            const openError = { code: 0, message: 'unable to open database file' };
+            window.sqlitePlugin.openDatabase.mockImplementation((options, success, error) => {
+                error(openError);
+            });
+
+            const promise = initService.openDB('ios');
+            document.dispatchEvent(new Event('deviceready'));
+
+            await expect(promise).rejects.toBe(openError);
+            //the requested location is recorded for reports fired after the open
+            expect(dbStore.dbLocationRequested).toBe('default');
+            expect(dbDiagnosticsMock.reportOpenFailure).toHaveBeenCalledWith(openError, 'default', true);
         });
     });
 
@@ -173,6 +221,9 @@ describe('Init Service', () => {
             const result = await initService.verifyDatabaseIntegrity('test.db');
 
             expect(result).toBe(false);
+            expect(dbDiagnosticsMock.reportIntegrityFailure).toHaveBeenCalledWith({
+                integrity_check: 'corrupt'
+            });
         });
 
         it('resolves false when SQL execution fails', async () => {
@@ -194,6 +245,9 @@ describe('Init Service', () => {
             const result = await initService.verifyDatabaseIntegrity('test.db');
 
             expect(result).toBe(false);
+            expect(dbDiagnosticsMock.reportIntegrityFailure).toHaveBeenCalledWith(
+                expect.objectContaining({ message: 'SQL error' })
+            );
         });
     });
 

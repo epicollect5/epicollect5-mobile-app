@@ -10,6 +10,7 @@ import {PARAMETERS, MIGRATIONS, DEMO_PROJECT} from '@/config';
 import {STRINGS} from '@/config/strings';
 import axios from 'axios';
 import {Filesystem, Directory} from '@capacitor/filesystem';
+import {dbDiagnosticsService} from '@/services/utilities/db-diagnostics-service';
 
 export const initService = {
 
@@ -41,6 +42,7 @@ export const initService = {
     async initDatabaseIOS() {
         let dbLocation = 'default';
         const dbName = PARAMETERS.DB_NAME;
+        const dbStore = useDBStore();
 
         // 1. Wait for migration
         const isPrivateReady = await this.migrateLegacyDatabase();
@@ -49,6 +51,10 @@ export const initService = {
             console.warn('Migration failed. Falling back to Documents.');
             dbLocation = 'Documents';
         }
+
+        //record the requested location for the iOS db diagnostics (reports
+        //fired after the open read it from the store)
+        dbStore.dbLocationRequested = dbLocation;
 
         // 2. Wrap the Callback-based openDatabase in a Promise
         return new Promise((resolve, reject) => {
@@ -61,6 +67,9 @@ export const initService = {
                 resolve(db);
             }, (err) => {
                 console.error('Critical database open error:', err);
+                //iOS-only diagnostic: stage, requested location, migration
+                //outcome and file presence, reported directly (fire-and-forget)
+                dbDiagnosticsService.reportOpenFailure(err, dbLocation, isPrivateReady);
                 reject(err);
             });
         });
@@ -193,6 +202,9 @@ export const initService = {
 
         } catch (error) {
             console.error('Migration Logic Failure:', error);
+            //iOS-only diagnostic: which copies/sidecars exist at the moment of
+            //failure (fire-and-forget, must not change the migration flow)
+            dbDiagnosticsService.reportMigrationFailure(error, 'exception');
             return false;
         }
     },
@@ -220,16 +232,21 @@ export const initService = {
                         if (status === 'ok') {
                             resolve(true);
                         } else {
+                            //iOS-only diagnostic: a non-'ok' verdict is a
+                            //corrupted copy, not an open failure
+                            dbDiagnosticsService.reportIntegrityFailure({integrity_check: status});
                             resolve(false);
                             db.close(() => {}, (e) => console.warn('Close after bad integrity:', e));
                         }
                     }, (tx, err) => {
                         console.error('SQL Error during integrity check', err);
+                        dbDiagnosticsService.reportIntegrityFailure(err);
                         db.close(() => {}, (e) => console.warn('Close after SQL error:', e));
                         resolve(false);
                     });
                 }, (err) => {
                     console.error('Transaction Error', err);
+                    dbDiagnosticsService.reportIntegrityFailure(err);
                     db.close(() => {}, (e) => console.warn('Close after tx error:', e));
                     resolve(false);
                 }, () => {
@@ -241,6 +258,7 @@ export const initService = {
                     );
                 });
             } catch (e) {
+                dbDiagnosticsService.reportIntegrityFailure(e);
                 db.close(() => {}, (e) => console.warn('Close after catch:', e));
                 resolve(false);
             }
