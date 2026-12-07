@@ -58,7 +58,7 @@ vi.mock('@/services/notification-service', () => ({
 }));
 
 vi.mock('@/services/utilities/rollbar-service', () => ({
-    rollbarService: { configure: vi.fn() }
+    rollbarService: { configure: vi.fn(), applyReportingPolicy: vi.fn() }
 }));
 
 vi.mock('@/config/strings', () => ({
@@ -136,6 +136,23 @@ describe('Settings page', () => {
         //camera flags reach the shared store only via the successful save
         expect(rootStoreMock.inAppCamera).toBe(false);
         expect(rootStoreMock.inAppCameraVideo).toBe(false);
+    });
+
+    it('updates the reporting policy (not just the reporter) when collectErrors changes', async () => {
+        const {rollbarService} = await import('@/services/utilities/rollbar-service');
+        const wrapper = mountSettings();
+
+        //opt-out at runtime: the policy state must track it, otherwise a
+        //later db diagnostic restores the previous value and re-enables
+        //ordinary reporting after the user opted out
+        wrapper.vm.updateCollectErrors({ detail: { checked: false } });
+
+        expect(rollbarService.applyReportingPolicy).toHaveBeenCalledWith(false);
+        expect(rollbarService.configure).not.toHaveBeenCalledWith({enabled: false});
+
+        wrapper.vm.updateCollectErrors({ detail: { checked: true } });
+
+        expect(rollbarService.applyReportingPolicy).toHaveBeenCalledWith(true);
     });
 
     it('reports an error when a camera preference write fails', async () => {

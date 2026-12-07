@@ -20,7 +20,7 @@ export function applyErrorReportingConsent() {
     
     if (!consentFlagEnabled) {
         //Flag not set or empty: enable Rollbar by default, no consent toast
-        rollbarService.configure({enabled: true});
+        rollbarService.applyReportingPolicy(true);
         rootStore.showErrorReportingConsentPWA = false;
         return;
     }
@@ -28,11 +28,11 @@ export function applyErrorReportingConsent() {
     //Consent flow is enabled: check stored consent
     const consent = readStoredConsent();
     if (consent === PARAMETERS.PWA_ERROR_REPORTING_CONSENT.GRANTED) {
-        rollbarService.configure({enabled: true});
+        rollbarService.applyReportingPolicy(true);
     }
     else {
         //declined or not answered yet: nothing is reported either way
-        rollbarService.configure({enabled: false});
+        rollbarService.applyReportingPolicy(false);
         if (consent === null) {
             rootStore.showErrorReportingConsentPWA = true;
         }
@@ -54,7 +54,7 @@ export function answerErrorReportingConsent(granted) {
     } catch (error) {
         console.log('error reporting consent not stored: ' + error);
     }
-    rollbarService.configure({enabled: granted});
+    rollbarService.applyReportingPolicy(granted);
     rootStore.showErrorReportingConsentPWA = false;
 }
 
