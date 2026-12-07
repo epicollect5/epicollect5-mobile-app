@@ -1,0 +1,29 @@
+src/theme/components/platform/LocationPwa.scss
+  s_1a0fa420a23b30::t_ebdc38d7c8e69d 14-17
+src/main.js
+  s_1a0fa420a23b30::t_e8e6a465f0121d 99-105
+tests/unit/components/platform/LocationPwa.spec.js
+  s_1a0fa420a23b30::t_e8e6a465f0121d 1-187
+tests/unit/main.spec.js
+  s_1a0fa420a23b30::t_e8e6a465f0121d 699-702,704-706
+src/components/platform/LocationPwa.vue
+  s_1a0fa420a23b30::t_e8e6a465f0121d 46-47,107-108,178-181,230-234,285-289,292-295,297-300,303-304,310-313,351-353,375-377,398-403,485-491,521-525,534-537,540
+src/use/entry/boot-native.js
+  s_1a0fa420a23b30::t_e8e6a465f0121d 45-47,52,54-56,72,134-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2a4989539fa3338ab3f0c4fd341724a9897a3a7d",
+  "prompts": {},
+  "sessions": {
+    "s_1a0fa420a23b30": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a250d6-c236-7930-a0d7-0e21f3275467",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
