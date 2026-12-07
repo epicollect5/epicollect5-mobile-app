@@ -2,6 +2,7 @@
 
 repo_root=$(git rev-parse --show-toplevel) || exit 1
 failed=0
+dirty_commits_all=''
 
 while read -r local_ref local_sha remote_ref remote_sha; do
     case "$local_sha" in
@@ -29,12 +30,15 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     fi
 
     if [ -n "$dirty_commits" ]; then
-        printf 'Push stopped: these outgoing commits contain AI attribution:\n%s\n' "$dirty_commits" >&2
+        dirty_commits_all="${dirty_commits_all}${dirty_commits}
+"
         failed=1
     fi
 done
 
 if [ "$failed" -ne 0 ]; then
+    printf 'Push stopped: these outgoing commits contain AI attribution:\n' >&2
+    printf '%s\n' "$dirty_commits_all" | awk 'NF && !seen[$1]++' >&2
     printf '\nUse git rebase -i to reword the listed commits, then retry the push. The commit-msg hook will clean each saved message.\n' >&2
     exit 1
 fi
