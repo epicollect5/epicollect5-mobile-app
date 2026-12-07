@@ -454,6 +454,11 @@ export const databaseSelectService = {
 
         return await this.getRows(query, params);
     },
+    async selectEntriesForUpdate(projectRef, formRef) {
+        const query = 'SELECT id, entry_uuid, title, synced, can_edit, is_remote, answers, created_at ' +
+            'FROM entries WHERE project_ref = ? AND form_ref = ? AND is_remote = 0';
+        return await this.getRows(query, [projectRef, formRef]);
+    },
     //count entries unsynced for a project (entries + branch_entries)
     async countEntriesUnsynced(projectRef) {
         let query = 'SELECT SUM(total) as total from ( ';
@@ -592,6 +597,12 @@ export const databaseSelectService = {
         }
 
         return await this.getRows(query, params);
+    },
+    async selectBranchEntriesForUpdate(projectRef, formRef, ownerInputRef) {
+        const query = 'SELECT id, entry_uuid, title, synced, can_edit, answers ' +
+            'FROM branch_entries WHERE project_ref = ? AND form_ref = ? ' +
+            'AND owner_input_ref = ? AND is_remote = 0';
+        return await this.getRows(query, [projectRef, formRef, ownerInputRef]);
     },
     async selectBranches(ownerEntryUuids) {
 
