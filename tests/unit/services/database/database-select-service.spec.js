@@ -146,6 +146,16 @@ describe('databaseSelectService', () => {
             expect(rowsToList(incomplete).map((row) => row.entry_uuid)).toEqual(['c']);
         });
 
+        it('selectEntriesForUpdate excludes remote entries', async () => {
+            seedEntry(db, { entry_uuid: 'remote', is_remote: PARAMETERS.REMOTE_CODES.IS });
+            seedEntry(db, { entry_uuid: 'local', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+            seedEntry(db, { entry_uuid: 'other-form', form_ref: 'other-form', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+
+            const result = await databaseSelectService.selectEntriesForUpdate(PROJECT_REF, FORM_REF);
+
+            expect(rowsToList(result).map((row) => row.entry_uuid)).toEqual(['local']);
+        });
+
         it('countEntries filters and reports totals', async () => {
             seedEntry(db, { entry_uuid: 'a', form_ref: FORM_REF, created_at: '2026-01-02T00:00:00.000Z' });
             seedEntry(db, { entry_uuid: 'b', form_ref: FORM_REF, created_at: '2026-01-01T00:00:00.000Z' });
@@ -263,6 +273,16 @@ describe('databaseSelectService', () => {
             const result = await databaseSelectService.selectBranchEntries(PROJECT_REF, FORM_REF, 'input', { field: 'created_at', sortType: 'DESC' });
 
             expect(rowsToList(result).map((row) => row.entry_uuid)).toEqual(['b2', 'b1']);
+        });
+
+        it('selectBranchEntriesForUpdate excludes remote branch entries', async () => {
+            seedBranchEntry(db, { entry_uuid: 'remote-branch', owner_input_ref: 'input', is_remote: PARAMETERS.REMOTE_CODES.IS });
+            seedBranchEntry(db, { entry_uuid: 'local-branch', owner_input_ref: 'input', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+            seedBranchEntry(db, { entry_uuid: 'other-owner', owner_input_ref: 'other-input', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+
+            const result = await databaseSelectService.selectBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input');
+
+            expect(rowsToList(result).map((row) => row.entry_uuid)).toEqual(['local-branch']);
         });
 
         it('selectBranches returns entries for multiple owner uuids and bails out on empty input', async () => {

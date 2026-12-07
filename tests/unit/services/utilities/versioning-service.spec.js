@@ -14,7 +14,9 @@ import { useRootStore } from '@/stores/root-store';
 vi.mock('@/services/database/database-select-service', () => ({
     databaseSelectService: {
         selectEntries: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
+        selectEntriesForUpdate: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
         selectBranchEntries: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
+        selectBranchEntriesForUpdate: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
         selectProjectMedia: vi.fn().mockResolvedValue({ audios: [], photos: [], videos: [] }),
         selectDistinctFormRefs: vi.fn().mockResolvedValue([]),
         selectDistinctBranchRefsIncludingTemp: vi.fn().mockResolvedValue([])
@@ -134,6 +136,37 @@ describe('versioningService.updateProject()', () => {
         //no form has been removed, so no cleanup is needed
         expect(databaseDeleteService.deleteFormEntries).not.toHaveBeenCalled();
         expect(downloadFileService.downloadProjectLogo).toHaveBeenCalledWith('test-project', 'test-ref');
+    });
+
+    it('uses update-specific selectors for local form and branch entries', async () => {
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: [],
+                    group: [],
+                    branch: { branch_input_ref: [] }
+                }
+            },
+            inputs: {}
+        });
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValue({
+            rows: {
+                length: 1,
+                item: () => ({ id: 1, answers: '{}' })
+            }
+        });
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
+
+        expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a');
+        expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a', 'branch_input_ref');
+        expect(databaseSelectService.selectEntries).not.toHaveBeenCalled();
+        expect(databaseSelectService.selectBranchEntries).not.toHaveBeenCalled();
     });
 
     it('rejects a structure whose question regex is malformed', async () => {
