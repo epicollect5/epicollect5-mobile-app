@@ -1,0 +1,16 @@
+src/services/entry/entry-service.js
+  h_2231ff2aa93473 246,248-252,254-256,258-276,279-286,288-298,344-356
+src/services/entry/save-entry-pwa.js
+  h_2231ff2aa93473 8,15-22,87-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9658b0d8a19fe59116c5ff4a2b46d27456d697b2",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}

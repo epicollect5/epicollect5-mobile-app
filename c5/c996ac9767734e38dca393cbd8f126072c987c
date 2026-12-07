@@ -1,0 +1,20 @@
+tests/unit/entry/answer-service/getAnswersTitles.spec.js
+  h_2231ff2aa93473 453-514
+tests/unit/entry/jumps-service/hasJumpedBranchOwner.spec.js
+  h_2231ff2aa93473 1-75
+tests/unit/services/entry/branch-entry-service.spec.js
+  h_2231ff2aa93473 32-38,546-613
+tests/unit/services/entry/entry-service.spec.js
+  h_2231ff2aa93473 20,294-317,331-334,382-416,510-554
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c5c996ac9767734e38dca393cbd8f126072c987c",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}

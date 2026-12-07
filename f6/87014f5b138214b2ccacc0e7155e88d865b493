@@ -1,0 +1,16 @@
+README.md
+  h_2231ff2aa93473 121-126
+docs/known-review-false-positives.md
+  h_2231ff2aa93473 95,97,99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f687014f5b138214b2ccacc0e7155e88d865b493",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}

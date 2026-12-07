@@ -1,0 +1,16 @@
+src/components/platform/BranchPwa.vue
+  h_2231ff2aa93473 177-180
+tests/unit/components/questions/QuestionBranch.spec.js
+  h_2231ff2aa93473 227-275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e5531b9a97dadf0608f94621b995eab8fc2f69a3",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}

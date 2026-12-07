@@ -1,0 +1,20 @@
+src/pages/EntriesAdd.vue
+  h_2231ff2aa93473 323,509-511,617-625
+src/use/questions/handle-next.js
+  h_2231ff2aa93473 2-3,7,85-98
+tests/unit/pages/EntriesAdd.spec.js
+  h_2231ff2aa93473 15-16,62-75,245-296
+tests/unit/use/questions/handle-next.spec.js
+  h_2231ff2aa93473 2,4,7,14-21,56,129-154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "21ad650d71a088ee638ef25b3c4e382cd0c2c956",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}

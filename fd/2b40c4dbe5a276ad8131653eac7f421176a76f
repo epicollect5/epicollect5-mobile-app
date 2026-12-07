@@ -1,0 +1,14 @@
+vite.config.js
+  h_2231ff2aa93473 101-121,129-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd2b40c4dbe5a276ad8131653eac7f421176a76f",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}

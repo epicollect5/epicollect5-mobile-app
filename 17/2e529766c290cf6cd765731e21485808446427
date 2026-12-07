@@ -1,0 +1,14 @@
+src/services/entry/branch-entry-service.js
+  h_2231ff2aa93473 362-365,367-378
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "172e529766c290cf6cd765731e21485808446427",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}

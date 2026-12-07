@@ -1,0 +1,20 @@
+package-lock.json
+  h_2231ff2aa93473 65,2443,2480-2486,4708-4716
+package.json
+  h_2231ff2aa93473 98
+src/services/utilities/utils-service.js
+  h_2231ff2aa93473 14,417-418,421-428
+tests/unit/utilities/utils-html-decode.spec.js
+  h_2231ff2aa93473 1-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7c56c24da544f000e9b9005e2c691e963066f833",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+src/components/Dropzone.vue
+  h_2231ff2aa93473 262-266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "59df711dfa24d7592e525dca5bd21c572e2ccfed",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}

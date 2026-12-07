@@ -1,0 +1,14 @@
+scripts/deploy-pwa.js
+  h_2231ff2aa93473 3-8,17-19,55,57,70-126,131-144,146-164,199-200,202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "81e23d6b4bbce85acf4f4b5f609827cde279713f",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
