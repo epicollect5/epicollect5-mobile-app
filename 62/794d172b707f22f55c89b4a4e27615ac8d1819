@@ -1,0 +1,19 @@
+src/main.js
+  s_1a0fa420a23b30::t_170fa9a3c66147 113-119,121,273-275,280,282-284,300,362-371
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "62794d172b707f22f55c89b4a4e27615ac8d1819",
+  "prompts": {},
+  "sessions": {
+    "s_1a0fa420a23b30": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a250d6-c236-7930-a0d7-0e21f3275467",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
