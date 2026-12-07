@@ -10,6 +10,7 @@ import {bootPWA} from '@/use/entry/boot-pwa';
 import {bootNative} from '@/use/entry/boot-native';
 import {initService} from '@/services/init-service';
 import {rollbarService} from '@/services/utilities/rollbar-service';
+import {dbDiagnosticsService} from '@/services/utilities/db-diagnostics-service';
 import {useRootStore} from '@/stores/root-store';
 import {PARAMETERS} from '@/config';
 
@@ -96,6 +97,12 @@ export const app = createApp(App)
     //detect if we are running a PWA or not
     rootStore.isPWA = (rootStore.device.platform === PARAMETERS.PWA);
 
+    //native: stamp the environment into the rollbar payload as early as
+    //possible so any report fired before rollbarService.init() (a db open
+    //failure aborts the boot before mount) is scopeable to a platform.
+    //Reporting itself stays off; the PWA is tagged from construction
+    rollbarService.configureNativePayloadContext();
+
     //reporting starts off: bootPWA applies the stored error reporting consent
     //(without a stored answer the consent toast keeps it off), while a native
     //boot failure must not submit before the collectErrors preference is read
@@ -116,6 +123,9 @@ export const app = createApp(App)
         rollbarService.init(app);
         console.log('Mounting app');
         app.mount('#app');
+        //from here on, rollbar diagnostics are no longer flagged as
+        //boot-window (cold start) failures
+        dbDiagnosticsService.markAppMounted();
 
         if (!rootStore.isPWA) {
             setTimeout(async () => {

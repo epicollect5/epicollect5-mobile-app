@@ -30,6 +30,65 @@ const IGNORED_MESSAGES = [
 //path can submit) already carry the pwa environment and the package version
 const isPwaBuild = import.meta.env.VITE_MODE === 'PWA';
 
+//native context captured before init() runs: reports fired during the boot
+//window (a db open failure aborts the boot before mount) otherwise carry no
+//code_version and no environment, which makes them unscopeable to a build in
+//Rollbar. Set as soon as device/app info is known (see
+//configureNativePayloadContext); init() stamps the same values from then on
+let nativePayloadContext = null;
+
+//normalises the app.js frame filename for iOS source maps, folded here so the
+//constructor transform and init()'s transformer share one implementation
+function _normaliseAppFrames(payload) {
+    if (payload && payload.body && payload.body.trace && payload.body.trace.frames) {
+        const frames = payload.body.trace.frames;
+        for (let i = 0; i < frames.length; i++) {
+            if (frames[i].filename && frames[i].filename.indexOf('app.js') > -1) {
+                payload.body.trace.frames[i].filename = 'file://app.js';
+            }
+        }
+    }
+}
+
+//fingerprint by operation context so one noisy operation groups as one item
+//(documented client-side fingerprint key, takes precedence over the default
+//frames+class fingerprint; Rollbar hashes strings over 40 chars)
+function _fingerprintByContext(payload) {
+    const context = payload && payload.custom && payload.custom.context;
+    if (context) {
+        payload.fingerprint = 'cc:' + context;
+    }
+}
+
+//runs for every payload until init() replaces the transform: normalises the
+//frames, stamps the native context once it is known and fingerprints by
+//operation context, so pre-init reports group like post-init ones
+function _earlyPayloadTransform(payload) {
+    try {
+        _normaliseAppFrames(payload);
+        if (nativePayloadContext) {
+            payload.environment = nativePayloadContext.environment;
+            payload.client = {
+                javascript: {
+                    code_version: nativePayloadContext.codeVersion
+                }
+            };
+        }
+        _fingerprintByContext(payload);
+    } catch (ignored) {
+        console.log('rollbar early transform skipped');
+    }
+}
+
+//environment string for native payloads, shared by the early context and
+//init() so both stamp the exact same value
+function _nativeEnvironment(rootStore) {
+    let environment = rootStore.device.operatingSystem + ' ' + rootStore.device.osVersion;
+    environment += ' - ' + rootStore.device.model;
+    environment += ' - WebView ' + rootStore.device.webViewVersion;
+    return environment;
+}
+
 const rollbar = new Rollbar({
     enabled: true,
     accessToken: import.meta.env.VITE_ROLLBAR_POST_TOKEN,
@@ -63,16 +122,7 @@ const rollbar = new Rollbar({
     },
     //this is to tackle iOS where the file location will be a dynamic hash
     //see https://chris-hand.medium.com/ionic-and-rollbar-the-perfect-pair-5e0e711bcbab
-    transform: function (payload) {
-        if (payload && payload.body && payload.body.trace && payload.body.trace.frames) {
-            const frames = payload.body.trace.frames;
-            for (let i = 0; i < frames.length; i++) {
-                if (frames[i].filename.indexOf('app.js') > -1) {
-                    payload.body.trace.frames[i].filename = 'file://app.js';
-                }
-            }
-        }
-    }
+    transform: _earlyPayloadTransform
 }
 );
 
@@ -127,8 +177,9 @@ export const rollbarService = {
     //Rollbar grouping (the default fingerprint is stack frames + class, which
     //the message prefix alone cannot influence), preserves the original stack,
     //name and cause chain, and passes through diagnostic fields (code,
-    //resizeContext, ...) via custom so they are not lost in the wrapper
-    criticalWithContext(context, error) {
+    //resizeContext, ...) via custom so they are not lost in the wrapper.
+    //extraFields merges structured diagnostics (stage, db fields) into custom
+    criticalWithContext(context, error, extraFields) {
         try {
             let reportableError;
             const custom = { context };
@@ -188,21 +239,40 @@ export const rollbarService = {
             } else {
                 reportableError = new Error(context + ': ' + _safeStringify(error));
             }
+            if (extraFields) {
+                Object.assign(custom, extraFields);
+            }
             rollbar.critical(reportableError, custom);
         } catch (ignored) { /* fire-and-forget */ }
     },
     configure(params) {
         rollbar.configure(params);
     },
+    //captures the native environment/code version as soon as they are known,
+    //before init() runs at mount: a boot-window report (a db open failure
+    //aborts the boot before mount) must still be scopeable to a build.
+    //Reporting itself stays off; the PWA is skipped, its payloads are tagged
+    //from construction. Idempotent: call again once app info (the version)
+    //becomes known
+    configureNativePayloadContext() {
+        try {
+            const rootStore = useRootStore();
+            if (isPwaBuild || rootStore.isPWA) {
+                return;
+            }
+            nativePayloadContext = {
+                environment: _nativeEnvironment(rootStore),
+                codeVersion: rootStore.app && rootStore.app.version ? rootStore.app.version : ''
+            };
+        } catch (ignored) {
+            console.log('rollbar native context skipped: ' + ignored);
+        }
+    },
     init(app) {
         const rootStore = useRootStore();
         //the PWA reports as its own environment: same project, filterable in the
         //Rollbar UI, and never mixed into the per-device native environments
-        let environment = rootStore.isPWA ? 'pwa' : rootStore.device.operatingSystem + ' ' + rootStore.device.osVersion;
-        if (!rootStore.isPWA) {
-            environment += ' - ' + rootStore.device.model;
-            environment += ' - WebView ' + rootStore.device.webViewVersion;
-        }
+        const environment = rootStore.isPWA ? 'pwa' : _nativeEnvironment(rootStore);
         console.log('Environment -> ', environment);
 
         //set rollbar version & environment for payloads; fingerprint by
@@ -215,14 +285,7 @@ export const rollbarService = {
             //it never runs in production): keep pure and side-effect free so a
             //throw cannot drop the transform and its fingerprint with it
             try {
-                if (payload && payload.body && payload.body.trace && payload.body.trace.frames) {
-                    const frames = payload.body.trace.frames;
-                    for (let i = 0; i < frames.length; i++) {
-                        if (frames[i].filename && frames[i].filename.indexOf('app.js') > -1) {
-                            payload.body.trace.frames[i].filename = 'file://app.js';
-                        }
-                    }
-                }
+                _normaliseAppFrames(payload);
             } catch (ignored) {
                 console.log('rollbar frame normalization skipped');
             }
@@ -238,10 +301,7 @@ export const rollbarService = {
             };
             payload.environment = environment;
             try {
-                const context = payload.custom && payload.custom.context;
-                if (context) {
-                    payload.fingerprint = 'cc:' + context;
-                }
+                _fingerprintByContext(payload);
             } catch (ignored) {
                 console.log('rollbar fingerprint skipped');
             }

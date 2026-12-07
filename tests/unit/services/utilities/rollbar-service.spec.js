@@ -127,3 +127,101 @@ describe('rollbarService ignoredMessages', () => {
         expect(sdkDrops('boot: migrateDB failed: UNIQUE constraint failed')).toBe(false);
     });
 });
+
+describe('rollbarService pre-init payload context', () => {
+
+    //reports fired before init() (a db open failure aborts the boot before
+    //mount) must still carry the environment and the app version: the early
+    //transform stamps them once configureNativePayloadContext() has run.
+    //nativePayloadContext is module state: import the module fresh per test
+    let transform;
+    let freshService;
+
+    beforeEach(async () => {
+        vi.resetModules();
+        freshService = (await import('@/services/utilities/rollbar-service')).rollbarService;
+        transform = () => rollbarCtorOptions.value.transform;
+    });
+
+    function nativePayload() {
+        return { body: { trace: { frames: [{ filename: 'file:///app.js', lineno: 91 }] } } };
+    }
+
+    it('stamps the native environment and app version into pre-init payloads', async () => {
+        const { setActivePinia, createPinia } = await import('pinia');
+        const { useRootStore } = await import('@/stores/root-store');
+        setActivePinia(createPinia());
+        const rootStore = useRootStore();
+        rootStore.device = {
+            platform: 'ios',
+            operatingSystem: 'ios',
+            osVersion: '18.0',
+            model: 'iphone14,5',
+            webViewVersion: '18.0'
+        };
+        rootStore.isPWA = false;
+
+        freshService.configureNativePayloadContext();
+        const payload = nativePayload();
+        transform()(payload);
+        //app info not yet known: environment yes, version still empty
+        expect(payload.environment).toBe('ios 18.0 - iphone14,5 - WebView 18.0');
+        expect(payload.client.javascript.code_version).toBe('');
+
+        rootStore.app = { name: 'ec5', version: '98.6.2', build: '123' };
+        freshService.configureNativePayloadContext();
+        const payload2 = nativePayload();
+        transform()(payload2);
+        expect(payload2.client.javascript.code_version).toBe('98.6.2');
+    });
+
+    it('leaves PWA payloads untouched (tagged from construction)', async () => {
+        const { setActivePinia, createPinia } = await import('pinia');
+        const { useRootStore } = await import('@/stores/root-store');
+        setActivePinia(createPinia());
+        const rootStore = useRootStore();
+        rootStore.device = { platform: 'pwa' };
+        rootStore.isPWA = true;
+
+        freshService.configureNativePayloadContext();
+        const payload = nativePayload();
+        transform()(payload);
+        expect(payload.environment).toBeUndefined();
+        expect(payload.client).toBeUndefined();
+    });
+
+    it('normalises app.js frames and fingerprints by context in pre-init payloads', () => {
+        const payload = nativePayload();
+        payload.custom = { context: 'boot: openDB failed' };
+
+        transform()(payload);
+
+        expect(payload.body.trace.frames[0].filename).toBe('file://app.js');
+        expect(payload.fingerprint).toBe('cc:boot: openDB failed');
+    });
+
+    it('never throws inside the early transform', () => {
+        expect(() => transform()(null)).not.toThrow();
+        expect(() => transform()({ body: { trace: { frames: [null] } } })).not.toThrow();
+    });
+});
+
+describe('rollbarService.criticalWithContext extraFields', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('merges structured diagnostic fields into custom', () => {
+        rollbarService.criticalWithContext('boot: openDB failed', new Error('Could not open database'), {
+            stage: 'ios_open',
+            db_name: 'epicollect5.db'
+        });
+
+        const custom = rollbarInstance.critical.mock.calls[0][1];
+        expect(custom).toMatchObject({
+            context: 'boot: openDB failed',
+            stage: 'ios_open',
+            db_name: 'epicollect5.db'
+        });
+    });
+});

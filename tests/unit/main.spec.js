@@ -153,7 +153,23 @@ vi.mock('@/services/utilities/utils-service', () => ({
     }
 }));
 vi.mock('@/services/utilities/rollbar-service', () => ({
-    rollbarService: {init: vi.fn(), criticalWithContext: vi.fn(), configure: vi.fn()}
+    rollbarService: {
+        init: vi.fn(),
+        criticalWithContext: vi.fn(),
+        configure: vi.fn(),
+        configureNativePayloadContext: vi.fn()
+    }
+}));
+vi.mock('@/services/utilities/db-diagnostics-service', () => ({
+    dbDiagnosticsService: {
+        markAppMounted: vi.fn(),
+        attachStatement: vi.fn(),
+        reportOpenFailure: vi.fn(),
+        reportMigrationFailure: vi.fn(),
+        reportIntegrityFailure: vi.fn(),
+        reportBootMigrateFailure: vi.fn(),
+        reportSqlFailure: vi.fn()
+    }
 }));
 vi.mock('@/services/notification-service', () => ({
     notificationService: {showAlert: vi.fn(), showDismissAlert: vi.fn()}
