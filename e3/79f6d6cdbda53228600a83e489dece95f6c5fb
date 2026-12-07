@@ -1,0 +1,33 @@
+.githooks/pre-push
+  s_1a0fa420a23b30::t_ea8cb6d1cc9098 1-37,39-42
+  s_1a0fa420a23b30::t_fe8e76cf3cefbb 38
+scripts/sanitize-commit-message.js
+  s_1a0fa420a23b30::t_93b73782fdd870 39
+  s_1a0fa420a23b30::t_ea8cb6d1cc9098 1-11,15-24,26-38,40-90
+  s_1a0fa420a23b30::t_af02455a9055ac 12-14
+  s_1a0fa420a23b30::t_c7b8f6d298afaf 25
+package.json
+  s_1a0fa420a23b30::t_fe8e76cf3cefbb 16
+docs/GIT-HOOKS.md
+  s_1a0fa420a23b30::t_93b73782fdd870 5-6
+  s_1a0fa420a23b30::t_5fd8bd7c7dfb80 7
+  s_1a0fa420a23b30::t_fe8e76cf3cefbb 1-4,8-13
+.githooks/commit-msg
+  s_1a0fa420a23b30::t_ea8cb6d1cc9098 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e379f6d6cdbda53228600a83e489dece95f6c5fb",
+  "prompts": {},
+  "sessions": {
+    "s_1a0fa420a23b30": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a250d6-c236-7930-a0d7-0e21f3275467",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
