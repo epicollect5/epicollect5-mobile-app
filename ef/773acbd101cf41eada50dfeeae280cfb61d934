@@ -1,0 +1,16 @@
+src/services/init-service.js
+  h_2231ff2aa93473 219-236,243-244,252-253,260,266,269-271,275-280
+tests/unit/services/init-service.spec.js
+  h_2231ff2aa93473 237,239-241,255-311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef773acbd101cf41eada50dfeeae280cfb61d934",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
