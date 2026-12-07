@@ -234,8 +234,11 @@ describe('Init Service', () => {
             };
 
             const mockDb = {
-                transaction: vi.fn((cb, _error) => {
+                transaction: vi.fn((cb, error) => {
                     cb(mockTx);
+                    //a failed statement aborts the transaction: the plugin
+                    //invokes the transaction error callback
+                    error(new Error('SQL error'));
                 }),
                 close: vi.fn((success) => success())
             };
@@ -248,6 +251,63 @@ describe('Init Service', () => {
             expect(dbDiagnosticsMock.reportIntegrityFailure).toHaveBeenCalledWith(
                 expect.objectContaining({ message: 'SQL error' })
             );
+        });
+
+        it('resolves only after the close has completed, so the shared plugin cache entry is freed first', async () => {
+            const mockTx = {
+                executeSql: vi.fn((query, params, successStatement) => {
+                    successStatement(mockTx, {
+                        rows: { item: () => ({ integrity_check: 'ok' }) }
+                    });
+                })
+            };
+            const mockDb = {
+                transaction: vi.fn((cb, error, success) => {
+                    cb(mockTx);
+                    success();
+                }),
+                close: vi.fn((success) => {
+                    //the bridge close is async: the verdict must wait for it
+                    expect(verifyPromiseSettled).toBe(false);
+                    success();
+                })
+            };
+
+            let verifyPromiseSettled = false;
+            window.sqlitePlugin.openDatabase.mockReturnValue(mockDb);
+
+            const promise = initService.verifyDatabaseIntegrity('test.db').then((result) => {
+                verifyPromiseSettled = true;
+                return result;
+            });
+
+            const result = await promise;
+
+            expect(result).toBe(true);
+            expect(mockDb.close).toHaveBeenCalledTimes(1);
+        });
+
+        it('resolves the verdict even when the close fails (the plugin frees the cache entry on close)', async () => {
+            const mockTx = {
+                executeSql: vi.fn((query, params, successStatement) => {
+                    successStatement(mockTx, {
+                        rows: { item: () => ({ integrity_check: 'ok' }) }
+                    });
+                })
+            };
+            const mockDb = {
+                transaction: vi.fn((cb, error, success) => {
+                    cb(mockTx);
+                    success();
+                }),
+                close: vi.fn((success, error) => error(new Error('close failed')))
+            };
+
+            window.sqlitePlugin.openDatabase.mockReturnValue(mockDb);
+
+            const result = await initService.verifyDatabaseIntegrity('test.db');
+
+            expect(result).toBe(true);
         });
     });
 

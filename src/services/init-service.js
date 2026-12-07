@@ -216,11 +216,31 @@ export const initService = {
     async verifyDatabaseIntegrity(name) {
         let db = {};
         return new Promise((resolve) => {
+            //the sqlite plugin caches open databases by name on the prototype
+            //(openDBs), so this handle and the app's own open right after share
+            //one cache entry: the close must COMPLETE before the verdict is
+            //handed back. A fire-and-forget close here used to delete the
+            //shared entry after the app's open, leaving it with a dead handle
+            //and "database not open" on every later statement
+            const closeAndResolve = (result) => {
+                db.close(
+                    () => {
+                        console.log('Temp DB closed safely.');
+                        resolve(result);
+                    },
+                    (e) => {
+                        console.warn('Failed to close temp DB:', e);
+                        resolve(result);
+                    }
+                );
+            };
             try {
                 db = window.sqlitePlugin.openDatabase({
                     name: name,
                     iosDatabaseLocation: 'default'
                 });
+
+                let isHealthy = true;
 
                 // Use a simple executeSql if your plugin version supports it,
                 // otherwise keep the transaction but wait for the SUCCESS callback.
@@ -229,38 +249,35 @@ export const initService = {
                         const status = results.rows.item(0).integrity_check;
                         console.log('Verification status:', status);
 
-                        if (status === 'ok') {
-                            resolve(true);
-                        } else {
+                        if (status !== 'ok') {
+                            isHealthy = false;
                             //iOS-only diagnostic: a non-'ok' verdict is a
                             //corrupted copy, not an open failure
                             dbDiagnosticsService.reportIntegrityFailure({integrity_check: status});
-                            resolve(false);
-                            db.close(() => {}, (e) => console.warn('Close after bad integrity:', e));
                         }
                     }, (tx, err) => {
                         console.error('SQL Error during integrity check', err);
+                        isHealthy = false;
                         dbDiagnosticsService.reportIntegrityFailure(err);
-                        db.close(() => {}, (e) => console.warn('Close after SQL error:', e));
-                        resolve(false);
                     });
                 }, (err) => {
                     console.error('Transaction Error', err);
                     dbDiagnosticsService.reportIntegrityFailure(err);
-                    db.close(() => {}, (e) => console.warn('Close after tx error:', e));
-                    resolve(false);
+                    closeAndResolve(false);
                 }, () => {
                     // SUCCESS CALLBACK: The transaction is fully finished and committed here.
-                    // It is now safe to close the DB without the "transaction in progress" error.
-                    db.close(
-                        () => console.log('Temp DB closed safely.'),
-                        (e) => console.warn('Failed to close temp DB:', e)
-                    );
+                    // It is now safe to close the DB without the "transaction in progress" error,
+                    // and the verdict resolves only once the close has completed.
+                    closeAndResolve(isHealthy);
                 });
             } catch (e) {
                 dbDiagnosticsService.reportIntegrityFailure(e);
-                db.close(() => {}, (e) => console.warn('Close after catch:', e));
-                resolve(false);
+                try {
+                    closeAndResolve(false);
+                } catch (closeError) {
+                    //no usable handle (openDatabase itself threw): nothing to close
+                    resolve(false);
+                }
             }
         });
     },
