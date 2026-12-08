@@ -1,0 +1,16 @@
+src/use/questions/photo-take.js
+  h_2231ff2aa93473 88,102-105,107,109-124,126-170,316-319
+tests/unit/use/questions/photo-take.spec.js
+  h_2231ff2aa93473 151,431,439,459,461,463-464,468,476,480,482,487,491,496,511,516,520,528-529,535-557,561,569
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e5eebdb4c5fa375306652968092b37f635a69ae3",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
