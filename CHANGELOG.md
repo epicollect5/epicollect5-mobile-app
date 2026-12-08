@@ -1,5 +1,15 @@
 ## Release Notes
 
+# 98.7.1 - build 9871
+
+ - PWA entry editing now warns when changed jumps will remove existing branch entries; skipped branches are not uploaded, and empty queued branch uploads are avoided.
+ - PWA entry loading now shows actionable errors, preserves original creation dates on edits, and excludes jump-skipped answers from entry and branch titles.
+ - README content is restricted to safe formatting, and large Android project records load without exceeding CursorWindow limits.
+ - Photo viewer load failures now show an error instead of leaving the loading indicator spinning; PWA branch edits and pagination handle queued answers reliably.
+ - Question error labels and possible-answer radio styles are corrected; file-move failures include operation context for diagnosis.
+ - PWA release archives can be written to a separately configured directory, and the push notifications plugin is updated.
+ - Production dependency advisories are now reported after native production builds; Capacitor, Axios, uuid and Vite dependencies are updated.
+
 # 98.7.0 - build 9870
 
  - PWA: dedicated PWA build and boot path, with separate native/PWA outputs, deploy tooling, and a dev loop served by the Laravel page.

@@ -52,11 +52,15 @@ try {
 
 const problems = [];
 
+//an empty flag value is minified as "" or as an empty template literal ``
+//(rolldown/oxc emits the latter), both strictly equal at runtime
+const CLEARED = '(""|``)';
+
 if (/DEBUG:"1"/.test(source)) {
   problems.push('debug build detected (DEBUG:"1")');
 }
 
-if (!source.includes('DEBUG:""')) {
+if (!new RegExp(`DEBUG:${CLEARED}`).test(source)) {
   problems.push('VITE_DEBUG is not cleared (expected DEBUG:"")');
 }
 
@@ -64,7 +68,7 @@ if (/BYPASS_UNIQUENESS:"1"/.test(source)) {
   problems.push('uniqueness bypass enabled in release build');
 }
 
-if (!source.includes('BYPASS_UNIQUENESS:""')) {
+if (!new RegExp(`BYPASS_UNIQUENESS:${CLEARED}`).test(source)) {
   problems.push('VITE_BYPASS_UNIQUENESS is not cleared');
 }
 
