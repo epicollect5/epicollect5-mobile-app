@@ -1,7 +1,7 @@
 <template>
 	<div v-if="state.groupHasError">
 		<ion-item-divider
-			color="danger"
+			color="danger ion-text-center"
 			class="entry-error"
 			sticky
 		>
