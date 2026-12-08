@@ -1,0 +1,14 @@
+src/components/lists/ListPossibleAnswersRadio.vue
+  h_2231ff2aa93473 206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a4282a4ad0fffa13150ec32b31847a8721bb2e2e",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
