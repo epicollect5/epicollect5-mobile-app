@@ -414,6 +414,32 @@ describe('entryService.saveEntryPWA', () => {
         expect(store.queueTempBranchEntriesPWA).toEqual({});
     });
 
+    it('resolves without uploading when all queued branches are owned by jumped inputs', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+        const { webService } = await import('@/services/web-service');
+        webService.uploadEntryPWA.mockResolvedValue(serverResponse);
+        //the user queued a branch, then went back and changed an earlier
+        //answer: a jump now skips the branch question owning the queue
+        entryService.entry.answers['branch-ref'] = {answer: '', was_jumped: true};
+        const store = {
+            queueBranchUploadErrorsPWA: {},
+            queueGlobalUploadErrorsPWA: [],
+            queueTempBranchEntriesPWA: {
+                'branch-ref': [{id: 'branch-uuid-1'}]
+            }
+        };
+        useRootStore.mockReturnValue(store);
+
+        const response = await entryService.saveEntryPWA();
+
+        //only the hierarchy entry is uploaded: an empty branch queue must not
+        //pop undefined and POST {data: undefined} (server ec5_269), then crash
+        //mapping branchEntry.id in the error handler
+        expect(response).toBe(serverResponse);
+        expect(webService.uploadEntryPWA).toHaveBeenCalledTimes(1);
+        expect(store.queueTempBranchEntriesPWA).toEqual({});
+    });
+
     it('bails out completely when a branch upload fails without a server error shape', async () => {
         const { useRootStore } = await import('@/stores/root-store');
         const { webService } = await import('@/services/web-service');
