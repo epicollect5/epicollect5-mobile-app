@@ -351,6 +351,16 @@ export const entryService = {
                         });
                     });
 
+                    //all queued branches were skipped (jumped owners): nothing
+                    //to upload, calling the uploader would pop undefined and
+                    //POST {data: undefined} (server ec5_269), then crash mapping
+                    //branchEntry.id in the error handler
+                    if (branchEntries.length === 0) {
+                        resolve(response);
+                        rootStore.queueTempBranchEntriesPWA = {};
+                        return;
+                    }
+
                     //imp: collect upload errors for branches
                     const branchUploadErrors = await uploadBranchEntriesSequential(branchEntries);
 
