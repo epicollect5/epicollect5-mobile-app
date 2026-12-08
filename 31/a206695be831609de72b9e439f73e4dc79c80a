@@ -1,0 +1,14 @@
+src/components/questions/QuestionGroup.vue
+  h_2231ff2aa93473 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "31a206695be831609de72b9e439f73e4dc79c80a",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
