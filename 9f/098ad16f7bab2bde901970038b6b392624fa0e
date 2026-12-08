@@ -1,0 +1,33 @@
+android/app/build.gradle
+  h_2231ff2aa93473 16-17
+package.json
+  h_2231ff2aa93473 3
+  h_2231ff2aa93473 20,44,51,62,87,118,151
+CHANGELOG.md
+  h_2231ff2aa93473 3-10,12
+  h_2231ff2aa93473 11
+.agents/skills/commit/SKILL.md
+  h_2231ff2aa93473 10
+package-lock.json
+  h_2231ff2aa93473 3,9
+  h_2231ff2aa93473 15,26,51,82,115,240-242,245,322-324,382-384,387,3492-3494,6082-6084,11678-11684,11687,11815-11817,11823-11824
+ios/App/App.xcodeproj/project.pbxproj
+  h_2231ff2aa93473 387,395,417,425
+ios/App/Podfile.lock
+  h_2231ff2aa93473 8,24,239,246
+scripts/check-dependencies.js
+  h_2231ff2aa93473 1-434
+tests/unit/scripts/check-dependencies.spec.js
+  h_2231ff2aa93473 1-529
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9f098ad16f7bab2bde901970038b6b392624fa0e",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
