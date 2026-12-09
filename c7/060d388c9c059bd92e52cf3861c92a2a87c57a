@@ -1,0 +1,60 @@
+android/app/build.gradle
+  h_2231ff2aa93473 3-9,32-33
+android/app/capacitor.build.gradle
+  h_2231ff2aa93473 10-15,17,19-20
+android/app/src/main/assets/capacitor.config.json
+  h_2231ff2aa93473 20,31
+android/app/src/main/assets/capacitor.plugins.json
+  h_2231ff2aa93473 113-116
+android/app/src/main/res/xml/config.xml
+  h_2231ff2aa93473 78
+android/build.gradle
+  h_2231ff2aa93473 10-11
+android/capacitor.settings.gradle
+  h_2231ff2aa93473 5-10
+android/gradle/wrapper/gradle-wrapper.properties
+  h_2231ff2aa93473 3-7
+android/gradlew
+  h_2231ff2aa93473 1,4,18-19,22-64,68,70-82,85-89,92,96,103,110-114,117,123,125,134-137,141,145-160,163-169,172-176,178-187,189-197,202-203,205-219,222-247
+android/gradlew.bat
+  h_2231ff2aa93473 16-17,19,22,26-54,57-58,62-64,73,75-79,81-82,88,90-94,96-97,104-107,109-112
+android/variables.gradle
+  h_2231ff2aa93473 3-6,8-9,11,15
+capacitor.config.json
+  h_2231ff2aa93473 20,31
+ios/App/App.xcodeproj/project.pbxproj
+  h_2231ff2aa93473 10,20-21,26,37,40,95-97,243-245
+ios/App/App/App.swift
+  h_2231ff2aa93473 1-20
+ios/App/App/AppDelegate.swift
+  h_2231ff2aa93473 4,10-17,20-24
+ios/App/App/CapacitorView.swift
+  h_2231ff2aa93473 1-10
+ios/App/App/Info.plist
+  h_2231ff2aa93473 79-83
+ios/App/App/SceneDelegate.swift
+  h_2231ff2aa93473 1-3
+ios/App/App/capacitor.config.json
+  h_2231ff2aa93473 20,31,68-69
+ios/App/App/config.xml
+  h_2231ff2aa93473 82
+ios/App/Podfile
+  h_2231ff2aa93473 14-16
+ios/App/Podfile.lock
+  h_2231ff2aa93473 8-9,11,13,15-16,18-19,23-25,27,29,31-32,34-35,37,39,43,45,47,49,51,53,57,59,61-62,65,69,115-117,119,123,238-244,246-253,255-260,262-264,266-267,269,271,273-275,277,280,282
+package-lock.json
+  h_2231ff2aa93473 14-34,38-40,91,231-233,236,240-242,245,249-251,254,258-260,266,270-272,275,279-281,288,302,310,314-316,319,323-325,332-334,337,341-343,346,350-352,358,362-364,370,374-376,379,383-385,388,392-394,397,401-403,406,410-412,415,419-421,424,428-430,433,437-439,442,446-448,451,461-463,466,527-529,536-538,544,579-580,2608,2731-2743,12465-12467,12471,12474
+package.json
+  h_2231ff2aa93473 50-70,74-76,127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c7060d388c9c059bd92e52cf3861c92a2a87c57a",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
