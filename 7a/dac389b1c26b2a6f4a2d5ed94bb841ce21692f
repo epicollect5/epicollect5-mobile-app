@@ -1,0 +1,16 @@
+android/app/build.gradle
+  h_2231ff2aa93473 5,40
+android/app/src/main/java/uk/ac/imperial/epicollect/five/MainActivity.java
+  h_2231ff2aa93473 3-5,9-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7adac389b1c26b2a6f4a2d5ed94bb841ce21692f",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
