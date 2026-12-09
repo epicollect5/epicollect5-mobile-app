@@ -53,6 +53,15 @@ const waitForSettledFrames = () => {
     });
 };
 
+//resolves after two paint frames followed by a settled WebView. Bounded as a
+//whole by withTimeout: a hidden WebView stops delivering animation frames, so
+//an unbounded frame await would keep the native ring up until painting resumes.
+const waitForPaintedAndSettledFrames = async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await waitForSettledFrames();
+};
+
 //hard cap for work that waits on rAF: a backgrounded WebView stops painting,
 //so the frame wait alone could never resolve there
 const withTimeout = (promise, ms) => {
@@ -521,15 +530,13 @@ buttons
         //hide the ring when the question content is on screen: a rAF callback
         //runs before its frame is painted, so one rAF still fires while the
         //new question is being laid out (a heavy group paints seconds after
-        //its mount event) — the frame after it is the one to hide on
-        await nextTick();
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        await new Promise((resolve) => requestAnimationFrame(resolve));
+        //its mount event) — the frame after it is the one to hide on.
         //...but one painted frame is not "usable": a heavy group keeps
         //hydrating, animating and painting across later frames. Hide only
         //after a few consecutive short frames, capped so a backgrounded app
         //(rAF paused) cannot keep the ring up.
-        await withTimeout(waitForSettledFrames(), PARAMETERS.NATIVE_LOADER_SETTLE_TIMEOUT + 100);
+        await nextTick();
+        await withTimeout(waitForPaintedAndSettledFrames(), PARAMETERS.NATIVE_LOADER_SETTLE_TIMEOUT + 100);
         try {
             await NativeLoader.hideAll({animated: false});
         } catch (error) {
