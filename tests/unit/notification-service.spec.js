@@ -806,7 +806,9 @@ describe('notificationService tests', () => {
 
             await promise;
 
-            expect(rafCount).toBe(2);
+            //at least the two paint frames; the settle wait adds frames until
+            //it sees a streak of short ones (exact count is heuristic)
+            expect(rafCount).toBeGreaterThanOrEqual(2);
             expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
             //no fade-out: the ring disappears the moment content is visible
             expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledWith({animated: false});

@@ -26,6 +26,43 @@ let nativeLoaderDismissed = false;
 //dismissWarningToast when the caller's operation is visually done
 let warningToast = null;
 
+//resolves once the WebView has painted NATIVE_LOADER_SETTLE_FRAMES short
+//frames in a row, or at the settle timeout. rAF timestamps share the
+//performance.now() origin, and a frame blocked by a long task is long, so it
+//resets the streak: a heavy GROUP keeps the ring up until it stops working.
+const waitForSettledFrames = () => {
+    return new Promise((resolve) => {
+        const startedAt = performance.now();
+        let last = null;
+        let streak = 0;
+        const tick = (now) => {
+            if (last !== null && now - last <= PARAMETERS.NATIVE_LOADER_SETTLE_FRAME_MS) {
+                streak += 1;
+            } else {
+                streak = 0;
+            }
+            last = now;
+            if (streak >= PARAMETERS.NATIVE_LOADER_SETTLE_FRAMES
+                || now - startedAt >= PARAMETERS.NATIVE_LOADER_SETTLE_TIMEOUT) {
+                resolve();
+                return;
+            }
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    });
+};
+
+//hard cap for work that waits on rAF: a backgrounded WebView stops painting,
+//so the frame wait alone could never resolve there
+const withTimeout = (promise, ms) => {
+    let timer;
+    const timeout = new Promise((resolve) => {
+        timer = setTimeout(resolve, ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+};
+
 export const notificationService = {
 
     showToast(message, delay, position) {
@@ -488,6 +525,11 @@ buttons
         await nextTick();
         await new Promise((resolve) => requestAnimationFrame(resolve));
         await new Promise((resolve) => requestAnimationFrame(resolve));
+        //...but one painted frame is not "usable": a heavy group keeps
+        //hydrating, animating and painting across later frames. Hide only
+        //after a few consecutive short frames, capped so a backgrounded app
+        //(rAF paused) cannot keep the ring up.
+        await withTimeout(waitForSettledFrames(), PARAMETERS.NATIVE_LOADER_SETTLE_TIMEOUT + 100);
         try {
             await NativeLoader.hideAll({animated: false});
         } catch (error) {
