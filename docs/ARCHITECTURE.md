@@ -34,6 +34,7 @@ Both targets run on a current, deliberately narrow device matrix. Code may rely 
 | Android (native) | Android 10, API 29 | `minSdkVersion = 29` in `android/variables.gradle` |
 | iOS (native) | iOS 16.0 | `IPHONEOS_DEPLOYMENT_TARGET = 16.0` in `ios/App/App.xcodeproj/project.pbxproj`, `platform :ios, '16.0'` in `ios/App/Podfile` |
 | PWA | Chrome/ChromeAndroid/Edge 89+, Firefox 79+, Safari 16+, iOS 16+ | `.browserslistrc` |
+| Native build tooling | Xcode 27+, Android Studio 2026.1.4+ (AGP 9.4.1, Gradle 9.8.2, Node 24+) | Capacitor 9 migration guide |
 
 Consequences of that floor:
 
@@ -326,7 +327,7 @@ The plugin is single-owner by construction, not by preference: any Capacitor or 
 
 The Capacitor core `SystemBars: { insetsHandling: "css" }` migration was rejected. On affected Android 10 and older WebViews, CSS receives `0px` for top/bottom insets, so header, drawer, and footer CSS cannot fix native status-bar and navigation-bar underlap.
 
-**That reason is now stale.** Capacitor 8.4.0 extended the injected `safe-area-inset-*` variables to API levels <= 34 ([#8424](https://github.com/ionic-team/capacitor/pull/8424)) and made `insetsHandling: "disable"` actually respected ([#8481](https://github.com/ionic-team/capacitor/pull/8481)). This app runs Capacitor 8.5.0 and `index.html` already sets `viewport-fit=cover`, so the prerequisites for the core path are met.
+**That reason is now stale.** Capacitor 8.4.0 extended the injected `safe-area-inset-*` variables to API levels <= 34 ([#8424](https://github.com/ionic-team/capacitor/pull/8424)) and made `insetsHandling: "disable"` actually respected ([#8481](https://github.com/ionic-team/capacitor/pull/8481)). This app runs Capacitor 9 and `index.html` already sets `viewport-fit=cover`, so the prerequisites for the core path are met.
 
 ### Configuration
 

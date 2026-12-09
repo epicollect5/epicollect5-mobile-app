@@ -91,6 +91,10 @@ generic web advice, or from memory.
 - WebView: Android 10 ships Chromium 74 and WebView updates through Play Store
   toward the `ChromeAndroid 89` target in `.browserslistrc`; iOS 16 ships
   Safari 16
+- Native build tooling: **Xcode 27+**, **Android Studio 2026.1.4+**
+  (AGP 9.4.1, Gradle 9.8.2, Node 24+) — the Capacitor 9 migration guide's
+  tooling minimums; the OS floors above are unchanged (Capacitor 9 needs
+  Android API 26 and iOS 16, below or equal to ours)
 
 Rules:
 
