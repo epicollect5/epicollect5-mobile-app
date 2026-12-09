@@ -110,5 +110,9 @@
 	{
 		"pkg": "capacitor-native-settings",
 		"classpath": "nl.raphael.settings.NativeSettingsPlugin"
+	},
+	{
+		"pkg": "@capacitor/android",
+		"classpath": "com.getcapacitor.cordova.CordovaPlugin"
 	}
 ]

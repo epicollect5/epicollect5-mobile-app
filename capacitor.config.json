@@ -17,6 +17,7 @@
     "SplashScreen": {
       "androidScaleType": "CENTER_CROP",
       "launchAutoHide": false,
+      "launchFadeOutDuration": 200,
       "splashFullScreen": true,
       "splashImmersive": false,
       "backgroundColor": "#ffffff"
@@ -27,7 +28,7 @@
       "webviewbounce": "false",
       "DisallowOverscroll": "true",
       "android-minSdkVersion": "29",
-      "android-targetSdkVersion": "36",
+      "android-targetSdkVersion": "37",
       "BackupWebStorage": "none",
       "ShowSplashScreenSpinner": "false",
       "AutoHideSplashScreen": "false",
