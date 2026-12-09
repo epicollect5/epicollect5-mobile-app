@@ -792,11 +792,20 @@ describe('notificationService tests', () => {
         });
 
         it('hides the loader only after the WebView has painted, without fade-out', async () => {
-            //drive the paint wait deterministically: two rAF ticks
+            //drive the frames deterministically: two paint waits, then the
+            //settle wait sees one long frame (a heavy group still working) and
+            //short ones after it. The long frame must reset the streak.
             let rafCount = 0;
             const rafStub = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
                 rafCount += 1;
-                return setTimeout(() => callback(performance.now()), 0);
+                const now = rafCount <= 2
+                    ? rafCount * 10
+                    : rafCount === 3
+                        ? 30
+                        : rafCount === 4
+                            ? 530
+                            : 530 + (rafCount - 4) * 10;
+                return setTimeout(() => callback(now), 0);
             });
 
             await notificationService.showNativeLoader();
@@ -806,9 +815,10 @@ describe('notificationService tests', () => {
 
             await promise;
 
-            //at least the two paint frames; the settle wait adds frames until
-            //it sees a streak of short ones (exact count is heuristic)
-            expect(rafCount).toBeGreaterThanOrEqual(2);
+            //2 paint frames + 1 long frame (streak reset) + 3 short frames.
+            //Deleting the settle wait would leave this at 2; not resetting on
+            //the long frame would leave it at 6.
+            expect(rafCount).toBe(7);
             expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
             //no fade-out: the ring disappears the moment content is visible
             expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledWith({animated: false});
