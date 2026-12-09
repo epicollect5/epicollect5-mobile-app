@@ -12,7 +12,7 @@
 			></ion-spinner>
 			<svg
 				v-if="showLockIcon(project)"
-				class="project-lock-icon animate__animated animate__fadeIn"
+				class="project-lock-icon"
 				version="1.1"
 				xmlns="http://www.w3.org/2000/svg"
 				viewBox="0 0 512 512"
@@ -25,7 +25,6 @@
 			</svg>
 			<img
 				v-else
-				class="animate__animated animate__fadeIn"
 				:src="getProjectLogo(project)"
 				@load="onImgLoaded(index)"
 			>

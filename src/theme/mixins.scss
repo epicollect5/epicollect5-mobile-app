@@ -377,6 +377,13 @@
     position: relative;
     display: block;
     border-bottom: 1px solid var(--ion-color-light-shade);
+    //skip style/layout/paint for rows scrolled out of view. Chromium applies
+    //it; Safari below 18 ignores the declaration and renders normally.
+    content-visibility: auto;
+    //placeholder height while a row is skipped: the plain length is the
+    //fallback; `auto` remembers the real size once the row has rendered
+    contain-intrinsic-size: 48px;
+    contain-intrinsic-size: auto 48px;
     &.checkbox-checked {
         background-color: var(--app-surface-muted);
     }
