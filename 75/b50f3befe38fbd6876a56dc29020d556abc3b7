@@ -1,0 +1,18 @@
+docs/issues/draft/camera-interim-bugs.md
+  h_2231ff2aa93473 1-31
+docs/issues/draft/capacitor-9-plugin-health-audit.md
+  h_2231ff2aa93473 1-111
+docs/issues/draft/video-editor-dimensions-bug.md
+  h_2231ff2aa93473 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "75b50f3befe38fbd6876a56dc29020d556abc3b7",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
