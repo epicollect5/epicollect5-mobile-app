@@ -1,0 +1,26 @@
+src/components/lists/ListAnswers.vue
+  h_2231ff2aa93473 2,6
+src/components/lists/ListItemProjects.vue
+  h_2231ff2aa93473 15
+src/components/lists/ListPossibleAnswersCheckbox.vue
+  h_2231ff2aa93473 4,7
+src/components/lists/ListPossibleAnswersRadio.vue
+  h_2231ff2aa93473 4,7
+src/components/lists/ListSavedAnswers.vue
+  h_2231ff2aa93473 2,4
+src/components/questions/QuestionGroup.vue
+  h_2231ff2aa93473 20
+src/theme/mixins.scss
+  h_2231ff2aa93473 380-386
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f5fcd6396881a139b88bea0fea4a24a1123b1100",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
