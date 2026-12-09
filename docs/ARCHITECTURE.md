@@ -334,6 +334,12 @@ The Capacitor core `SystemBars: { insetsHandling: "css" }` migration was rejecte
 - `capacitor.config.json`: `SystemBars.insetsHandling` is set to `"disable"` so Capacitor core does not inject CSS insets.
 - `capacitor.config.json`: `EdgeToEdge.backgroundColor` is set to `#5b357f` (app purple) for the status/navigation bar overlays.
 
+### Status Bar Icon Appearance
+
+The status bar background is always the purple overlay, so its icons must stay light. `MainActivity.onWindowFocusChanged` reasserts `WindowInsetsControllerCompat.setAppearanceLightStatusBars(false)` every time the window regains focus (`android/app/src/main/java/uk/ac/imperial/epicollect/five/MainActivity.java`; the `androidx.core:core` dependency it needs is declared explicitly in `android/app/build.gradle`).
+
+`StatusBar.style` and `SystemBars.style` are `"DARK"` in `capacitor.config.json` (light icons), but plugins apply that only when they load. The camera, gallery, barcode and video activities launched by native plugins can leave their own icon appearance behind on return, flipping the icons to dark on an unchanged purple bar (reported on Android 10 and 17). The focus hook is used instead of a JS `App` resume listener because it runs deterministically after the returning activity, with no WebView race; it lives in `MainActivity` rather than a plugin because Capacitor plugins get `handleOnResume`, not a window-focus hook. `MainActivity` is app-owned, so `cap sync` and Capacitor updates do not overwrite it.
+
 ### Geometry Dependencies
 
 - `src/components/modals/ModalCameraPreview.vue:_start`: sizes the native camera layer to the WebView rect (`window.innerWidth` x `window.innerHeight - topInsetDp`, where the inset comes from the camera plugin's `getSafeAreaInsets()`). The layer renders in front of this plugin's purple status-bar overlay, so a full-height layer would cover that strip with the live feed; the reduced height leaves the strip to the overlay. Changing the plugin or removing it will break camera-preview alignment.
