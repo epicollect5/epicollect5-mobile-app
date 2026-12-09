@@ -97,3 +97,9 @@ Findings that look like defects but are by design. The review workflow (`docs/wo
   Reported as: "`deploy()` deletes the working deployment before copying its replacement. If copying fails because of permissions, disk space, or an interrupted process, the server has no working plain bundle. The PWA stays offline until someone repairs or repeats the deployment."
 
   Why it is accepted as-is: this script is run locally by the developer, not in an automated production deployment. The wipe removes plain deployed contents but preserves `releases/` and rewrites only the current version's `releases/pwa-${version}.tar.gz`; older release archives remain available for rollback/hotfix. If the plain copy fails, the operator can re-run the deploy, so a staged-copy/switch is unnecessary complexity here.
+
+- **Android wrapper JAR manifest has no Main-Class** (`android/gradlew`, `-jar` wrapper launch in `gradlew` / `gradlew.bat`)
+
+  Reported as: "Both wrapper scripts now launch gradle-wrapper.jar with -jar, but the unchanged JAR's manifest has no Main-Class. Every wrapper command therefore fails with 'no main manifest attribute' before Gradle starts. This also affects android/gradlew.bat."
+
+  Why it is by design: the wrapper JAR is regenerated together with the scripts (`./gradlew wrapper --gradle-version 9.8.2 --distribution-type all`), so the committed JAR's manifest contains `Main-Class: org.gradle.wrapper.GradleWrapperMain` and packages that class; the JAR at this revision differs from master's old one, which lacked the entry. `./gradlew assembleDebug` and `assembleRelease` both succeed. The finding comes from a diff view that hides the binary JAR change. No code comment is kept in `gradlew`: Gradle regenerates the scripts and the JAR as a unit.
