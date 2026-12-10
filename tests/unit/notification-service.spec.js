@@ -792,11 +792,24 @@ describe('notificationService tests', () => {
         });
 
         it('hides the loader only after the WebView has painted, without fade-out', async () => {
-            //drive the paint wait deterministically: two rAF ticks
+            //drive the frames deterministically: two paint waits, then the
+            //settle wait builds a streak, sees one long frame (a heavy group
+            //still working) and must reset it before counting short frames
+            //again. The streak is nonzero before the long frame on purpose:
+            //otherwise a missing reset would produce the same frame count.
             let rafCount = 0;
             const rafStub = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
                 rafCount += 1;
-                return setTimeout(() => callback(performance.now()), 0);
+                const now = rafCount <= 2
+                    ? rafCount * 10
+                    : rafCount === 3
+                        ? 30
+                        : rafCount === 4
+                            ? 40
+                            : rafCount === 5
+                                ? 540
+                                : 540 + (rafCount - 5) * 10;
+                return setTimeout(() => callback(now), 0);
             });
 
             await notificationService.showNativeLoader();
@@ -806,12 +819,60 @@ describe('notificationService tests', () => {
 
             await promise;
 
-            expect(rafCount).toBe(2);
+            //2 paint frames + 6 settle frames (baseline, short, long reset,
+            //3 shorts). Deleting the settle wait would leave this at 2; not
+            //resetting on the long frame would resolve earlier.
+            expect(rafCount).toBe(8);
             expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
             //no fade-out: the ring disappears the moment content is visible
             expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledWith({animated: false});
 
             rafStub.mockRestore();
+        });
+
+        it('settles on a stable 30 Hz cadence instead of waiting for the timeout', async () => {
+            //a low-refresh WebView paints every ~33.3 ms: those frames must
+            //still count toward the streak, or the ring always waits the
+            //settle timeout out
+            let rafCount = 0;
+            const rafStub = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+                rafCount += 1;
+                const now = rafCount <= 2
+                    ? rafCount * 10
+                    : 20 + (rafCount - 2) * 33.3;
+                return setTimeout(() => callback(now), 0);
+            });
+
+            await notificationService.showNativeLoader();
+            await notificationService.hideNativeLoader();
+
+            //2 paint frames + 4 settle frames (baseline, then 3 frames 33.3 ms
+            //apart): without the 30 Hz tolerance the streak never builds and
+            //this runs to the timeout instead
+            expect(rafCount).toBe(6);
+            expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
+
+            rafStub.mockRestore();
+        });
+
+        it('hides the loader when the WebView stops delivering frames', async () => {
+            //hidden documents stop receiving rendering updates: the paint and
+            //settle waits must not keep the ring up forever
+            const rafStub = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+            vi.useFakeTimers();
+            try {
+                const promise = notificationService.hideNativeLoader();
+                await vi.advanceTimersByTimeAsync(PARAMETERS.NATIVE_LOADER_SETTLE_TIMEOUT + 99);
+                expect(mocks.nativeLoaderHideAllMock).not.toHaveBeenCalled();
+
+                await vi.advanceTimersByTimeAsync(1);
+                await promise;
+
+                expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
+            } finally {
+                vi.useRealTimers();
+                rafStub.mockRestore();
+            }
         });
 
         it('reports a failed hide to Rollbar instead of only logging it', async () => {
@@ -909,6 +970,53 @@ describe('notificationService tests', () => {
 
             rafStub.mockRestore();
             consoleSpy.mockRestore();
+        });
+
+        it('keeps a ring visible when the native show settles during the settle wait', async () => {
+            mocks.isNativePlatformMock.mockReturnValue(true);
+            let resolveShow;
+            mocks.nativeLoaderShowMock.mockImplementation(() => new Promise((resolve) => {
+                resolveShow = resolve;
+            }));
+            //hold every frame so the settle wait stays pending until released
+            const rafQueue = [];
+            let rafNow = 0;
+            const rafStub = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+                rafQueue.push(callback);
+                return rafQueue.length;
+            });
+            const flushMicrotasks = async () => {
+                await Promise.resolve();
+                await Promise.resolve();
+            };
+            const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {
+            });
+            try {
+                const showPromise = notificationService.showNativeLoader();
+                const hidePromise = notificationService.hideNativeLoader();
+                await flushMicrotasks();
+
+                //the show settles while the hide is still waiting for frames:
+                //not a late arrival, so the ring must stay up until the
+                //settled hide dismisses it
+                resolveShow({id: 'settling'});
+                await flushMicrotasks();
+                expect(mocks.nativeLoaderHideAllMock).not.toHaveBeenCalled();
+
+                while (rafQueue.length) {
+                    const callback = rafQueue.shift();
+                    rafNow += 10;
+                    callback(rafNow);
+                    await flushMicrotasks();
+                }
+                await hidePromise;
+                await showPromise;
+
+                expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
+            } finally {
+                rafStub.mockRestore();
+                consoleSpy.mockRestore();
+            }
         });
     });
 });
