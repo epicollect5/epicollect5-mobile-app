@@ -97,10 +97,12 @@ Android debug and release builds pass with the published versions of both plugin
 
 ## Follow-ups
 
-- **@capacitor/camera** (extracted-abandoned): #324 replaces the camera pipeline. Interim
-  bugs that can affect us: #88 (`takePhoto` downsizes with `editable: 'in-app'`), #76
-  (gallery decode without downsampling, OOM risk), #75 (NPE on `ActivityResultLauncher.unregister()`).
-  Draft: `docs/issues/draft/camera-interim-bugs.md`.
+- **@capacitor/camera** (extracted-abandoned): forked as
+  `epicollect5/capacitor-native-camera` (`@epicollect5/capacitor-native-camera`), keeping
+  the legacy `getPhoto()` flow. The fork fixes #75 (NPE on
+  `ActivityResultLauncher.unregister()`) and downsamples Android captures; #324's
+  capawesome replacement is deferred. Draft:
+  `docs/issues/draft/camera-interim-bugs.md`.
 - **@whiteguru/capacitor-plugin-video-editor** (extracted-thin): upstream #28 "Wrong video
   height and width" affects recorded video. Draft: `docs/issues/draft/video-editor-dimensions-bug.md`.
 - **@capacitor/local-notifications** (extracted-thin): no open bug is confirmed to affect

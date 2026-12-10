@@ -1,31 +1,32 @@
-# Follow-up: interim @capacitor/camera bugs until the #324 pipeline replacement lands
+# Follow-up: camera plugin bugs and the native camera fork
 
 Labels: `bug`, `dependencies`
 Related: epicollect5/epicollect5-development-plan#324
 
 ## Context
 
-`@capacitor/camera` is now 9.0.0 as the interim step of #324 Phase 0. The plugin's
-maintenance audit (`docs/issues/draft/capacitor-9-plugin-health-audit.md`) classifies it
-extracted-abandoned: a single rewrite burst (75 of 91 commits in Mar-Apr 2026) by one
-cohort, 31 open issues, and #59 open since July with no linked PR. #324 replaces the
-pipeline, so this is a tracking issue for the interim period only.
+The app keeps the legacy `Camera.getPhoto()` flow and consumes our fork
+`@epicollect5/capacitor-native-camera`
+(`epicollect5/capacitor-native-camera`, pinned by tag). The plugin's maintenance
+audit (`docs/issues/draft/capacitor-9-plugin-health-audit.md`) classifies
+`@capacitor/camera` as extracted-abandoned, so the fork owns the fixes we need.
 
-## Bugs that can affect us
+## Upstream bugs and what the fork does
 
-- #88 `Camera.takePhoto` reduces the image size to the screen resolution when using
-  `editable: 'in-app'`.
-- #76 Gallery image decoding lacks downsampling (potential OOM on large images).
-- #75 NPE on `ActivityResultLauncher.unregister()` in the legacy Android camera flow.
-
-## Expected
-
-Photo capture and gallery pick keep working at full resolution without OOM or crashes
-until #324 lands. Any crash in these paths is captured by Rollbar with the plugin call
-context.
+- #75 NPE on `ActivityResultLauncher.unregister()` in the legacy Android gallery flow:
+  **fixed in the fork**. The pending picker result delivered during `register()` is
+  now consumed without relaunching the picker or unregistering a null launcher.
+- #76 Gallery image decoding lacks downsampling (OOM risk): **partly addressed**.
+  The single gallery pick now runs off the main thread and camera captures are
+  downsampled before decoding; the multi-pick branch is unused by the app.
+- #88 `takePhoto` reduces the image size with `editable: 'in-app'`: not our path
+  (`takePhoto` is unused).
+- #48 / #56 / #59: new `takePhoto` / `chooseFromGallery` flow only, not our path.
 
 ## Acceptance
 
-- [ ] Reproduce each bug against 9.0.0 on a device (or confirm it is already covered by #324)
-- [ ] Add a workaround or a behavior-assertion test where the bug affects the app
-- [ ] Close as covered by #324 once Phase 2 removes `@capacitor/camera`
+- [ ] Fork tagged (`v9.0.1-ec5.1`) and consumed by the app
+- [ ] The Android 10 two-attempt repro (pick, app restarts, pick again) no longer
+      crashes and the first photo is attached
+- [ ] Device QA on Android 10 and a 13+ device, and iOS gallery/capture
+- [ ] Close this draft once the app ships the fork
