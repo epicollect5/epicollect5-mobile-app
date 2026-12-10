@@ -72,7 +72,7 @@
     "@capawesome/capacitor-android-edge-to-edge-support": "8.0.6",
     "@capgo/camera-preview": "^8.15.8",
     "@capgo/capacitor-zip": "^9.0.1",
-    "@epicollect5/capacitor-native-camera": "github:epicollect5/capacitor-native-camera#v9.0.1-ec5.1",
+    "@epicollect5/capacitor-native-camera": "github:epicollect5/capacitor-native-camera#v9.0.1-ec5.3",
     "@epicollect5/capacitor-native-loader": "github:epicollect5/epicollect5-native-loader#v8.1.14-ec5.2",
     "@epicollect5/capacitor-plugin-theme": "github:epicollect5/capacitor-plugin-theme#v1.0.0",
     "@ionic-native/core": "^5.36.0",
