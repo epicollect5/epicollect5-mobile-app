@@ -830,6 +830,31 @@ describe('notificationService tests', () => {
             rafStub.mockRestore();
         });
 
+        it('settles on a stable 30 Hz cadence instead of waiting for the timeout', async () => {
+            //a low-refresh WebView paints every ~33.3 ms: those frames must
+            //still count toward the streak, or the ring always waits the
+            //settle timeout out
+            let rafCount = 0;
+            const rafStub = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+                rafCount += 1;
+                const now = rafCount <= 2
+                    ? rafCount * 10
+                    : 20 + (rafCount - 2) * 33.3;
+                return setTimeout(() => callback(now), 0);
+            });
+
+            await notificationService.showNativeLoader();
+            await notificationService.hideNativeLoader();
+
+            //2 paint frames + 4 settle frames (baseline, then 3 frames 33.3 ms
+            //apart): without the 30 Hz tolerance the streak never builds and
+            //this runs to the timeout instead
+            expect(rafCount).toBe(6);
+            expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
+
+            rafStub.mockRestore();
+        });
+
         it('hides the loader when the WebView stops delivering frames', async () => {
             //hidden documents stop receiving rendering updates: the paint and
             //settle waits must not keep the ring up forever

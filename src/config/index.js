@@ -288,9 +288,11 @@ export const PARAMETERS = {
     //native loader hide: wait for a settled WebView instead of hiding on the
     //first painted frame. A heavy GROUP keeps laying out/painting/hydrating
     //over several frames after mount; a frame longer than the threshold
-    //resets the streak, and the timeout guarantees the ring never sticks
+    //resets the streak, and the timeout guarantees the ring never sticks.
+    //34 ms tolerates a 30 Hz cadence (33.3 ms), so a low-refresh WebView
+    //settles instead of always waiting the timeout out
     NATIVE_LOADER_SETTLE_FRAMES: 3,
-    NATIVE_LOADER_SETTLE_FRAME_MS: 32,
+    NATIVE_LOADER_SETTLE_FRAME_MS: 34,
     NATIVE_LOADER_SETTLE_TIMEOUT: 1500,
 
     //file paths
