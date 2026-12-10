@@ -1,0 +1,14 @@
+.gitignore
+  h_2231ff2aa93473 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3371e2de9d775f4217aeff19c78448a8bdf1f43c",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
