@@ -14,13 +14,13 @@ import { useRootStore } from '@/stores/root-store';
 //Structural conditions (error codes) cannot be expressed here and still need a
 //guard at the callsite.
 const IGNORED_MESSAGES = [
-    // @capacitor/camera: user backed out of the capture app
+    // camera plugin (@epicollect5/capacitor-native-camera): user backed out of the capture app
     'user cancelled photos app',
-    // @capacitor/camera: permission refusal ("User denied access to camera" / "photos")
+    // camera plugin: permission refusal ("User denied access to camera" / "photos")
     'user denied',
     // @capgo/camera-preview, and our own _ensurePermission() throw
     'camera permission denied',
-    // @capacitor/camera: no app handles the capture intent (emulators, tablets
+    // camera plugin: no app handles the capture intent (emulators, tablets
     // with the camera app disabled) — environment limitation, not a code defect
     'unable to resolve camera activity'
 ];

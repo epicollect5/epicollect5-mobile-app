@@ -1,7 +1,7 @@
 import {PARAMETERS} from '@/config';
 import {useRootStore} from '@/stores/root-store';
 import {STRINGS} from '@/config/strings.js';
-import {Camera, CameraResultType, CameraSource} from '@capacitor/camera';
+import {Camera, CameraResultType, CameraSource} from '@epicollect5/capacitor-native-camera';
 import {Filesystem} from '@capacitor/filesystem';
 import {CameraPreview} from '@capgo/camera-preview';
 import {Capacitor} from '@capacitor/core';
