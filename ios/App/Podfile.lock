@@ -13,9 +13,6 @@ PODS:
   - CapacitorBarcodeScanner (4.0.1):
     - Capacitor
     - OSBarcodeLib (= 3.0.1)
-  - CapacitorCamera (9.0.0):
-    - Capacitor
-    - IONCameraLib (~> 2.0.0)
   - CapacitorClipboard (9.0.2):
     - Capacitor
   - CapacitorCommunityKeepAwake (8.0.1):
@@ -66,6 +63,9 @@ PODS:
     - CapacitorCordova
     - GoogleSignIn (~> 5.0.2)
     - GoogleUtilities (~> 7.2.2)
+  - Epicollect5CapacitorNativeCamera (9.0.1):
+    - Capacitor
+    - IONCameraLib (~> 2.0.0)
   - Epicollect5CapacitorNativeLoader (8.1.14-ec5.2):
     - Capacitor
     - lottie-ios (~> 4.6)
@@ -127,7 +127,6 @@ DEPENDENCIES:
   - "CapacitorActionSheet (from `../../node_modules/@capacitor/action-sheet`)"
   - "CapacitorApp (from `../../node_modules/@capacitor/app`)"
   - "CapacitorBarcodeScanner (from `../../node_modules/@capacitor/barcode-scanner`)"
-  - "CapacitorCamera (from `../../node_modules/@capacitor/camera`)"
   - "CapacitorClipboard (from `../../node_modules/@capacitor/clipboard`)"
   - "CapacitorCommunityKeepAwake (from `../../node_modules/@capacitor-community/keep-awake`)"
   - "CapacitorCordova (from `../../node_modules/@capacitor/ios`)"
@@ -151,6 +150,7 @@ DEPENDENCIES:
   - CordovaPlugins (from `../capacitor-cordova-ios-plugins`)
   - CordovaPluginsResources (from `../capacitor-cordova-ios-plugins`)
   - CordovaPluginsStatic (from `../capacitor-cordova-ios-plugins`)
+  - "Epicollect5CapacitorNativeCamera (from `../../node_modules/@epicollect5/capacitor-native-camera`)"
   - "Epicollect5CapacitorNativeLoader (from `../../node_modules/@epicollect5/capacitor-native-loader`)"
   - "Epicollect5CapacitorPluginTheme (from `../../node_modules/@epicollect5/capacitor-plugin-theme`)"
   - "WhiteguruCapacitorPluginVideoEditor (from `../../node_modules/@whiteguru/capacitor-plugin-video-editor`)"
@@ -179,8 +179,6 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@capacitor/app"
   CapacitorBarcodeScanner:
     :path: "../../node_modules/@capacitor/barcode-scanner"
-  CapacitorCamera:
-    :path: "../../node_modules/@capacitor/camera"
   CapacitorClipboard:
     :path: "../../node_modules/@capacitor/clipboard"
   CapacitorCommunityKeepAwake:
@@ -227,6 +225,8 @@ EXTERNAL SOURCES:
     :path: "../capacitor-cordova-ios-plugins"
   CordovaPluginsStatic:
     :path: "../capacitor-cordova-ios-plugins"
+  Epicollect5CapacitorNativeCamera:
+    :path: "../../node_modules/@epicollect5/capacitor-native-camera"
   Epicollect5CapacitorNativeLoader:
     :path: "../../node_modules/@epicollect5/capacitor-native-loader"
   Epicollect5CapacitorPluginTheme:
@@ -240,7 +240,6 @@ SPEC CHECKSUMS:
   CapacitorActionSheet: 31149e7562eab11a2d40c71f6edb10f8b8b1dfa1
   CapacitorApp: 7a7b06d9bb54e629b82bc00257dc4ff129c6763e
   CapacitorBarcodeScanner: 5f62b626f1d62299a621985c82c93a2302df7035
-  CapacitorCamera: 64c29b4bbf4fb785b4dbaa80f7da118e66de7034
   CapacitorClipboard: 24c812e49695324305fa049bf0c8a43b02bdebae
   CapacitorCommunityKeepAwake: d41922812644562e94a79acaf7f41e6d9413af8c
   CapacitorCordova: 3a3fffb48d9d1ac4f87ac5c87a8eb5b8b32ac4e6
@@ -264,6 +263,7 @@ SPEC CHECKSUMS:
   CordovaPlugins: 17db4322e5f3cd03eff91f88b63f93220180bf68
   CordovaPluginsResources: da93847212bf7b16ba770e4d6c3e7dba820174c7
   CordovaPluginsStatic: f015f066878c69af1c0122708022f5f57c5a1f54
+  Epicollect5CapacitorNativeCamera: c0de49c4e72be09fba1ca68470847a91b4b6af2e
   Epicollect5CapacitorNativeLoader: ffed2e30b3daeffda325afd9e647f09938d73e1a
   Epicollect5CapacitorPluginTheme: 9b9fcc60a2f1ee8fa30427d6a4a45dc93d5c84dd
   GoogleSignIn: dfda91159d6e3339f4c7c4defa7a686b8380fca3
@@ -279,6 +279,6 @@ SPEC CHECKSUMS:
   WhiteguruCapacitorPluginVideoEditor: 1a56d775023055c927da6fc08161b2b97b14e5b1
   ZIPFoundation: 615b6d5e72037b6d5d83eb77efcb8b55f0eca272
 
-PODFILE CHECKSUM: 21f40fbaa2aa0e9f211f3b24ff35e5017bba7a10
+PODFILE CHECKSUM: 50649a2931e30b55661ee930d5b238c72ade6b57
 
 COCOAPODS: 1.16.2
