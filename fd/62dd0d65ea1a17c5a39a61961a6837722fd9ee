@@ -1,0 +1,16 @@
+src/config/index.js
+  h_2231ff2aa93473 291-293,295
+tests/unit/notification-service.spec.js
+  h_2231ff2aa93473 833-857
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd62dd0d65ea1a17c5a39a61961a6837722fd9ee",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
