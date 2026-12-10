@@ -1,0 +1,24 @@
+android/app/capacitor.build.gradle
+  h_2231ff2aa93473 44
+android/app/src/main/assets/capacitor.plugins.json
+  h_2231ff2aa93473 94-97
+android/capacitor.settings.gradle
+  h_2231ff2aa93473 80-82
+ios/App/App/capacitor.config.json
+  h_2231ff2aa93473 63
+ios/App/Podfile
+  h_2231ff2aa93473 38
+ios/App/Podfile.lock
+  h_2231ff2aa93473 66-68,153,228-229,266,282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0c90634fbc55133812dbc09091092ca145b74bc4",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
