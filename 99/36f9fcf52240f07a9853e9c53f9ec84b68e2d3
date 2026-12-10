@@ -1,0 +1,16 @@
+package-lock.json
+  h_2231ff2aa93473 39,569-576
+package.json
+  h_2231ff2aa93473 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9936f9fcf52240f07a9853e9c53f9ec84b68e2d3",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
