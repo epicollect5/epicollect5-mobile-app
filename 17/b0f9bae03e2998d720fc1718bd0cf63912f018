@@ -1,0 +1,18 @@
+docs/ARCHITECTURE.md
+  h_2231ff2aa93473 849-850
+docs/issues/draft/camera-interim-bugs.md
+  h_2231ff2aa93473 1,8-12,14,16-24,28-32
+docs/issues/draft/capacitor-9-plugin-health-audit.md
+  h_2231ff2aa93473 100-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "17b0f9bae03e2998d720fc1718bd0cf63912f018",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
