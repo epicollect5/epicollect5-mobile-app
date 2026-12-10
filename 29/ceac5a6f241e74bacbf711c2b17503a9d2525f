@@ -1,0 +1,16 @@
+tests/unit/services/entry/validate-answer-alert.spec.js
+  h_2231ff2aa93473 100-102,118-129,274-322
+tests/unit/validation/common-validate.spec.js
+  h_2231ff2aa93473 2,121-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "29ceac5a6f241e74bacbf711c2b17503a9d2525f",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
