@@ -971,5 +971,52 @@ describe('notificationService tests', () => {
             rafStub.mockRestore();
             consoleSpy.mockRestore();
         });
+
+        it('keeps a ring visible when the native show settles during the settle wait', async () => {
+            mocks.isNativePlatformMock.mockReturnValue(true);
+            let resolveShow;
+            mocks.nativeLoaderShowMock.mockImplementation(() => new Promise((resolve) => {
+                resolveShow = resolve;
+            }));
+            //hold every frame so the settle wait stays pending until released
+            const rafQueue = [];
+            let rafNow = 0;
+            const rafStub = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+                rafQueue.push(callback);
+                return rafQueue.length;
+            });
+            const flushMicrotasks = async () => {
+                await Promise.resolve();
+                await Promise.resolve();
+            };
+            const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {
+            });
+            try {
+                const showPromise = notificationService.showNativeLoader();
+                const hidePromise = notificationService.hideNativeLoader();
+                await flushMicrotasks();
+
+                //the show settles while the hide is still waiting for frames:
+                //not a late arrival, so the ring must stay up until the
+                //settled hide dismisses it
+                resolveShow({id: 'settling'});
+                await flushMicrotasks();
+                expect(mocks.nativeLoaderHideAllMock).not.toHaveBeenCalled();
+
+                while (rafQueue.length) {
+                    const callback = rafQueue.shift();
+                    rafNow += 10;
+                    callback(rafNow);
+                    await flushMicrotasks();
+                }
+                await hidePromise;
+                await showPromise;
+
+                expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
+            } finally {
+                rafStub.mockRestore();
+                consoleSpy.mockRestore();
+            }
+        });
     });
 });

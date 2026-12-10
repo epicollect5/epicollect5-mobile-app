@@ -524,9 +524,6 @@ buttons
         if (!Capacitor.isNativePlatform()) {
             return;
         }
-        //mark dismissed before waiting: a native show that settles after
-        //this point is a late arrival and must hide itself
-        nativeLoaderDismissed = true;
         //hide the ring when the question content is on screen: a rAF callback
         //runs before its frame is painted, so one rAF still fires while the
         //new question is being laid out (a heavy group paints seconds after
@@ -537,6 +534,11 @@ buttons
         //(rAF paused) cannot keep the ring up.
         await nextTick();
         await withTimeout(waitForPaintedAndSettledFrames(), PARAMETERS.NATIVE_LOADER_SETTLE_TIMEOUT + 100);
+        //mark dismissed only now, immediately before hiding: a native show
+        //that settled during the wait above is not a late arrival and must
+        //stay visible until this hide, while a show that settles after this
+        //point is a late arrival and must hide itself
+        nativeLoaderDismissed = true;
         try {
             await NativeLoader.hideAll({animated: false});
         } catch (error) {
