@@ -1,0 +1,14 @@
+tests/unit/use/questions/photo-take.spec.js
+  h_2231ff2aa93473 5,71,683
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "122ba75afc48f33f31f745a520bca94174e8cb63",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
