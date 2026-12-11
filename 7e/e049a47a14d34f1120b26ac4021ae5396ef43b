@@ -1,0 +1,14 @@
+android/app/proguard-rules.pro
+  h_2231ff2aa93473 25-36,41-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ee049a47a14d34f1120b26ac4021ae5396ef43b",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
