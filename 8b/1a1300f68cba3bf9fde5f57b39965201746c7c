@@ -1,0 +1,16 @@
+src/components/lists/ListItemProjects.vue
+  h_2231ff2aa93473 30,67-76
+tests/unit/components/ListItemProjects.spec.js
+  h_2231ff2aa93473 146-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8b1a1300f68cba3bf9fde5f57b39965201746c7c",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
