@@ -19,3 +19,24 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# cordova-plugin-file-transfer (logo download, media upload) looks these
+# members up by name via reflection at runtime:
+#   webView.getClass().getMethod("getPluginManager")
+#   pluginManager.getClass().getMethod("shouldAllowRequest", String.class)
+#   webView.getClass().getMethod("getCookieManager") -> getCookie(String)
+#   webViewClass.getField("pluginManager") as a fallback in resolveEntry()
+# getPluginManager/getCookieManager survive on the CordovaWebView interface,
+# but shouldAllowRequest lives only on PluginManager, so R8 full mode renamed
+# it to a short name in release builds: the lookup failed, the plugin treated
+# the download as not allowed (401) and the logo never downloaded. The field
+# fallback was renamed too. Keep every reflective member name-stable.
+-keepclassmembers class org.apache.cordova.PluginManager {
+    public boolean shouldAllowRequest(java.lang.String);
+}
+-keepclassmembers class org.apache.cordova.CordovaWebViewImpl {
+    private org.apache.cordova.PluginManager pluginManager;
+}
+-keepclassmembers class org.apache.cordova.ICordovaCookieManager {
+    public java.lang.String getCookie(java.lang.String);
+}
