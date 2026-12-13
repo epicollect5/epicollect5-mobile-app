@@ -7,14 +7,14 @@ export const STRINGS = {
             entries_exported: 'Entries exported',
             saving_with_encoding: 'Upload with media encoding.\n\nThis will take some time.\n\nDo not close this tab',
             cannot_clone_incomplete_entry: 'Cannot clone incomplete entry',
-            cannot_clone_entry_with_errors : 'Cannot clone entry with errors',
+            cannot_clone_entry_with_errors: 'Cannot clone entry with errors',
             entry_cloned: 'Entry cloned',
             clone: 'Clone',
             encoding_video: 'Encoding Video...',
             copied_to_clipboard: 'Copied to clipboard',
             project_addition_help_text: 'Projects must be added manually',
             upload_media_help_text: 'Media files must be uploaded separately',
-            learn_more:'Learn More',
+            learn_more: 'Learn More',
             keep_screen_on: 'Keep screen on',
             keep_screen_on_during_transfers: 'Keep the screen on during uploads and downloads',
             temp_deletion_error: 'Error deleting temp files',
@@ -1189,7 +1189,7 @@ export const STRINGS = {
             share_archive: 'Udostępnij Archiwum',
             save_entries: 'Zapisz wpisy',
             entries_exported: 'Wpisy wyeksportowane',
-            saving_with_encoding : 'Wysyłanie z kodowaniem media.\n\nTo może potrwać trochę czasu.\n\nNie zamykaj tej karty.',
+            saving_with_encoding: 'Wysyłanie z kodowaniem media.\n\nTo może potrwać trochę czasu.\n\nNie zamykaj tej karty.',
             cannot_clone_incomplete_entry: 'Nie można sklonować niekompletnej wpisu',
             cannot_clone_entry_with_errors: 'Nie można sklonować wpisu z błędami',
             entry_cloned: 'Wpis sklonowany',
@@ -2071,7 +2071,7 @@ export const STRINGS = {
             discard_drawing: 'Descartar el dibuix?'
         }
     },
-    sl:{
+    sl: {
         labels: {
             send_to_device: 'Pošlji na Napravo',
             share_archive: 'Deli Arhiv',
