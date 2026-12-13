@@ -1,0 +1,16 @@
+src/models/project-model.js
+  h_2231ff2aa93473 53-62
+tests/unit/models/project-model.spec.js
+  h_2231ff2aa93473 1,91-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bfd301e718c9da77e7b9aaac9f0e8d8eed117b22",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
