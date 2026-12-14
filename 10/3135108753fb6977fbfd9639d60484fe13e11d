@@ -1,0 +1,18 @@
+README.md
+  h_2231ff2aa93473 32,34-40,43-44,47-48
+package.json
+  h_2231ff2aa93473 11
+scripts/check-diagnostic-modules.js
+  h_2231ff2aa93473 1-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "103135108753fb6977fbfd9639d60484fe13e11d",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
