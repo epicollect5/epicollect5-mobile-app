@@ -1,0 +1,14 @@
+src/pages/Entries.vue
+  h_2231ff2aa93473 323-331
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f51b8fdee1437375418fa1af5ed69c245e2fe996",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
