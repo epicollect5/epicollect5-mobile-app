@@ -1,0 +1,14 @@
+tests/unit/validation/regex-service.spec.js
+  h_2231ff2aa93473 5,8-9,34,52-55,62-63,160-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28c98aa0cf5aceb637bfe607a06ee334eadfa154",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
