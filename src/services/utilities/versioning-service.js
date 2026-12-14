@@ -379,28 +379,37 @@ export const versioningService = {
                             inputs = form.inputs;
                             inputRefs = self.getInputRefs(inputs, groupInputs);
 
-                            // Update these form entries then move on to either its branches OR the next form
+                            // Update these form entries then move on to its branches
                             self.updateEntries(PARAMETERS.ENTRIES_TABLE, response, inputRefs).then(
-                                function () {
-                                    if (branchInputs.length > 0) {
-                                        // Now get the branch entries for this form and update, if applicable
-                                        // Starting from the first one
-                                        selectBranchEntries(0);
-                                    } else {
-                                        // Else move on to next form
-                                        resolve();
-                                    }
-                                },
+                                _selectBranches,
                                 function () {
                                     reject();
                                 });
                         } else {
-                            resolve();
+                            // A form can hold only downloaded (remote) parent entries and
+                            // still have local branch entries hanging off them, so branches
+                            // must be migrated independently of the parent entries
+                            _selectBranches();
                         }
                     },
                     function () {
                         reject();
                     });
+            }
+
+            /**
+             * Start migrating the branch entries, if the form has branch inputs
+             */
+            function _selectBranches () {
+
+                if (branchInputs.length > 0) {
+                    // Now get the branch entries for this form and update, if applicable
+                    // Starting from the first one
+                    selectBranchEntries(0);
+                } else {
+                    // Else move on to next form
+                    resolve();
+                }
             }
 
             /**
@@ -424,29 +433,41 @@ export const versioningService = {
                             inputs = currentBranch.inputs;
                             inputRefs = self.getInputRefs(inputs, groupInputs);
 
-                            // Update these entries then move on to next form
+                            // Update these entries then move on to next branch input
                             self.updateEntries(PARAMETERS.BRANCH_ENTRIES_TABLE, response, inputRefs).then(
                                 function () {
-
-                                    branchIndex += 1;
-                                    if (branchIndex < branchInputs.length) {
-                                        selectBranchEntries(branchIndex);
-                                    } else {
-                                        // Resolve
-                                        resolve();
-                                    }
+                                    _selectNextBranch(branchIndex);
                                 },
                                 function () {
                                     reject();
                                 });
                         } else {
-                            resolve();
+                            // No local branch entries for this branch input: keep walking,
+                            // later branch inputs can still hold local entries
+                            _selectNextBranch(branchIndex);
                         }
                     },
                     function () {
                         reject();
                     });
             }
+
+            /**
+             * Move on to the next branch input, resolving when there are no more
+             *
+             * @param branchIndex
+             */
+            function _selectNextBranch (branchIndex) {
+
+                branchIndex += 1;
+                if (branchIndex < branchInputs.length) {
+                    selectBranchEntries(branchIndex);
+                } else {
+                    // Resolve
+                    resolve();
+                }
+            }
+
             // Start selecting entries to update
             // Begin with top level entries
             // Then move on to branches
