@@ -2,9 +2,11 @@ import { vi, describe, it, expect } from 'vitest';
 
 //the engine is WASM: stub it so the cache, its cleanup and its failure path
 //can all be observed
-const { compiledHandles, engineState, createPCRE2Mock, rollbarCritical } = vi.hoisted(() => {
+const { compiledHandles, engineState, deviceState, createPCRE2Mock, rollbarCritical } = vi.hoisted(() => {
     const compiledHandles = [];
     const engineState = { fail: false, attempts: 0 };
+    //non-iOS-18.5 by default, so the init-failure reporting test below is unaffected
+    const deviceState = { platform: 'android', osVersion: '14' };
     const createPCRE2Mock = async () => {
         engineState.attempts++;
         if (engineState.fail) {
@@ -29,7 +31,7 @@ const { compiledHandles, engineState, createPCRE2Mock, rollbarCritical } = vi.ho
             }
         };
     };
-    return { compiledHandles, engineState, createPCRE2Mock, rollbarCritical: vi.fn() };
+    return { compiledHandles, engineState, deviceState, createPCRE2Mock, rollbarCritical: vi.fn() };
 });
 
 vi.mock('pcre2-wasm', () => ({
@@ -47,12 +49,18 @@ vi.mock('@/services/utilities/rollbar-service', () => ({
     rollbarService: { criticalWithContext: rollbarCritical }
 }));
 
+vi.mock('@/stores/root-store', () => ({
+    useRootStore: () => ({ device: deviceState })
+}));
+
 //a fresh module per test: the compiled-pattern cache is module state
 async function loadService () {
     vi.resetModules();
     compiledHandles.length = 0;
     engineState.fail = false;
     engineState.attempts = 0;
+    deviceState.platform = 'android';
+    deviceState.osVersion = '14';
     rollbarCritical.mockClear();
     return import('@/services/validation/regex-service');
 }
@@ -148,6 +156,46 @@ describe('regexService pattern cache', () => {
         //the import path calls the engine directly: it must not retry either
         await expect(regexService.validatePattern('^[0-9]{3}$')).rejects.toBeInstanceOf(RegexEngineUnavailableError);
         expect(engineState.attempts).toBe(2);
+
+        consoleWarnSpy.mockRestore();
+    });
+
+    it('does not report an initialisation failure on iOS 18.5, but still latches and throws', async () => {
+        const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { regexService, RegexEngineUnavailableError } = await loadService();
+        deviceState.platform = 'ios';
+        deviceState.osVersion = '18.5';
+        engineState.fail = true;
+
+        //iOS 18.5 is a dead version: its realms report the WebAssembly global
+        //missing, which is a device defect we chose to ignore (rollbar only)
+        await expect(regexService.isAvailable()).resolves.toBe(false);
+        await expect(regexService.isAvailable()).resolves.toBe(false);
+        expect(rollbarCritical).not.toHaveBeenCalled();
+
+        //only reporting is skipped: attempts still latch after 2
+        await expect(regexService.isAvailable()).resolves.toBe(false);
+        expect(engineState.attempts).toBe(2);
+
+        //the import path still sees a typed engine-unavailable error
+        await expect(regexService.validatePattern('^[0-9]{3}$')).rejects.toBeInstanceOf(RegexEngineUnavailableError);
+        expect(engineState.attempts).toBe(2);
+
+        consoleWarnSpy.mockRestore();
+    });
+
+    it('still reports an initialisation failure on other iOS versions', async () => {
+        const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { regexService } = await loadService();
+        deviceState.platform = 'ios';
+        deviceState.osVersion = '18.6';
+        engineState.fail = true;
+
+        //suppression is version-exact: 18.6 must still page on a genuine defect
+        await expect(regexService.isAvailable()).resolves.toBe(false);
+
+        expect(rollbarCritical).toHaveBeenCalledTimes(1);
+        expect(rollbarCritical).toHaveBeenCalledWith('regex: PCRE2 engine init failed', expect.any(Error));
 
         consoleWarnSpy.mockRestore();
     });
