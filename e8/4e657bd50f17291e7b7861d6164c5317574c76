@@ -1,0 +1,14 @@
+src/services/utilities/versioning-service.js
+  h_2231ff2aa93473 382,384,389-392,400-414,436,439,445-447,454-470
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e84e657bd50f17291e7b7861d6164c5317574c76",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
