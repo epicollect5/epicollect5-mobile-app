@@ -370,7 +370,7 @@ export const versioningService = {
             //Select the entries to update
             function _selectEntries () {
 
-                databaseSelectService.selectEntries(projectModel.getProjectRef(), formRef).then(
+                databaseSelectService.selectEntriesForUpdate(projectModel.getProjectRef(), formRef).then(
                     function (response) {
 
                         if (response.rows.length > 0) {
@@ -415,7 +415,7 @@ export const versioningService = {
                 const currentBranchRef = currentBranch.ref;
 
                 // Select the branch entries for this owner_input_ref (branch ref)
-                databaseSelectService.selectBranchEntries(projectModel.getProjectRef(), formRef, currentBranchRef).then(
+                databaseSelectService.selectBranchEntriesForUpdate(projectModel.getProjectRef(), formRef, currentBranchRef).then(
                     function (response) {
 
                         if (response.rows.length > 0) {
