@@ -1,4 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { setActivePinia, createPinia } from 'pinia';
+import { useRootStore } from '@/stores/root-store';
+import { projectModel } from '@/models/project-model.js';
 
 const rollbarInstance = vi.hoisted(() => ({
     critical: vi.fn(),
@@ -87,6 +90,86 @@ describe('rollbarService.criticalWithContext', () => {
         expect(() => rollbarService.criticalWithContext('op failed', () => {})).not.toThrow();
 
         expect(rollbarInstance.critical).toHaveBeenCalledTimes(3);
+    });
+});
+
+describe('rollbarService project attribution', () => {
+
+    //init() replaces the constructor transform with the shared one that tags
+    //every payload (environment, code_version, fingerprint, projectRef)
+    const initTransformer = () => {
+        setActivePinia(createPinia());
+        const rootStore = useRootStore();
+        rootStore.isPWA = false;
+        rootStore.device = {
+            operatingSystem: 'android',
+            osVersion: '13',
+            model: 'device',
+            webViewVersion: '158'
+        };
+        rootStore.app = { version: '98.7.1' };
+
+        rollbarService.init({ use: vi.fn() });
+
+        const configured = rollbarInstance.configure.mock.calls.find(
+            (call) => call[0] && typeof call[0].transform === 'function'
+        );
+        return configured[0].transform;
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        projectModel.destroy();
+    });
+
+    afterEach(() => {
+        projectModel.destroy();
+    });
+
+    it('tags every payload with the ref of the project loaded at the time', () => {
+        //the original add-entry crash could not be attributed to a project:
+        //uncaught/unhandled reports have no callsite to attach one
+        const transform = initTransformer();
+        projectModel.loadExtraStructure({ project: { details: { ref: 'proj-123' } } });
+        const payload = { body: {}, custom: { context: 'Add entry failed' } };
+
+        transform(payload);
+
+        expect(payload.custom.projectRef).toBe('proj-123');
+        //attribution must not split the operation grouping: the fingerprint
+        //still comes from custom.context alone
+        expect(payload.fingerprint).toBe('cc:Add entry failed');
+    });
+
+    it('creates custom when the payload has none', () => {
+        const transform = initTransformer();
+        projectModel.loadExtraStructure({ project: { details: { ref: 'proj-123' } } });
+        const payload = { body: {} };
+
+        transform(payload);
+
+        expect(payload.custom.projectRef).toBe('proj-123');
+    });
+
+    it('omits the field when no project is loaded', () => {
+        const transform = initTransformer();
+        const payload = { body: {}, custom: { context: 'op failed' } };
+
+        transform(payload);
+
+        expect(payload.custom.projectRef).toBeUndefined();
+    });
+
+    it('never throws, and omits the field, on a half-parsed project model', () => {
+        //the model guards only project, not details: the payload must still
+        //go out, just without attribution
+        const transform = initTransformer();
+        projectModel.project_extra = { project: {} };
+        const payload = { body: {}, custom: { context: 'op failed' } };
+
+        expect(() => transform(payload)).not.toThrow();
+        expect(payload.custom.projectRef).toBeUndefined();
+        expect(payload.custom.context).toBe('op failed');
     });
 });
 
