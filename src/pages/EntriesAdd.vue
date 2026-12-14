@@ -456,13 +456,22 @@ export default {
 			},
 
 			async addEntryPWA() {
-				// Show loader
-				await notificationService.showProgressDialog(STRINGS[language].labels.wait);
-				// Set up a new entry based on URL params
+				let formRef;
+				let isBranch;
+				try {
+					// Show loader
+					await notificationService.showProgressDialog(STRINGS[language].labels.wait);
+					// Set up a new entry based on URL params
 
-				const entryService = rootStore.entriesAddScope.entryService;
-				const isBranch = entryService.entry.isBranch;
-				const formRef = await setupPWAEntry(PARAMETERS.PWA_ADD_ENTRY, isBranch);
+					const entryService = rootStore.entriesAddScope.entryService;
+					isBranch = entryService.entry.isBranch;
+					formRef = await setupPWAEntry(PARAMETERS.PWA_ADD_ENTRY, isBranch);
+				} catch (error) {
+					await notificationService.hideProgressDialog(0);
+					rollbarService.criticalWithContext('Add entry PWA failed', error);
+					await notificationService.showAlert(STRINGS[language].labels.error);
+					return;
+				}
 
 				rootStore.routeParams = {
 					formRef,
