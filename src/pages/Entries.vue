@@ -320,6 +320,15 @@ export default {
         // Post-update drill always restarts from the first form, which is
         // compulsory and always present: the viewed form may be gone and the
         // old hierarchy no longer applies.
+        // Rebase the whole list state atomically: formRef moves to the first
+        // form here, but the parent context is only refreshed by the reload
+        // below (updateLocalState). Between the two, Add is disabled: a
+        // half-rebased state (new formRef, previous child form's
+        // parentEntryUuid/parentFormRef) would set up a new entry as a child
+        // of a parent the update just removed
+        state.hasLoadedForm = false;
+        state.parentEntryUuid = '';
+        state.parentFormRef = '';
         state.formRef = projectModel.getFirstFormRef();
         rootStore.routeParams = {...rootStore.routeParams, formRef: state.formRef};
         rootStore.hierarchyNavigation = [];
