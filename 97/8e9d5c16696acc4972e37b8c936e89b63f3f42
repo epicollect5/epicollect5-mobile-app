@@ -1,0 +1,14 @@
+docs/ARCHITECTURE.md
+  h_2231ff2aa93473 50-68,548
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "978e9d5c16696acc4972e37b8c936e89b63f3f42",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
