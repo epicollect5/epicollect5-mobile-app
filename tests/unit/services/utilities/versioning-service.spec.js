@@ -24,7 +24,10 @@ vi.mock('@/services/database/database-select-service', () => ({
 }));
 
 vi.mock('@/services/database/database-update-service', () => ({
-    databaseUpdateService: { updateProject: vi.fn().mockResolvedValue() }
+    databaseUpdateService: {
+        updateProject: vi.fn().mockResolvedValue(),
+        updateEntryAnswers: vi.fn().mockResolvedValue()
+    }
 }));
 
 vi.mock('@/services/database/database-delete-service', () => ({
@@ -50,7 +53,9 @@ vi.mock('@/services/utilities/utils-service', () => ({
 }));
 
 vi.mock('@/services/entry/answer-service', () => ({
-    answerService: {}
+    answerService: {
+        createDefaultAnswer: vi.fn().mockReturnValue({ answer: '' })
+    }
 }));
 
 vi.mock('@/services/web-service', () => ({
@@ -62,7 +67,9 @@ vi.mock('@/services/web-service', () => ({
 
 vi.mock('@/config', () => ({
     PARAMETERS: {
-        DEFAULT_LANGUAGE: 'en'
+        DEFAULT_LANGUAGE: 'en',
+        ENTRIES_TABLE: 'entries',
+        BRANCH_ENTRIES_TABLE: 'branch_entries'
     }
 }));
 
@@ -810,6 +817,104 @@ describe('versioningService.updateProject()', () => {
         //cleanup runs before the persisting write, so it is invoked even though the write fails
         expect(databaseSelectService.selectDistinctFormRefs).toHaveBeenCalled();
         expect(downloadFileService.downloadProjectLogo).not.toHaveBeenCalled();
+    });
+});
+
+describe('versioningService.selectAndUpdateEntries()', () => {
+
+    beforeEach(() => {
+        setActivePinia(createPinia());
+        vi.clearAllMocks();
+        versioningService.previousProjectStructure = { inputs: {} };
+        //default: no local entries and no local branch entries
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValue({ rows: { length: 0 } });
+        databaseSelectService.selectBranchEntriesForUpdate.mockResolvedValue({ rows: { length: 0 } });
+    });
+
+    function loadStructure(branch) {
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: [],
+                    group: [],
+                    branch
+                }
+            },
+            inputs: {
+                branch_child_input: { data: { ref: 'branch_child_input', type: 'text' } },
+                branch_child_input_a: { data: { ref: 'branch_child_input_a', type: 'text' } },
+                branch_child_input_b: { data: { ref: 'branch_child_input_b', type: 'text' } }
+            }
+        });
+    }
+
+    it('migrates branch entries when the form only has downloaded parent entries', async () => {
+        loadStructure({ branch_input_ref: ['branch_child_input'] });
+        //no local (is_remote=0) parent entries: the form only holds downloads
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValue({ rows: { length: 0 } });
+        //a locally created branch entry hangs off a downloaded parent
+        databaseSelectService.selectBranchEntriesForUpdate.mockResolvedValue({
+            rows: {
+                length: 1,
+                item: () => ({ id: 7, answers: '{}' })
+            }
+        });
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
+
+        expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith(
+            'test-ref', 'form_ref_a', 'branch_input_ref'
+        );
+        expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledWith(
+            'branch_entries',
+            7,
+            JSON.stringify({ branch_child_input: { answer: '' } })
+        );
+    });
+
+    it('keeps migrating later branch inputs when an earlier one has no local entries', async () => {
+        loadStructure({
+            branch_empty: ['branch_child_input_a'],
+            branch_populated: ['branch_child_input_b']
+        });
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValue({
+            rows: {
+                length: 1,
+                item: () => ({ id: 9, answers: '{}' })
+            }
+        });
+        databaseSelectService.selectBranchEntriesForUpdate.mockImplementation((projectRef, formRef, ownerInputRef) => {
+            if (ownerInputRef === 'branch_populated') {
+                return Promise.resolve({
+                    rows: {
+                        length: 1,
+                        item: () => ({ id: 2, answers: '{}' })
+                    }
+                });
+            }
+            return Promise.resolve({ rows: { length: 0 } });
+        });
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
+
+        //the empty branch input must not stop the walk
+        expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith(
+            'test-ref', 'form_ref_a', 'branch_empty'
+        );
+        expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith(
+            'test-ref', 'form_ref_a', 'branch_populated'
+        );
+        expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledTimes(1);
+        expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledWith(
+            'branch_entries',
+            2,
+            JSON.stringify({ branch_child_input_b: { answer: '' } })
+        );
     });
 });
 
