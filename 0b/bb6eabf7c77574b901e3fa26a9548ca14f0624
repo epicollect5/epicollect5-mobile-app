@@ -1,0 +1,14 @@
+capacitor.config.json
+  h_2231ff2aa93473 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0bbb6eabf7c77574b901e3fa26a9548ca14f0624",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
