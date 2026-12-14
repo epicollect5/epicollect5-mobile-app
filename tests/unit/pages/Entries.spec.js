@@ -12,6 +12,8 @@ import { notificationService } from '@/services/notification-service';
 import { updateLocalProject } from '@/use/project/update-local-project';
 import { projectModel } from '@/models/project-model.js';
 import { databaseSelectService } from '@/services/database/database-select-service';
+import { entryService } from '@/services/entry/entry-service';
+import { STRINGS } from '@/config/strings';
 
 const routerReplace = vi.hoisted(() => vi.fn());
 const rollbarMock = vi.hoisted(() => ({ critical: vi.fn(), criticalWithContext: vi.fn() }));
@@ -238,5 +240,67 @@ describe('Entries page pump', () => {
         expect(fetchEntries).toHaveBeenCalledTimes(2);
         expect(rootStore.routeParams.formRef).toBe('form-a');
         expect(rootStore.hierarchyNavigation).toEqual([]);
+    });
+
+    it('enables add entry only after a successful load', async () => {
+        const wrapper = mountEntries();
+        //disabled by default, before the load completes
+        expect(wrapper.vm.state.hasLoadedForm).toBe(false);
+        expect(wrapper.vm.canAddEntry).toBe(false);
+
+        await flushPromises();
+        await flushPromises();
+
+        expect(wrapper.vm.state.hasLoadedForm).toBe(true);
+        expect(wrapper.vm.canAddEntry).toBe(true);
+    });
+
+    it('keeps add entry disabled after a failed load even with an initialised project', async () => {
+        //the catch block stays on this page when a project is in memory, with
+        //state.formRef still at its seeded ''/stale value: the button must
+        //never enable there (the original 'ref' crash)
+        fetchEntries.mockRejectedValueOnce(new Error('db gone'));
+        const wrapper = mountEntries();
+        await flushPromises();
+        await flushPromises();
+
+        expect(wrapper.vm.state.hasLoadedForm).toBe(false);
+        expect(wrapper.vm.canAddEntry).toBe(false);
+
+        await wrapper.vm.addEntry();
+        expect(entryService.setUpNew).not.toHaveBeenCalled();
+    });
+
+    it('does not set up a new entry while a load is in flight', async () => {
+        const wrapper = mountEntries();
+        //load still in flight: addEntry must no-op instead of reading a
+        //formRef the load has not resolved yet
+        entryService.setUpNew.mockClear();
+        wrapper.vm.state.hasLoadedForm = true;
+        wrapper.vm.state.isFetching = true;
+
+        await wrapper.vm.addEntry();
+
+        expect(entryService.setUpNew).not.toHaveBeenCalled();
+    });
+
+    it('reports a failed add-entry setup and stays on the list', async () => {
+        const wrapper = mountEntries();
+        await flushPromises();
+        await flushPromises();
+        expect(wrapper.vm.canAddEntry).toBe(true);
+
+        const setupError = new Error('unknown formRef');
+        entryService.setUpNew.mockImplementationOnce(() => {
+            throw setupError;
+        });
+        routerReplace.mockClear();
+
+        await wrapper.vm.addEntry();
+
+        expect(notificationService.hideProgressDialog).toHaveBeenCalledWith(0);
+        expect(rollbarMock.criticalWithContext).toHaveBeenCalledWith('Add entry failed', setupError);
+        expect(notificationService.showAlert).toHaveBeenCalledWith(STRINGS[PARAMETERS.DEFAULT_LANGUAGE].labels.error);
+        expect(routerReplace).not.toHaveBeenCalled();
     });
 });
