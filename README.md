@@ -27,6 +27,16 @@
    
 4. Update `.env.local` with your configuration (see Environment Variables section below)
 
+### Native config after install
+
+`npx cap copy` / `cap sync` — run by every native build script (`native:*`, `android:*`, `ios:*`, `prod`) — regenerates `android/app/src/main/res/xml/config.xml` and `ios/App/App/config.xml` from the installed Cordova plugins. This re-adds the `Diagnostic_Bluetooth` feature even though `cordova.plugins.diagnostic.modules` in `capacitor.config.json` excludes Bluetooth (it also re-adds `Diagnostic_NFC` on Android and `Diagnostic_Contacts` / `Calendar` / `Reminders` / `Motion` on iOS).
+
+After `npm install` / `npm ci` followed by a native copy or build, remove `Diagnostic_Bluetooth` from both files manually, or restore the curated versions:
+
+```bash
+git restore -- android/app/src/main/res/xml/config.xml ios/App/App/config.xml
+```
+
 ## Environment Variables
 
 The application uses environment variables to configure different aspects of the build and runtime behavior. 
