@@ -29,13 +29,22 @@
 
 ### Native config after install
 
-`npx cap copy` / `cap sync` — run by every native build script (`native:*`, `android:*`, `ios:*`, `prod`) — regenerates `android/app/src/main/res/xml/config.xml` and `ios/App/App/config.xml` from the installed Cordova plugins. This re-adds the `Diagnostic_Bluetooth` feature even though `cordova.plugins.diagnostic.modules` in `capacitor.config.json` excludes Bluetooth (it also re-adds `Diagnostic_NFC` on Android and `Diagnostic_Contacts` / `Calendar` / `Reminders` / `Motion` on iOS).
+`npx cap copy` / `cap sync` — run by every native build script (`native:*`, `android:*`, `ios:*`, `prod`) — regenerates `android/app/src/main/res/xml/config.xml` and `ios/App/App/config.xml` from the installed Cordova plugins.
 
-After `npm install` / `npm ci` followed by a native copy or build, remove `Diagnostic_Bluetooth` from both files manually, or restore the curated versions:
+#### `cordova.plugins.diagnostic` module selection
+
+Epicollect5 only uses the diagnostic modules listed in `config.xml` / `capacitor.config.json` (`cordova.plugins.diagnostic.modules`): `LOCATION WIFI CAMERA NOTIFICATIONS MICROPHONE EXTERNAL_STORAGE`. The plugin's postinstall (`scripts/apply-modules.js`) comments out every other module in `node_modules/cordova.plugins.diagnostic/plugin.xml` so Capacitor does not inject unused iOS usage descriptions (Bluetooth/Contacts/Calendars/Reminders/Motion) or unused native features.
+
+If `npm ci` / `npm install` skips or misapplies that postinstall, `npx cap sync` will warn about missing Info.plist keys for permissions the app does not use (e.g. `NSBluetoothAlwaysUsageDescription`, `NSContactsUsageDescription`). `npm install` runs `scripts/check-diagnostic-modules.js` (postinstall) and prints a warning when the installed `plugin.xml` no longer matches the selected modules.
+
+Fix:
 
 ```bash
-git restore -- android/app/src/main/res/xml/config.xml ios/App/App/config.xml
+npm rebuild cordova.plugins.diagnostic
+npx cap sync
 ```
+
+If you change `cordova.plugins.diagnostic.modules`, uninstall/reinstall the plugin (or rerun its `apply-modules.js`) before syncing, as the plugin applies the preference at install time.
 
 ## Environment Variables
 
