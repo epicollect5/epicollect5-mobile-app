@@ -41,6 +41,7 @@
 
         <ion-buttons slot="end">
           <ion-button
+              :disabled="!canAddEntry"
               @click="addEntry()"
           >
             <ion-icon
@@ -205,6 +206,10 @@ export default {
       isDebug: PARAMETERS.DEBUG,
       isPWA: rootStore.isPWA,
       isAddingFakeEntries: false,
+      //reactive mirror of "project initialised + active form resolved": the
+      //models are plain non-reactive singletons, so readiness must live here
+      //for the Add button gating to re-evaluate
+      hasLoadedForm: false,
       projectRef: ''
     });
 
@@ -264,6 +269,7 @@ export default {
       }
       const form = projectModel.getExtraForm(activeForm.formRef);
       formModel.initialise(form);
+      state.hasLoadedForm = true;
       bookmarkStore.bookmarkId = activeForm.bookmarkId;
       state.projectName = projectName;
       state.formRef = activeForm.formRef;
@@ -285,6 +291,7 @@ export default {
 
     async function getEntriesPageContent(skipProjectVersionCheck) {
       state.isFetching = true;
+      state.hasLoadedForm = false;
       try {
         const projectRef = state.projectRef;
         const isProjectReady = await checkIfProjectReady(projectRef);
@@ -327,6 +334,7 @@ export default {
       } catch (error) {
         rollbarService.criticalWithContext('Entries list load failed', error);
         state.isFetching = false;
+        state.hasLoadedForm = false;
         await notificationService.hideProgressDialog(0);
         await notificationService.showAlert(STRINGS[language].labels.error);
         if (!projectModel.hasInitialised()) {
@@ -413,18 +421,29 @@ export default {
         });
       },
       async addEntry() {
+        if (!state.hasLoadedForm || state.isFetching || state.isAddingFakeEntries || rootStore.isProjectUpdating || rootStore.isProjectUpdateModalActive) {
+          return;
+        }
+
         rootStore.continueProjectVersionBackgroundCheck = false;
 
         rootStore.queueFilesToDelete = [];
 
-        await notificationService.showProgressDialog(
-            STRINGS[language].labels.wait
-        );
-        entryService.setUpNew(
-            state.formRef,
-            state.parentEntryUuid,
-            state.parentFormRef
-        );
+        try {
+          await notificationService.showProgressDialog(
+              STRINGS[language].labels.wait
+          );
+          entryService.setUpNew(
+              state.formRef,
+              state.parentEntryUuid,
+              state.parentFormRef
+          );
+        } catch (error) {
+          await notificationService.hideProgressDialog(0);
+          rollbarService.criticalWithContext('Add entry failed', error);
+          await notificationService.showAlert(STRINGS[language].labels.error);
+          return;
+        }
 
         rootStore.routeParams = {
           formRef: state.formRef,
@@ -512,6 +531,12 @@ export default {
     });
 
     const computedScope = {
+      //Add entry is enabled only after a successful load initialised the
+      //project and resolved the active form: hasLoadedForm is cleared at the
+      //start of every load and on load failure, never on tap timing
+      canAddEntry: computed(() => {
+        return state.hasLoadedForm && !state.isFetching && !state.isAddingFakeEntries && !rootStore.isProjectUpdating && !rootStore.isProjectUpdateModalActive;
+      }),
       //debug fake-data toolbar: native debug builds only, and never while the
       //list is fetching
       showFakeEntriesToolbar: computed(() => {

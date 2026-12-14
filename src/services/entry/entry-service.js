@@ -33,6 +33,19 @@ export const entryService = {
         //without this the next save would process stale entries against the
         //wrong entry uuid
         rootStore.queueFilesToDelete = [];
+
+        //validate the form before touching any model: an empty/stale ref (tap
+        //before the project loaded, form deleted server-side, list state not
+        //yet repaired) resolves to {} here, and every step below would crash
+        //on it mid-setup, leaving half-initialised models and a stuck dialog
+        const form = projectModel.getExtraForm(formRef);
+        if (!form.details) {
+            const projectRef = projectModel.hasInitialised() ? projectModel.getProjectRef() : '';
+            const error = new Error(`Cannot set up new entry: unknown formRef '${formRef}' for project '${projectRef}'`);
+            error.formRef = formRef;
+            error.projectRef = projectRef;
+            throw error;
+        }
         this.action = PARAMETERS.ENTRY_ADD;
         this.allowSave = true;
         this.form = formModel;
@@ -57,7 +70,7 @@ export const entryService = {
         });
 
         // Set form details
-        formModel.initialise(projectModel.getExtraForm(formRef));
+        formModel.initialise(form);
         this.formIndex = projectModel.getFormIndex(formRef);
         this.formName = formModel.getName();
         this.form.inputs = projectModel.getFormInputs(formRef);
