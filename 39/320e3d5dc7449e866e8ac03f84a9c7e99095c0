@@ -1,0 +1,16 @@
+android/app/src/main/assets/capacitor.config.json
+  h_2231ff2aa93473 20
+ios/App/App/capacitor.config.json
+  h_2231ff2aa93473 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "39320e3d5dc7449e866e8ac03f84a9c7e99095c0",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
