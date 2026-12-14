@@ -459,6 +459,12 @@ export const databaseSelectService = {
             'FROM entries WHERE project_ref = ? AND form_ref = ? AND is_remote = 0';
         return await this.getRows(query, [projectRef, formRef]);
     },
+    //Select only the entry uuids of a form: used to clean up stale entries
+    //without loading their (potentially large) answers
+    async selectEntryUuids(projectRef, formRef) {
+        const query = 'SELECT entry_uuid FROM entries WHERE project_ref = ? AND form_ref = ?';
+        return await this.getRows(query, [projectRef, formRef]);
+    },
     //count entries unsynced for a project (entries + branch_entries)
     async countEntriesUnsynced(projectRef) {
         let query = 'SELECT SUM(total) as total from ( ';
@@ -603,6 +609,19 @@ export const databaseSelectService = {
             'FROM branch_entries WHERE project_ref = ? AND form_ref = ? ' +
             'AND owner_input_ref = ? AND is_remote = 0';
         return await this.getRows(query, [projectRef, formRef, ownerInputRef]);
+    },
+    //Select only the branch entry uuids of a form (optionally for a single
+    //branch input): used to clean up stale entries without loading their answers
+    async selectBranchEntryUuids(projectRef, formRef, ownerInputRef) {
+        let query = 'SELECT entry_uuid FROM branch_entries WHERE project_ref = ? AND form_ref = ?';
+        const params = [projectRef, formRef];
+
+        if (ownerInputRef) {
+            query += ' AND owner_input_ref = ?';
+            params.push(ownerInputRef);
+        }
+
+        return await this.getRows(query, params);
     },
     async selectBranches(ownerEntryUuids) {
 

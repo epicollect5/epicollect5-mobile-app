@@ -213,9 +213,11 @@ export const versioningService = {
     async _removeStaleFormsEntries (projectRef, formRefs) {
 
         for (const formRef of formRefs) {
+            // Only the uuids are needed: loading full rows here would pull every
+            // entry's answers (including thousands of downloaded ones) into memory
             const [entriesResult, branchEntriesResult] = await Promise.all([
-                databaseSelectService.selectEntries(projectRef, formRef),
-                databaseSelectService.selectBranchEntries(projectRef, formRef)
+                databaseSelectService.selectEntryUuids(projectRef, formRef),
+                databaseSelectService.selectBranchEntryUuids(projectRef, formRef)
             ]);
 
             // Collect all the entry uuids (entries and branch entries) for this form
@@ -330,7 +332,8 @@ export const versioningService = {
 
     async _removeRemovedBranchEntries (projectRef, formRef, branchRef) {
 
-        const response = await databaseSelectService.selectBranchEntries(projectRef, formRef, branchRef);
+        // Only the uuids are needed, not the (potentially large) answers
+        const response = await databaseSelectService.selectBranchEntryUuids(projectRef, formRef, branchRef);
 
         for (let i = 0; i < response.rows.length; i++) {
             const entryUuid = response.rows.item(i).entry_uuid;
