@@ -17,7 +17,7 @@
 		"SplashScreen": {
 			"androidScaleType": "CENTER_CROP",
 			"launchAutoHide": false,
-			"launchFadeOutDuration": 200,
+			"launchFadeOutDuration": 0,
 			"splashFullScreen": true,
 			"splashImmersive": false,
 			"backgroundColor": "#ffffff"
