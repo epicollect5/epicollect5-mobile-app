@@ -15,8 +15,10 @@ vi.mock('@/services/database/database-select-service', () => ({
     databaseSelectService: {
         selectEntries: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
         selectEntriesForUpdate: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
+        selectEntryUuids: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
         selectBranchEntries: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
         selectBranchEntriesForUpdate: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
+        selectBranchEntryUuids: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
         selectProjectMedia: vi.fn().mockResolvedValue({ audios: [], photos: [], videos: [] }),
         selectDistinctFormRefs: vi.fn().mockResolvedValue([]),
         selectDistinctBranchRefsIncludingTemp: vi.fn().mockResolvedValue([])
@@ -92,6 +94,8 @@ describe('versioningService.updateProject()', () => {
         rootStore.language = 'en';
         projectModel.destroy();
         vi.clearAllMocks();
+        databaseSelectService.selectEntryUuids.mockResolvedValue({ rows: { length: 0 } });
+        databaseSelectService.selectBranchEntryUuids.mockResolvedValue({ rows: { length: 0 } });
         utilsService.hasInternetConnection.mockResolvedValue(true);
     });
 
@@ -321,7 +325,7 @@ describe('versioningService.updateProject()', () => {
             { entry_uuid: 'branch-entry-2' }
         ];
 
-        databaseSelectService.selectBranchEntries.mockResolvedValue({
+        databaseSelectService.selectBranchEntryUuids.mockResolvedValue({
             rows: {
                 length: branchEntries.length,
                 item: (i) => branchEntries[i]
@@ -342,10 +346,10 @@ describe('versioningService.updateProject()', () => {
         await expect(versioningService.updateProject()).resolves.toBe(false);
 
         //cleanup only targets the removed branch
-        expect(databaseSelectService.selectBranchEntries).toHaveBeenCalledWith(
+        expect(databaseSelectService.selectBranchEntryUuids).toHaveBeenCalledWith(
             'test-ref', 'form_ref_1', 'branch_b'
         );
-        expect(databaseSelectService.selectBranchEntries).not.toHaveBeenCalledWith(
+        expect(databaseSelectService.selectBranchEntryUuids).not.toHaveBeenCalledWith(
             'test-ref', 'form_ref_1', 'branch_a'
         );
 
@@ -408,7 +412,7 @@ describe('versioningService.updateProject()', () => {
 
         //form B has entries and media on the device
         databaseSelectService.selectDistinctFormRefs.mockResolvedValue(['form_ref_b']);
-        databaseSelectService.selectEntries.mockImplementation((projectRef, formRef) => {
+        databaseSelectService.selectEntryUuids.mockImplementation((projectRef, formRef) => {
             if (formRef === 'form_ref_b') {
                 return Promise.resolve({
                     rows: {
@@ -422,7 +426,7 @@ describe('versioningService.updateProject()', () => {
             }
             return Promise.resolve({ rows: { length: 0 } });
         });
-        databaseSelectService.selectBranchEntries.mockImplementation((projectRef, formRef) => {
+        databaseSelectService.selectBranchEntryUuids.mockImplementation((projectRef, formRef) => {
             if (formRef === 'form_ref_b') {
                 return Promise.resolve({
                     rows: {
@@ -600,13 +604,13 @@ describe('versioningService.updateProject()', () => {
             file_name: 'photo-1.jpg'
         };
 
-        databaseSelectService.selectEntries.mockResolvedValue({
+        databaseSelectService.selectEntryUuids.mockResolvedValue({
             rows: {
                 length: 1,
                 item: () => ({ entry_uuid: 'entry-1' })
             }
         });
-        databaseSelectService.selectBranchEntries.mockResolvedValue({ rows: { length: 0 } });
+        databaseSelectService.selectBranchEntryUuids.mockResolvedValue({ rows: { length: 0 } });
         databaseSelectService.selectProjectMedia.mockResolvedValue({
             audios: [],
             photos: [mediaFile],
@@ -673,7 +677,7 @@ describe('versioningService.updateProject()', () => {
         databaseSelectService.selectDistinctFormRefs.mockResolvedValue([]);
         databaseDeleteService.deleteFormEntries.mockResolvedValue();
 
-        databaseSelectService.selectBranchEntries.mockResolvedValue({
+        databaseSelectService.selectBranchEntryUuids.mockResolvedValue({
             rows: {
                 length: 1,
                 item: (i) => [{ entry_uuid: 'branch-entry-1' }][i]
@@ -741,7 +745,7 @@ describe('versioningService.updateProject()', () => {
         databaseSelectService.selectDistinctBranchRefsIncludingTemp.mockResolvedValue([]);
         databaseDeleteService.deleteFormEntries.mockResolvedValue();
         databaseDeleteService.deleteBranchEntry.mockResolvedValue();
-        databaseSelectService.selectEntries.mockImplementation((projectRef, formRef) => {
+        databaseSelectService.selectEntryUuids.mockImplementation((projectRef, formRef) => {
             if (formRef === 'form_ref_b') {
                 return Promise.resolve({
                     rows: {
@@ -1009,6 +1013,8 @@ describe('versioningService.removeStaleEntries()', () => {
             inputs: {}
         });
         vi.clearAllMocks();
+        databaseSelectService.selectEntryUuids.mockResolvedValue({ rows: { length: 0 } });
+        databaseSelectService.selectBranchEntryUuids.mockResolvedValue({ rows: { length: 0 } });
     });
 
     it('does nothing when there are no stale forms or branches', async () => {
@@ -1025,13 +1031,13 @@ describe('versioningService.removeStaleEntries()', () => {
     it('removes entries and media of stale forms', async () => {
         databaseSelectService.selectDistinctFormRefs.mockResolvedValue(['form_ref_removed']);
         databaseSelectService.selectDistinctBranchRefsIncludingTemp.mockResolvedValue([]);
-        databaseSelectService.selectEntries.mockResolvedValue({
+        databaseSelectService.selectEntryUuids.mockResolvedValue({
             rows: {
                 length: 1,
                 item: () => ({ entry_uuid: 'entry-1' })
             }
         });
-        databaseSelectService.selectBranchEntries.mockResolvedValue({ rows: { length: 0 } });
+        databaseSelectService.selectBranchEntryUuids.mockResolvedValue({ rows: { length: 0 } });
         databaseSelectService.selectProjectMedia.mockResolvedValue({
             audios: [],
             photos: [{ name: 'photo.jpg' }],
@@ -1050,7 +1056,7 @@ describe('versioningService.removeStaleEntries()', () => {
         databaseSelectService.selectDistinctBranchRefsIncludingTemp.mockResolvedValue([
             { formRef: 'form_ref_a', branchRef: 'branch_removed' }
         ]);
-        databaseSelectService.selectBranchEntries.mockResolvedValue({
+        databaseSelectService.selectBranchEntryUuids.mockResolvedValue({
             rows: {
                 length: 1,
                 item: () => ({ entry_uuid: 'branch-entry-1' })
@@ -1072,8 +1078,8 @@ describe('versioningService.removeStaleEntries()', () => {
     it('throws with isStaleCleanupError when form cleanup fails', async () => {
         databaseSelectService.selectDistinctFormRefs.mockResolvedValue(['form_ref_removed']);
         databaseSelectService.selectDistinctBranchRefsIncludingTemp.mockResolvedValue([]);
-        databaseSelectService.selectEntries.mockResolvedValue({ rows: { length: 0 } });
-        databaseSelectService.selectBranchEntries.mockResolvedValue({ rows: { length: 0 } });
+        databaseSelectService.selectEntryUuids.mockResolvedValue({ rows: { length: 0 } });
+        databaseSelectService.selectBranchEntryUuids.mockResolvedValue({ rows: { length: 0 } });
         databaseDeleteService.deleteFormEntries.mockRejectedValue(new Error('db error'));
 
         await expect(versioningService.removeStaleEntries()).rejects.toMatchObject({
@@ -1087,7 +1093,7 @@ describe('versioningService.removeStaleEntries()', () => {
         databaseSelectService.selectDistinctBranchRefsIncludingTemp.mockResolvedValue([
             { formRef: 'form_ref_a', branchRef: 'branch_removed' }
         ]);
-        databaseSelectService.selectBranchEntries.mockResolvedValue({
+        databaseSelectService.selectBranchEntryUuids.mockResolvedValue({
             rows: {
                 length: 1,
                 item: () => ({ entry_uuid: 'branch-entry-1' })

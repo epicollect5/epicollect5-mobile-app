@@ -156,6 +156,20 @@ describe('databaseSelectService', () => {
             expect(rowsToList(result).map((row) => row.entry_uuid)).toEqual(['local']);
         });
 
+        it('selectEntryUuids returns only the form uuids, remote included', async () => {
+            seedEntry(db, { entry_uuid: 'local', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+            seedEntry(db, { entry_uuid: 'remote', is_remote: PARAMETERS.REMOTE_CODES.IS });
+            seedEntry(db, { entry_uuid: 'other-form', form_ref: 'other-form' });
+            seedEntry(db, { entry_uuid: 'other-project', project_ref: 'other-project' });
+
+            const result = await databaseSelectService.selectEntryUuids(PROJECT_REF, FORM_REF);
+            const rows = rowsToList(result);
+
+            expect(rows.map((row) => row.entry_uuid).sort()).toEqual(['local', 'remote']);
+            //no answers are loaded, only the uuid column
+            expect(Object.keys(rows[0])).toEqual(['entry_uuid']);
+        });
+
         it('countEntries filters and reports totals', async () => {
             seedEntry(db, { entry_uuid: 'a', form_ref: FORM_REF, created_at: '2026-01-02T00:00:00.000Z' });
             seedEntry(db, { entry_uuid: 'b', form_ref: FORM_REF, created_at: '2026-01-01T00:00:00.000Z' });
@@ -283,6 +297,22 @@ describe('databaseSelectService', () => {
             const result = await databaseSelectService.selectBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input');
 
             expect(rowsToList(result).map((row) => row.entry_uuid)).toEqual(['local-branch']);
+        });
+
+        it('selectBranchEntryUuids returns only the uuids, optionally for one branch input', async () => {
+            seedBranchEntry(db, { entry_uuid: 'b1', owner_input_ref: 'input' });
+            seedBranchEntry(db, { entry_uuid: 'b2', owner_input_ref: 'input' });
+            seedBranchEntry(db, { entry_uuid: 'other-owner', owner_input_ref: 'other-input' });
+            seedBranchEntry(db, { entry_uuid: 'other-form', form_ref: 'other-form' });
+            seedBranchEntry(db, { entry_uuid: 'other-project', project_ref: 'other-project' });
+
+            const all = await databaseSelectService.selectBranchEntryUuids(PROJECT_REF, FORM_REF);
+            const oneInput = await databaseSelectService.selectBranchEntryUuids(PROJECT_REF, FORM_REF, 'input');
+
+            expect(rowsToList(all).map((row) => row.entry_uuid).sort()).toEqual(['b1', 'b2', 'other-owner']);
+            expect(rowsToList(oneInput).map((row) => row.entry_uuid).sort()).toEqual(['b1', 'b2']);
+            //no answers are loaded, only the uuid column
+            expect(Object.keys(rowsToList(all)[0])).toEqual(['entry_uuid']);
         });
 
         it('selectBranches returns entries for multiple owner uuids and bails out on empty input', async () => {
