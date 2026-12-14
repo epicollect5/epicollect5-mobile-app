@@ -1,0 +1,16 @@
+tests/unit/services/database/database-select-service.spec.js
+  h_2231ff2aa93473 159-172,302-317
+tests/unit/services/utilities/versioning-service.spec.js
+  h_2231ff2aa93473 18,21,97-98,328,349,352,415,429,607,613,680,748,1016-1017,1034,1040,1059,1081-1082,1096
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "68351f41510915a50b4e8000df45b6e0cac9a725",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
