@@ -27,6 +27,7 @@
 				v-else
 				:src="getProjectLogo(project)"
 				@load="onImgLoaded(index)"
+				@error="onImgError($event, index)"
 			>
 		</ion-avatar>
 
@@ -62,6 +63,16 @@ export default {
 			//keep track of which images are loaded
 			onImgLoaded(index) {
 				state.imagesLoaded.push(index);
+			},
+			//a missing/broken logo (e.g. the download failed) never fires
+			//@load, so swap in the placeholder — like getProjectNameMarkup
+			//does on the entry screen — and mark it loaded so the spinner
+			//hides instead of spinning forever over a broken image
+			onImgError(event, index) {
+				if (event.currentTarget.src !== new URL(placeholderLogo, window.location.href).href) {
+					event.currentTarget.src = placeholderLogo;
+				}
+				methods.onImgLoaded(index);
 			},
 			handleSelectedProject(project) {
 				context.emit('project-selected', project);
