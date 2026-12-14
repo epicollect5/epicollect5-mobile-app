@@ -17,21 +17,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG_XML = join(ROOT, 'config.xml');
 const PLUGIN_XML = join(ROOT, 'node_modules', 'cordova.plugins.diagnostic', 'plugin.xml');
 const PREFERENCE_NAME = 'cordova.plugins.diagnostic.modules';
-const MODULES = [
-    'LOCATION',
-    'BLUETOOTH',
-    'WIFI',
-    'CAMERA',
-    'NOTIFICATIONS',
-    'MICROPHONE',
-    'CONTACTS',
-    'CALENDAR',
-    'REMINDERS',
-    'MOTION',
-    'NFC',
-    'EXTERNAL_STORAGE',
-    'AIRPLANE_MODE'
-];
 
 const readSelectedModules = (configXml) => {
     const match = configXml.match(
@@ -56,13 +41,21 @@ export const findDiagnosticModuleDrift = (configXml, pluginXml) => {
     if (selected === null) {
         return { selected: null, drift: [] };
     }
+    //known modules are the BEGIN_MODULE markers the plugin declares: a future
+    //plugin version adding a module is picked up without touching this script
+    const knownModules = [...new Set([...pluginXml.matchAll(/<!--BEGIN_MODULE (\w+)-->/g)].map((match) => match[1]))];
     const drift = [];
-    MODULES.forEach((module) => {
+    knownModules.forEach((module) => {
         const wanted = selected.includes(module);
         const enabled = isModuleEnabled(pluginXml, module);
         if (wanted !== enabled) {
             drift.push({ module, wanted, enabled });
         }
+    });
+    //a selected module the installed plugin no longer declares (e.g. removed
+    //upstream): the marker is gone, so it reads as disabled while wanted
+    selected.filter((module) => !knownModules.includes(module)).forEach((module) => {
+        drift.push({ module, wanted: true, enabled: isModuleEnabled(pluginXml, module) });
     });
     return { selected, drift };
 };
