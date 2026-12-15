@@ -260,6 +260,105 @@ describe('versioningService.updateProject()', () => {
         ]);
     });
 
+    it('credits unchanged-branch entries as checked so the form finishes at its full total', async () => {
+        //the update adds a top-level input but the existing branch keeps only
+        //refs that already exist: its 100 branch entries are counted in the
+        //total, never scanned, and must still be credited as done
+        versioningService.previousProjectStructure = {
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['old_input'],
+                    group: [],
+                    branch: { branch_input_ref: ['old_branch_input'] }
+                }
+            },
+            inputs: {
+                old_input: { data: { ref: 'old_input', type: 'text' } },
+                old_branch_input: { data: { ref: 'old_branch_input', type: 'text' } }
+            }
+        };
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['old_input', 'new_input'],
+                    group: [],
+                    branch: { branch_input_ref: ['old_branch_input'] }
+                }
+            },
+            inputs: {
+                old_input: { data: { ref: 'old_input', type: 'text' } },
+                old_branch_input: { data: { ref: 'old_branch_input', type: 'text' } },
+                new_input: { data: { ref: 'new_input', type: 'text' } }
+            }
+        });
+
+        webService.getProject.mockResolvedValue({
+            data: {
+                meta: {
+                    project_extra: {
+                        project: {
+                            details: { slug: 'test-project', ref: 'test-ref' },
+                            forms: ['form_ref_a']
+                        },
+                        forms: {
+                            form_ref_a: {
+                                details: { name: 'Form A' },
+                                inputs: ['old_input', 'new_input'],
+                                group: [],
+                                branch: { branch_input_ref: ['old_branch_input'] }
+                            }
+                        },
+                        inputs: {
+                            old_input: { data: { ref: 'old_input', type: 'text' } },
+                            old_branch_input: { data: { ref: 'old_branch_input', type: 'text' } },
+                            new_input: { data: { ref: 'new_input', type: 'text' } }
+                        }
+                    },
+                    project_mapping: {},
+                    project_stats: { structure_last_updated: '2024-01-02' }
+                }
+            }
+        });
+        databaseSelectService.countEntriesForUpdate.mockResolvedValue({
+            rows: { length: 1, item: () => ({ total: 1 }) }
+        });
+        databaseSelectService.countBranchEntriesForUpdate.mockResolvedValue({
+            rows: { length: 1, item: () => ({ total: 100 }) }
+        });
+        databaseSelectService.selectEntriesForUpdate
+            .mockResolvedValueOnce({
+                rows: {
+                    length: 1,
+                    item: () => ({ id: 1, answers: '{}' })
+                }
+            })
+            .mockResolvedValueOnce({ rows: { length: 0 } });
+
+        const progressCalls = [];
+        await versioningService.updateProject({
+            onProgress: (progress) => progressCalls.push({ ...progress })
+        });
+
+        //the unchanged branch is never scanned
+        expect(databaseSelectService.selectBranchEntriesForUpdate).not.toHaveBeenCalled();
+
+        //the branch rows are credited upfront: the form closes at 101/101
+        //instead of finishing at 1/101 with the modal stuck below 100%
+        const lastTick = progressCalls[progressCalls.length - 1];
+        expect(lastTick.entriesTotal).toBe(101);
+        expect(lastTick.entriesDone).toBe(101);
+    });
+
     it('skips the entry scan for forms with no new inputs and reports them as checked', async () => {
         //new structure identical to the previous one: no ref is new, so no
         //entry can change and the scan would be pure waste
@@ -720,6 +819,62 @@ describe('versioningService.updateProject()', () => {
         await expect(versioningService.updateProject()).rejects.toBe(cleanupError);
         //in-memory model is restored without touching the database
         expect(projectModel.getProjectExtra().project.forms).toEqual(['form_ref_a', 'form_ref_b']);
+        expect(projectModel.getProjectMappings()).toEqual(previousMapping);
+        expect(projectModel.getLastUpdated()).toBe('2023-01-01');
+        expect(databaseUpdateService.updateProject).not.toHaveBeenCalled();
+        expect(downloadFileService.downloadProjectLogo).not.toHaveBeenCalled();
+    });
+
+    it('restores the in-memory model when the entry count queries fail', async () => {
+        const previousMapping = { forms: { old_form: [] } };
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: [],
+                    branch: {}
+                }
+            },
+            inputs: {}
+        });
+        projectModel.loadMappings(previousMapping);
+        projectModel.setLastUpdated('2023-01-01');
+
+        webService.getProject.mockResolvedValue({
+            data: {
+                meta: {
+                    project_extra: {
+                        project: {
+                            details: { slug: 'test-project', ref: 'test-ref' },
+                            forms: ['form_ref_a']
+                        },
+                        forms: {
+                            form_ref_a: {
+                                details: { name: 'Form A' },
+                                inputs: [],
+                                branch: {}
+                            }
+                        },
+                        inputs: {}
+                    },
+                    project_mapping: {},
+                    project_stats: { structure_last_updated: '2024-01-01' }
+                }
+            }
+        });
+
+        //the count runs after the in-memory model was swapped to the new
+        //structure: without a restore the new last_updated would make
+        //checkProjectVersion() skip the retry for the whole session
+        const countError = new Error('count db error');
+        databaseSelectService.countEntriesForUpdate.mockRejectedValueOnce(countError);
+
+        await expect(versioningService.updateProject()).rejects.toBe(countError);
+        expect(projectModel.getProjectExtra().project.forms).toEqual(['form_ref_a']);
         expect(projectModel.getProjectMappings()).toEqual(previousMapping);
         expect(projectModel.getLastUpdated()).toBe('2023-01-01');
         expect(databaseUpdateService.updateProject).not.toHaveBeenCalled();

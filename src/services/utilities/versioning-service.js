@@ -163,25 +163,55 @@ export const versioningService = {
         let entriesTotal = 0;
         let entriesDone = 0;
         const formTotals = [];
-        for (let formIndex = 0; formIndex < forms.length; formIndex++) {
-            const countResponse = await databaseSelectService.countEntriesForUpdate(
-                projectRef,
-                forms[formIndex].formRef
-            );
-            let formTotal = countResponse.rows.item(0).total;
-
-            const form = projectModel.getExtraForm(forms[formIndex].formRef);
-            const branchInputs = this.getBranchInputs(form);
-            for (let branchIndex = 0; branchIndex < branchInputs.length; branchIndex++) {
-                const branchCountResponse = await databaseSelectService.countBranchEntriesForUpdate(
+        const skippedBranchTotals = [];
+        try {
+            for (let formIndex = 0; formIndex < forms.length; formIndex++) {
+                const countResponse = await databaseSelectService.countEntriesForUpdate(
                     projectRef,
-                    forms[formIndex].formRef,
-                    branchInputs[branchIndex].ref
+                    forms[formIndex].formRef
                 );
-                formTotal += branchCountResponse.rows.item(0).total;
+                let formTotal = countResponse.rows.item(0).total;
+
+                const form = projectModel.getExtraForm(forms[formIndex].formRef);
+                const branchInputs = this.getBranchInputs(form);
+                const migratableBranchRefs = [];
+                const migratableBranchInputs = this.getMigratableBranchInputs(form);
+                for (let refIndex = 0; refIndex < migratableBranchInputs.length; refIndex++) {
+                    migratableBranchRefs.push(migratableBranchInputs[refIndex].ref);
+                }
+                let skippedBranchTotal = 0;
+                for (let branchIndex = 0; branchIndex < branchInputs.length; branchIndex++) {
+                    const branchCountResponse = await databaseSelectService.countBranchEntriesForUpdate(
+                        projectRef,
+                        forms[formIndex].formRef,
+                        branchInputs[branchIndex].ref
+                    );
+                    const branchTotal = branchCountResponse.rows.item(0).total;
+                    formTotal += branchTotal;
+                    // Branches the update cannot change are never scanned below,
+                    // so their rows are credited as checked upfront (same
+                    // convention as the whole-form skip) or the modal would
+                    // finish below 100% on unchanged branches with entries.
+                    // Compare by ref: getBranchInputs() returns fresh objects
+                    // per call, so identity would never match
+                    if (migratableBranchRefs.indexOf(branchInputs[branchIndex].ref) === -1) {
+                        skippedBranchTotal += branchTotal;
+                    }
+                }
+                formTotals.push(formTotal);
+                entriesTotal += formTotal;
+                skippedBranchTotals.push(skippedBranchTotal);
             }
-            formTotals.push(formTotal);
-            entriesTotal += formTotal;
+        } catch (error) {
+            // Database was never updated, so only the in-memory model needs
+            // to be restored: the structure was already swapped above, and a
+            // failure here must not leave the new last_updated in memory or
+            // checkProjectVersion() would skip the retry for the session
+            // (see the restore below for the cleanup and persist phases)
+            projectModel.loadExtraStructure(this.previousProjectStructure);
+            projectModel.loadMappings(previousMapping);
+            projectModel.setLastUpdated(previousLastUpdated);
+            throw error;
         }
 
         for (let formIndex = 0; formIndex < forms.length; formIndex++) {
@@ -204,6 +234,10 @@ export const versioningService = {
                 }
                 continue;
             }
+            // Unchanged branches were counted in the total but are never
+            // scanned: credit their rows upfront so the form finishes at
+            // its full total
+            entriesDone += skippedBranchTotals[formIndex];
             try {
                 await this.selectAndUpdateEntries(form.formRef, (chunkRows) => {
                     // Per-chunk progress: keep the modal moving while a form
@@ -465,6 +499,20 @@ export const versioningService = {
     },
 
     /**
+     * Only branches with refs the update introduced can change entries;
+     * the others are skipped the same way whole forms are
+     */
+    getMigratableBranchInputs (form) {
+
+        const self = this;
+        const branchInputs = this.getBranchInputs(form);
+
+        return branchInputs.filter(function (branch) {
+            return self.hasNewInputs(self.getInputRefs(branch.inputs, form.group));
+        });
+    },
+
+    /**
      * True when at least one ref in the flat list does not exist in the
      * previous project structure
      */
@@ -485,12 +533,9 @@ export const versioningService = {
         const self = this;
         const form = projectModel.getExtraForm(formRef);
         const groupInputs = form.group;
-        const branchInputs = self.getBranchInputs(form);
         // Only branches with refs the update introduced can change entries;
         // the others are skipped the same way whole forms are
-        const migratableBranchInputs = branchInputs.filter(function (branch) {
-            return self.hasNewInputs(self.getInputRefs(branch.inputs, groupInputs));
-        });
+        const migratableBranchInputs = self.getMigratableBranchInputs(form);
         let inputs;
         let inputRefs;
 
