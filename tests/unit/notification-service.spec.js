@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import flushPromises from 'flush-promises';
 import { notificationService } from '@/services/notification-service';
 import { useRootStore } from '@/stores/root-store';
 import { projectModel } from '@/models/project-model';
@@ -1013,6 +1014,71 @@ describe('notificationService tests', () => {
                 await showPromise;
 
                 expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
+            } finally {
+                rafStub.mockRestore();
+                consoleSpy.mockRestore();
+            }
+        });
+
+        it('does not hide the newer ring when an older hide finishes after a new show', async () => {
+            mocks.isNativePlatformMock.mockReturnValue(true);
+            //earlier tests replace the default implementation; start from a
+            //show that settles immediately so neither navigation waits on the
+            //race timeout
+            mocks.nativeLoaderShowMock.mockResolvedValue({id: 'loader'});
+            //hold every frame so each hide's settle wait stays pending until
+            //its queued frames are released manually
+            const rafQueue = [];
+            let rafNow = 0;
+            const rafStub = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+                rafQueue.push(callback);
+                return rafQueue.length;
+            });
+            const drainFramesUntil = async (isDone) => {
+                let guard = 0;
+                while (!isDone() && guard < 30) {
+                    const callback = rafQueue.shift();
+                    if (callback) {
+                        rafNow += 10;
+                        callback(rafNow);
+                    }
+                    await flushPromises();
+                    guard += 1;
+                }
+            };
+            const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {
+            });
+            try {
+                await notificationService.showNativeLoader();
+
+                let firstHideDone = false;
+                const firstHide = notificationService.hideNativeLoader().then(() => {
+                    firstHideDone = true;
+                });
+
+                //a newer question shows a ring while the older hide is still
+                //waiting for frames (e.g. the user navigated during a heavy
+                //group's settle wait)
+                await notificationService.showNativeLoader();
+
+                await drainFramesUntil(() => firstHideDone);
+                await firstHide;
+
+                //the superseded hide must not dismiss the newer ring
+                expect(firstHideDone).toBe(true);
+                expect(mocks.nativeLoaderHideAllMock).not.toHaveBeenCalled();
+
+                let secondHideDone = false;
+                const secondHide = notificationService.hideNativeLoader().then(() => {
+                    secondHideDone = true;
+                });
+                await drainFramesUntil(() => secondHideDone);
+                await secondHide;
+
+                //the newer generation still owns its dismissal
+                expect(secondHideDone).toBe(true);
+                expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
+                expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledWith({animated: false});
             } finally {
                 rafStub.mockRestore();
                 consoleSpy.mockRestore();

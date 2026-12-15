@@ -21,6 +21,9 @@ import ModalProgressExport from '@/components/modals/ModalProgressExport.vue';
 //the bridge call stayed pending) so a stale ring cannot linger on an
 //already-loaded question
 let nativeLoaderDismissed = false;
+//bumped on every show so a hide waiting for frames can tell its ring was
+//superseded by a newer show and must not dismiss that newer ring
+let nativeLoaderGeneration = 0;
 
 //current sticky warning toast: shown by showWarningToast, dismissed by
 //dismissWarningToast when the caller's operation is visually done
@@ -486,6 +489,7 @@ buttons
         //the ring (reads as a hang).
         const darkTheme = document.body.classList.contains('theme-dark');
         const colors = darkTheme ? ['#E6E6E6', '#E6E6E6'] : ['#333333', '#333333'];
+        nativeLoaderGeneration += 1;
         nativeLoaderDismissed = false;
         const showPromise = NativeLoader.show({
             style: 'ring',
@@ -532,8 +536,15 @@ buttons
         //hydrating, animating and painting across later frames. Hide only
         //after a few consecutive short frames, capped so a backgrounded app
         //(rAF paused) cannot keep the ring up.
+        const generation = nativeLoaderGeneration;
         await nextTick();
         await withTimeout(waitForPaintedAndSettledFrames(), PARAMETERS.NATIVE_LOADER_SETTLE_TIMEOUT + 100);
+        //a newer show started during the wait: this hide belongs to the
+        //superseded ring, so leave the dismissal to the newer generation
+        //instead of hiding the ring that is now driving the screen
+        if (generation !== nativeLoaderGeneration) {
+            return;
+        }
         //mark dismissed only now, immediately before hiding: a native show
         //that settled during the wait above is not a late arrival and must
         //stay visible until this hide, while a show that settles after this
