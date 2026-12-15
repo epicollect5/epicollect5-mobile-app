@@ -1,0 +1,24 @@
+src/config/index.js
+  h_2231ff2aa93473 328
+src/services/database/database-select-service.js
+  h_2231ff2aa93473 466-472,626-633
+src/services/database/database-update-service.js
+  h_2231ff2aa93473 182-216
+src/services/utilities/versioning-service.js
+  h_2231ff2aa93473 143-186,189-206,208-222,228-235,445-483,489-493,497-506,536-539,566,589,612-615,644,665-680,682-684,686-691,693-694,696-702,705-711,732-741
+tests/unit/services/database/database-select-service.spec.js
+  h_2231ff2aa93473 166-189,338-359
+tests/unit/services/utilities/versioning-service.spec.js
+  h_2231ff2aa93473 18,22,33-34,157,168,188-311,1006,1008,1044-1045,1047,1085-1169,1171,1216-1230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "887b6288fc0266f915cacda51db94f8604eb4e5a",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
