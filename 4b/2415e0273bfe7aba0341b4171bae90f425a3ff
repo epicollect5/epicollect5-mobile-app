@@ -1,0 +1,24 @@
+src/components/modals/ModalPasswordlessSend.vue
+  h_2231ff2aa93473 99
+src/components/popovers/PopoverQuestionMedia.vue
+  h_2231ff2aa93473 94-95,112-113,115-116
+src/components/questions/QuestionCheckbox.vue
+  h_2231ff2aa93473 78
+src/components/questions/QuestionDropdown.vue
+  h_2231ff2aa93473 55,87-88
+src/components/questions/QuestionRadio.vue
+  h_2231ff2aa93473 77
+src/pages/ProjectsAdd.vue
+  h_2231ff2aa93473 75,128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4b2415e0273bfe7aba0341b4171bae90f425a3ff",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
