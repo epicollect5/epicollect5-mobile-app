@@ -71,7 +71,8 @@ vi.mock('@/config', () => ({
     PARAMETERS: {
         DEFAULT_LANGUAGE: 'en',
         ENTRIES_TABLE: 'entries',
-        BRANCH_ENTRIES_TABLE: 'branch_entries'
+        BRANCH_ENTRIES_TABLE: 'branch_entries',
+        ENTRIES_UPDATE_CHUNK_SIZE: 2
     }
 }));
 
@@ -174,8 +175,8 @@ describe('versioningService.updateProject()', () => {
 
         await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
 
-        expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a');
-        expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a', 'branch_input_ref');
+        expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a', 0, 2);
+        expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a', 'branch_input_ref', 0, 2);
         expect(databaseSelectService.selectEntries).not.toHaveBeenCalled();
         expect(databaseSelectService.selectBranchEntries).not.toHaveBeenCalled();
     });
@@ -859,7 +860,7 @@ describe('versioningService.selectAndUpdateEntries()', () => {
 
     it('migrates branch entries when the form only has downloaded parent entries', async () => {
         loadStructure({ branch_input_ref: ['branch_child_input'] });
-        //no local (is_remote=0) parent entries: the form only holds downloads
+        //no parent entries: the form only holds downloads
         databaseSelectService.selectEntriesForUpdate.mockResolvedValue({ rows: { length: 0 } });
         //a locally created branch entry hangs off a downloaded parent
         databaseSelectService.selectBranchEntriesForUpdate.mockResolvedValue({
@@ -872,7 +873,7 @@ describe('versioningService.selectAndUpdateEntries()', () => {
         await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
 
         expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith(
-            'test-ref', 'form_ref_a', 'branch_input_ref'
+            'test-ref', 'form_ref_a', 'branch_input_ref', 0, 2
         );
         expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledWith(
             'branch_entries',
@@ -908,10 +909,10 @@ describe('versioningService.selectAndUpdateEntries()', () => {
 
         //the empty branch input must not stop the walk
         expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith(
-            'test-ref', 'form_ref_a', 'branch_empty'
+            'test-ref', 'form_ref_a', 'branch_empty', 0, 2
         );
         expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith(
-            'test-ref', 'form_ref_a', 'branch_populated'
+            'test-ref', 'form_ref_a', 'branch_populated', 0, 2
         );
         expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledTimes(1);
         expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledWith(
@@ -919,6 +920,92 @@ describe('versioningService.selectAndUpdateEntries()', () => {
             2,
             JSON.stringify({ branch_child_input_b: { answer: '' } })
         );
+    });
+
+    it('migrates downloaded entries instead of skipping them', async () => {
+        loadStructure({});
+        //previousProjectStructure has no inputs, so any answer gains the new one
+        versioningService.previousProjectStructure = { inputs: {} };
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['new_input'],
+                    group: [],
+                    branch: {}
+                }
+            },
+            inputs: {
+                new_input: { data: { ref: 'new_input', type: 'text' } }
+            }
+        });
+        //single short chunk: is_remote rows included, migration walks to the end
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValue({
+            rows: {
+                length: 1,
+                item: () => ({ id: 5, answers: '{}' })
+            }
+        });
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
+
+        //chunked cursor read from the start, then branches (none here)
+        expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenCalledTimes(1);
+        expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a', 0, 2);
+        expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledWith(
+            'entries',
+            5,
+            JSON.stringify({ new_input: { answer: '' } })
+        );
+    });
+
+    it('pages entry chunks with the last id as cursor', async () => {
+        loadStructure({});
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['new_input'],
+                    group: [],
+                    branch: {}
+                }
+            },
+            inputs: {
+                new_input: { data: { ref: 'new_input', type: 'text' } }
+            }
+        });
+        //first chunk is full (length === chunk size 2), second is short: done
+        const fullChunk = {
+            rows: {
+                length: 2,
+                item: (i) => [{ id: 1, answers: '{}' }, { id: 2, answers: '{}' }][i]
+            }
+        };
+        const shortChunk = {
+            rows: {
+                length: 1,
+                item: () => ({ id: 3, answers: '{}' })
+            }
+        };
+        databaseSelectService.selectEntriesForUpdate
+            .mockResolvedValueOnce(fullChunk)
+            .mockResolvedValueOnce(shortChunk);
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
+
+        expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenCalledTimes(2);
+        expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenNthCalledWith(1, 'test-ref', 'form_ref_a', 0, 2);
+        expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenNthCalledWith(2, 'test-ref', 'form_ref_a', 2, 2);
+        //all three rows migrated
+        expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledTimes(3);
     });
 });
 

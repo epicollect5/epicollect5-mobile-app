@@ -146,14 +146,21 @@ describe('databaseSelectService', () => {
             expect(rowsToList(incomplete).map((row) => row.entry_uuid)).toEqual(['c']);
         });
 
-        it('selectEntriesForUpdate excludes remote entries', async () => {
+        it('selectEntriesForUpdate pages all entries with a keyset cursor', async () => {
             seedEntry(db, { entry_uuid: 'remote', is_remote: PARAMETERS.REMOTE_CODES.IS });
             seedEntry(db, { entry_uuid: 'local', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
             seedEntry(db, { entry_uuid: 'other-form', form_ref: 'other-form', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
 
-            const result = await databaseSelectService.selectEntriesForUpdate(PROJECT_REF, FORM_REF);
+            //remote rows are included: they gain new inputs like local ones
+            const first = await databaseSelectService.selectEntriesForUpdate(PROJECT_REF, FORM_REF, 0, 1);
 
-            expect(rowsToList(result).map((row) => row.entry_uuid)).toEqual(['local']);
+            expect(rowsToList(first).map((row) => row.entry_uuid)).toEqual(['remote']);
+
+            //cursor continues after the last id, forms stay scoped
+            const lastId = first.rows.item(0).id;
+            const second = await databaseSelectService.selectEntriesForUpdate(PROJECT_REF, FORM_REF, lastId, 10);
+
+            expect(rowsToList(second).map((row) => row.entry_uuid)).toEqual(['local']);
         });
 
         it('selectEntryUuids returns only the form uuids, remote included', async () => {
@@ -289,14 +296,19 @@ describe('databaseSelectService', () => {
             expect(rowsToList(result).map((row) => row.entry_uuid)).toEqual(['b2', 'b1']);
         });
 
-        it('selectBranchEntriesForUpdate excludes remote branch entries', async () => {
+        it('selectBranchEntriesForUpdate pages all branch entries with a keyset cursor', async () => {
             seedBranchEntry(db, { entry_uuid: 'remote-branch', owner_input_ref: 'input', is_remote: PARAMETERS.REMOTE_CODES.IS });
             seedBranchEntry(db, { entry_uuid: 'local-branch', owner_input_ref: 'input', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
             seedBranchEntry(db, { entry_uuid: 'other-owner', owner_input_ref: 'other-input', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
 
-            const result = await databaseSelectService.selectBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input');
+            const first = await databaseSelectService.selectBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input', 0, 1);
 
-            expect(rowsToList(result).map((row) => row.entry_uuid)).toEqual(['local-branch']);
+            expect(rowsToList(first).map((row) => row.entry_uuid)).toEqual(['remote-branch']);
+
+            const lastId = first.rows.item(0).id;
+            const second = await databaseSelectService.selectBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input', lastId, 10);
+
+            expect(rowsToList(second).map((row) => row.entry_uuid)).toEqual(['local-branch']);
         });
 
         it('selectBranchEntryUuids returns only the uuids, optionally for one branch input', async () => {

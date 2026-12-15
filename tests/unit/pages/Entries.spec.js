@@ -314,6 +314,144 @@ describe('Entries page pump', () => {
         expect(wrapper.vm.canAddEntry).toBe(true);
     });
 
+    it('ignores back navigation during the post-update reload window', async () => {
+        //cleanupUpdateModal clears isProjectUpdating before the reload
+        //finishes: without the isFetching guard a back press here would run
+        //goBack() -> projectModel.destroy() while the list is in flight
+        const rootStore = useRootStore();
+        rootStore.routeParams = { projectRef: 'p1', formRef: 'form-child' };
+        rootStore.hierarchyNavigation = [{ parentEntryUuid: 'p', parentEntryName: 'P' }];
+        projectModel.hasInitialised.mockReturnValueOnce(false);
+        databaseSelectService.selectProject.mockResolvedValueOnce({
+            rows: { length: 1, item: () => ({ projectRef: 'p1' }) }
+        });
+        updateLocalProject.mockResolvedValueOnce(true);
+
+        const childForm = {
+            formRef: 'form-child',
+            parentEntryUuid: 'parent-entry-uuid',
+            parentEntryName: 'Parent',
+            currentFormName: 'Child',
+            nextFormRef: '',
+            parentFormRef: 'form-parent',
+            parentFormName: 'Parent form',
+            backLabel: 'Parent form',
+            bookmarkId: null,
+            resetHierarchy: false
+        };
+        const firstForm = {...childForm, formRef: 'form-a', parentEntryUuid: '', parentEntryName: '', parentFormRef: '', resetHierarchy: true};
+        entriesListService.setActiveForm.mockImplementation((params) => {
+            return params.formRef === 'form-child' ? {...childForm} : {...firstForm};
+        });
+
+        //the post-update reload stays pending so the rebase window is observable
+        const result = (entries) => ({ entries, branchMediaUuids: [], allMediaUuids: [], hasUnsyncedEntries: false });
+        let resolveReload;
+        fetchEntries.mockImplementation((params) => {
+            if (params.formRef === 'form-child') {
+                return Promise.resolve(result([{ entry_uuid: 'child-entry' }]));
+            }
+            return new Promise((resolve) => {
+                resolveReload = () => resolve(result([{ entry_uuid: 'first-entry' }]));
+            });
+        });
+
+        const wrapper = mountEntries();
+        await flushPromises();
+        await flushPromises();
+        await flushPromises();
+        await flushPromises();
+
+        //inside the window: no update flags, reload still pending
+        expect(wrapper.vm.state.isFetching).toBe(true);
+        expect(rootStore.isProjectUpdating).toBe(false);
+
+        routerReplace.mockClear();
+        await wrapper.vm.goBack();
+
+        expect(projectModel.destroy).not.toHaveBeenCalled();
+        expect(routerReplace).not.toHaveBeenCalled();
+        expect(wrapper.vm.state.isFetching).toBe(true);
+
+        resolveReload();
+        await flushPromises();
+        await flushPromises();
+
+        expect(wrapper.vm.state.isFetching).toBe(false);
+        expect(wrapper.vm.state.entries).toEqual([{ entry_uuid: 'first-entry' }]);
+    });
+
+    it('fails gracefully when the model is destroyed during the post-update reload', async () => {
+        //a back press reaching destroy() before the isFetching guard would
+        //wipe the model mid-reload: the reload must land in the catch as a
+        //typed error and route back to the projects page (98.7.1 crash)
+        const rootStore = useRootStore();
+        rootStore.routeParams = { projectRef: 'p1', formRef: 'form-child' };
+        rootStore.hierarchyNavigation = [{ parentEntryUuid: 'p', parentEntryName: 'P' }];
+        projectModel.hasInitialised.mockReturnValueOnce(false);
+        databaseSelectService.selectProject.mockResolvedValueOnce({
+            rows: { length: 1, item: () => ({ projectRef: 'p1' }) }
+        });
+        updateLocalProject.mockResolvedValueOnce(true);
+
+        const childForm = {
+            formRef: 'form-child',
+            parentEntryUuid: 'parent-entry-uuid',
+            parentEntryName: 'Parent',
+            currentFormName: 'Child',
+            nextFormRef: '',
+            parentFormRef: 'form-parent',
+            parentFormName: 'Parent form',
+            backLabel: 'Parent form',
+            bookmarkId: null,
+            resetHierarchy: false
+        };
+        const firstForm = {...childForm, formRef: 'form-a', parentEntryUuid: '', parentEntryName: '', parentFormRef: '', resetHierarchy: true};
+        entriesListService.setActiveForm.mockImplementation((params) => {
+            return params.formRef === 'form-child' ? {...childForm} : {...firstForm};
+        });
+
+        //the post-update reload stays pending so the wipe can land mid-flight
+        const result = (entries) => ({ entries, branchMediaUuids: [], allMediaUuids: [], hasUnsyncedEntries: false });
+        let resolveReload;
+        fetchEntries.mockImplementation((params) => {
+            if (params.formRef === 'form-child') {
+                return Promise.resolve(result([{ entry_uuid: 'child-entry' }]));
+            }
+            return new Promise((resolve) => {
+                resolveReload = () => resolve(result([{ entry_uuid: 'first-entry' }]));
+            });
+        });
+
+        const wrapper = mountEntries();
+        await flushPromises();
+        await flushPromises();
+        await flushPromises();
+        await flushPromises();
+
+        //simulate the wipe: back navigation destroyed the in-memory model
+        //between setActiveForm and updateLocalState (one-shot: the reload's
+        //getExtraForm read and the catch's hasInitialised check)
+        projectModel.getExtraForm.mockReturnValueOnce({});
+        projectModel.hasInitialised.mockReturnValueOnce(false);
+
+        resolveReload();
+        await flushPromises();
+        await flushPromises();
+
+        expect(rollbarMock.criticalWithContext).toHaveBeenCalledWith(
+            'Entries list load failed',
+            expect.objectContaining({ message: "Cannot load entries list: unknown formRef 'form-a' for project 'p1'" })
+        );
+        expect(notificationService.showAlert).toHaveBeenCalledWith(STRINGS[PARAMETERS.DEFAULT_LANGUAGE].labels.error);
+        expect(routerReplace).toHaveBeenCalledWith({
+            name: PARAMETERS.ROUTES.PROJECTS,
+            query: {refresh: true}
+        });
+        expect(wrapper.vm.state.hasLoadedForm).toBe(false);
+        expect(wrapper.vm.canAddEntry).toBe(false);
+    });
+
     it('enables add entry only after a successful load', async () => {
         const wrapper = mountEntries();
         //disabled by default, before the load completes
