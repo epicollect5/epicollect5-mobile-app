@@ -43,7 +43,14 @@
                 color="secondary"
                 expand="block"
             >
+              <ion-spinner
+                  v-if="state.loadingFormRef === form.formRef"
+                  slot="start"
+                  class="download-entries-spinner"
+                  name="crescent"
+              ></ion-spinner>
               <ion-icon
+                  v-else
                   slot="start"
                   :icon="documentText"
               ></ion-icon>
@@ -135,6 +142,7 @@ export default {
       wasAttemptedDownload: false,
       isFetching: false,
       promptOpen: false,
+      loadingFormRef: null,
       downloadCache: {}
     });
 
@@ -170,7 +178,7 @@ export default {
         return entriesDownloader.getDownloadProgressLabel(formRef);
       },
       isDownloadDisabled(formRef) {
-        return state.isFetching || state.promptOpen || !state.enabledButtons[formRef] || state.entriesDownloaded[formRef] || state.noEntriesFound || state.completed;
+        return state.loadingFormRef === formRef || state.isFetching || state.promptOpen || !state.enabledButtons[formRef] || state.entriesDownloaded[formRef] || state.noEntriesFound || state.completed;
       },
       async clearDownloadProgress(formRef) {
         await entriesDownloader.clearDownloadProgress(formRef);

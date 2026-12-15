@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import flushPromises from 'flush-promises';
 import { setActivePinia, createPinia } from 'pinia';
+import { nextTick } from 'vue';
 import { PARAMETERS } from '@/config';
 import { useRootStore } from '@/stores/root-store';
 import EntriesDownload from '@/pages/EntriesDownload.vue';
@@ -148,6 +149,32 @@ describe('EntriesDownload page', () => {
 
         expect(routerReplace).not.toHaveBeenCalled();
         expect(notificationService.confirmSingle).not.toHaveBeenCalled();
+
+        wrapper.unmount();
+    });
+
+    it('shows an in-place spinner and disables the loading form button', async () => {
+        const wrapper = mountPage();
+        await flushPromises();
+
+        wrapper.vm.state.forms.push(
+            {ref: 'form-a', formRef: 'form-a', name: 'Form A'},
+            {ref: 'form-b', formRef: 'form-b', name: 'Form B'}
+        );
+        wrapper.vm.state.enabledButtons['form-b'] = true;
+        wrapper.vm.state.loadingFormRef = 'form-a';
+        await nextTick();
+
+        const items = wrapper.findAll('ion-item');
+        const loadingButton = items[0].find('ion-button');
+        expect(loadingButton.attributes('disabled')).toBe('true');
+        expect(loadingButton.find('ion-spinner.download-entries-spinner').exists()).toBe(true);
+        expect(loadingButton.find('ion-icon').exists()).toBe(false);
+
+        const idleButton = items[1].find('ion-button');
+        expect(idleButton.attributes('disabled')).toBe('false');
+        expect(idleButton.find('ion-spinner').exists()).toBe(false);
+        expect(idleButton.find('ion-icon').exists()).toBe(true);
 
         wrapper.unmount();
     });
