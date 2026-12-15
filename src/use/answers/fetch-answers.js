@@ -175,6 +175,14 @@ function _addAnswerToItems(state, inputDetails, index, language) {
 
             answer = _getAnswer(inputDetails, state.branches);
 
+            // Render the branch synchronously, in inputs order: deferring the
+            // render to the media errors callback below appended the branch
+            // card after every other question (e.g. GROUP, BRANCH instead of
+            // BRANCH, GROUP). The callback below overwrites the same item key,
+            // so its position is preserved when media errors land.
+            _renderErrors();
+            _renderAnswers();
+
             //any media errors on branches?
             databaseSelectService
                 .countCurrentBranchMediaErrors(inputDetails.ref)

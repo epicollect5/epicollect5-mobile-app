@@ -23,6 +23,7 @@ vi.mock('@/services/database/database-select-service', () => {
     databaseSelectService.selectEntryMediaErrors = vi.fn();
     databaseSelectService.selectBranches = vi.fn();
     databaseSelectService.selectBranchEntry = vi.fn();
+    databaseSelectService.countCurrentBranchMediaErrors = vi.fn();
     return {databaseSelectService};
 });
 
@@ -54,6 +55,7 @@ vi.mock('@/config/strings', () => ({
 }));
 
 const GROUP_REF = 'group-1';
+const BRANCH_REF = 'branch-1';
 const Q1 = 'group-1_q1';
 const Q2 = 'group-1_q2';
 const Q3 = 'group-1_q3';
@@ -70,6 +72,14 @@ function buildInputsExtra() {
                 ref: GROUP_REF,
                 type: PARAMETERS.QUESTION_TYPES.GROUP,
                 question: 'Group',
+                possible_answers: []
+            }
+        },
+        [BRANCH_REF]: {
+            data: {
+                ref: BRANCH_REF,
+                type: PARAMETERS.QUESTION_TYPES.BRANCH,
+                question: 'Branch',
                 possible_answers: []
             }
         },
@@ -152,6 +162,9 @@ beforeEach(() => {
     });
     databaseSelectService.selectBranchEntry.mockResolvedValue({
         rows: {length: 1, item: () => branchEntryRow}
+    });
+    databaseSelectService.countCurrentBranchMediaErrors.mockResolvedValue({
+        rows: {length: 1, item: () => ({total: 0})}
     });
     projectModel.getFormGroups.mockReturnValue({[GROUP_REF]: [Q1, Q2, Q3]});
     answerService.parseAnswerForViewing.mockImplementation((inputDetails, answer) => answer);
@@ -292,6 +305,50 @@ describe('fetchAnswers', () => {
                 synced_error: ''
             }
         });
+    });
+
+    it('should render a branch input before a following group, in inputs order', async () => {
+        entryRow.is_remote = 0;
+        entryRow.answers = {
+            [BRANCH_REF]: {was_jumped: false, answer: {}},
+            [GROUP_REF]: {was_jumped: false},
+            [Q1]: {answer: 'A1', was_jumped: false}
+        };
+
+        const state = buildEntryState();
+        state.inputs = [BRANCH_REF, GROUP_REF];
+
+        await fetchAnswersAndWait(state);
+
+        //The branch used to be rendered inside the media errors callback,
+        //appending it after every synchronously rendered question
+        expect(Object.keys(state.items)).toEqual([BRANCH_REF, GROUP_REF]);
+        expect(state.items[BRANCH_REF].type).toBe(PARAMETERS.QUESTION_TYPES.BRANCH);
+        expect(state.items[GROUP_REF].type).toBe(PARAMETERS.QUESTION_TYPES.GROUP);
+    });
+
+    it('should update the branch card media error without changing its position', async () => {
+        entryRow.is_remote = 0;
+        entryRow.answers = {
+            [BRANCH_REF]: {was_jumped: false, answer: {}},
+            [GROUP_REF]: {was_jumped: false},
+            [Q1]: {answer: 'A1', was_jumped: false}
+        };
+
+        databaseSelectService.countCurrentBranchMediaErrors.mockResolvedValue({
+            rows: {length: 1, item: () => ({total: 1})}
+        });
+
+        const state = buildEntryState();
+        state.inputs = [BRANCH_REF, GROUP_REF];
+
+        await fetchAnswersAndWait(state);
+
+        expect(state.branchesMediaErrors[BRANCH_REF]).toBe(true);
+        expect(Object.keys(state.items)).toEqual([BRANCH_REF, GROUP_REF]);
+        expect(state.errors.errors).toEqual([
+            expect.objectContaining({code: 'ec5_231', source: BRANCH_REF})
+        ]);
     });
 });
 
