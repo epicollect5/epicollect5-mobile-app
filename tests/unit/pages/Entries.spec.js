@@ -513,4 +513,27 @@ describe('Entries page pump', () => {
         expect(notificationService.showAlert).toHaveBeenCalledWith(STRINGS[PARAMETERS.DEFAULT_LANGUAGE].labels.error);
         expect(routerReplace).not.toHaveBeenCalled();
     });
+
+    it.each([
+        'isProjectUpdating',
+        'isProjectUpdateModalActive'
+    ])('disables add entry while %s is set', async (flag) => {
+        const wrapper = mountEntries();
+        await flushPromises();
+        await flushPromises();
+        expect(wrapper.vm.canAddEntry).toBe(true);
+
+        const rootStore = useRootStore();
+        rootStore[flag] = true;
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.vm.canAddEntry).toBe(false);
+        entryService.setUpNew.mockClear();
+        notificationService.showProgressDialog.mockClear();
+
+        await wrapper.vm.addEntry();
+
+        expect(entryService.setUpNew).not.toHaveBeenCalled();
+        expect(notificationService.showProgressDialog).not.toHaveBeenCalled();
+    });
 });

@@ -190,4 +190,74 @@ describe('databaseUpdateService', () => {
 
         expect(first(db, 'SELECT answers FROM branch_entries WHERE id = ?', [id]).answers).toBe('{"b1":"updated"}');
     });
+
+    it('updateEntriesAnswers writes every row of the batch in a single transaction', async () => {
+        seedEntry(db, { entry_uuid: 'entry-1', answers: '{}' });
+        seedEntry(db, { entry_uuid: 'entry-2', answers: '{}' });
+        const firstId = first(db, 'SELECT id FROM entries WHERE entry_uuid = ?', ['entry-1']).id;
+        const secondId = first(db, 'SELECT id FROM entries WHERE entry_uuid = ?', ['entry-2']).id;
+        const transactionSpy = vi.spyOn(db, 'transaction');
+
+        await databaseUpdateService.updateEntriesAnswers(PARAMETERS.ENTRIES_TABLE, [
+            { id: firstId, answers: '{"q1":"first"}' },
+            { id: secondId, answers: '{"q1":"second"}' }
+        ]);
+
+        expect(transactionSpy).toHaveBeenCalledTimes(1);
+        expect(first(db, 'SELECT answers FROM entries WHERE id = ?', [firstId]).answers).toBe('{"q1":"first"}');
+        expect(first(db, 'SELECT answers FROM entries WHERE id = ?', [secondId]).answers).toBe('{"q1":"second"}');
+    });
+
+    it('updateEntriesAnswers targets branch_entries and leaves entries untouched', async () => {
+        seedEntry(db, { entry_uuid: 'entry-1', answers: '{"q1":"entry"}' });
+        seedBranchEntry(db, { entry_uuid: 'branch-1', answers: '{}' });
+        const entryId = first(db, 'SELECT id FROM entries WHERE entry_uuid = ?', ['entry-1']).id;
+        const branchId = first(db, 'SELECT id FROM branch_entries WHERE entry_uuid = ?', ['branch-1']).id;
+
+        await databaseUpdateService.updateEntriesAnswers(PARAMETERS.BRANCH_ENTRIES_TABLE, [
+            { id: branchId, answers: '{"b1":"updated"}' }
+        ]);
+
+        expect(first(db, 'SELECT answers FROM branch_entries WHERE id = ?', [branchId]).answers).toBe('{"b1":"updated"}');
+        expect(first(db, 'SELECT answers FROM entries WHERE id = ?', [entryId]).answers).toBe('{"q1":"entry"}');
+    });
+
+    it('updateEntriesAnswers falls back to the entries table for an unknown table', async () => {
+        seedEntry(db, { entry_uuid: 'entry-1', answers: '{}' });
+        seedBranchEntry(db, { entry_uuid: 'branch-1', answers: '{"b1":"branch"}' });
+        const entryId = first(db, 'SELECT id FROM entries WHERE entry_uuid = ?', ['entry-1']).id;
+        const branchId = first(db, 'SELECT id FROM branch_entries WHERE entry_uuid = ?', ['branch-1']).id;
+
+        await databaseUpdateService.updateEntriesAnswers('unexpected-table', [
+            { id: entryId, answers: '{"q1":"updated"}' }
+        ]);
+
+        expect(first(db, 'SELECT answers FROM entries WHERE id = ?', [entryId]).answers).toBe('{"q1":"updated"}');
+        expect(first(db, 'SELECT answers FROM branch_entries WHERE id = ?', [branchId]).answers).toBe('{"b1":"branch"}');
+    });
+
+    it('updateEntriesAnswers rolls back the whole batch when one statement fails', async () => {
+        seedEntry(db, { entry_uuid: 'entry-1', answers: '{"q1":"original"}' });
+        seedEntry(db, { entry_uuid: 'entry-2', answers: '{"q1":"original"}' });
+        const firstId = first(db, 'SELECT id FROM entries WHERE entry_uuid = ?', ['entry-1']).id;
+        const secondId = first(db, 'SELECT id FROM entries WHERE entry_uuid = ?', ['entry-2']).id;
+        //fail the second UPDATE after the first one has already run
+        db.run(
+            'CREATE TRIGGER fail_entry_two BEFORE UPDATE ON entries ' +
+            'WHEN OLD.entry_uuid = \'entry-2\' ' +
+            'BEGIN SELECT RAISE(ABORT, \'blocked by trigger\'); END;'
+        );
+        const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {
+        });
+
+        await expect(databaseUpdateService.updateEntriesAnswers(PARAMETERS.ENTRIES_TABLE, [
+            { id: firstId, answers: '{"q1":"changed"}' },
+            { id: secondId, answers: '{"q1":"changed"}' }
+        ])).rejects.toBeInstanceOf(Error);
+
+        //no row of the failed chunk survives the rollback
+        expect(first(db, 'SELECT answers FROM entries WHERE id = ?', [firstId]).answers).toBe('{"q1":"original"}');
+        expect(first(db, 'SELECT answers FROM entries WHERE id = ?', [secondId]).answers).toBe('{"q1":"original"}');
+        consoleSpy.mockRestore();
+    });
 });

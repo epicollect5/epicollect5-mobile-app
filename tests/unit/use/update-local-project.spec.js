@@ -40,6 +40,7 @@ vi.mock('@/services/utilities/rollbar-service', () => ({
 vi.mock('@/config', () => ({
     PARAMETERS: {
         AUTH_ERROR_CODES: ['ec5_70', 'ec5_71', 'ec5_77', 'ec5_78', 'ec5_50', 'ec5_51'],
+        DELAY_LONG: 1,
         UPDATE_PROJECT_DOCS_URL: 'https://docs.epicollect.net/mobile-application/updating-a-project-mobile',
         PROJECT_REGEX_DOCS_URL: 'https://docs.epicollect.net/formbuilder/add-inputs#regex'
     }

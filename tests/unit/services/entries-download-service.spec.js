@@ -727,6 +727,33 @@ describe('entriesDownloadService project version checks', () => {
         expect(state.loadingFormRef).toBeNull();
     });
 
+    it('clears the loading flag when the user dismisses the resume prompt', async () => {
+        const state = createState();
+        state.resumeAvailable['form-a'] = true;
+        let resolvePrompt;
+        notificationService.confirmMultiple.mockReturnValue(new Promise((resolve) => {
+            resolvePrompt = resolve;
+        }));
+        const downloader = createDownloader(state);
+
+        const pending = downloader.downloadEntries('form-a');
+        await flushPromises();
+
+        //the button spin stays while the resume/restart prompt is open
+        expect(notificationService.confirmMultiple).toHaveBeenCalled();
+        expect(state.promptOpen).toBe(true);
+        expect(state.loadingFormRef).toBe('form-a');
+
+        //dismissing the prompt starts no download and restores the button
+        resolvePrompt(undefined);
+        await flushPromises();
+        await pending;
+
+        expect(state.promptOpen).toBe(false);
+        expect(state.loadingFormRef).toBeNull();
+        expect(downloadService.downloadFormEntries).not.toHaveBeenCalled();
+    });
+
     it('releases the keep-screen-on lock when a fresh download is blocked by unsynced entries', async () => {
         const state = createState();
         databaseSelectService.countUnsyncedEntries.mockResolvedValue({
