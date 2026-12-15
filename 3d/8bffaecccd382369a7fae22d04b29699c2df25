@@ -1,0 +1,22 @@
+src/pages/EntriesDownload.vue
+  h_2231ff2aa93473 46-51,53,145,181
+src/services/entries-download-service.js
+  h_2231ff2aa93473 23,292-293,450-452,454-458,460-468,470-471,473-474
+src/theme/pages/EntriesDownload.scss
+  h_2231ff2aa93473 21-30
+tests/unit/pages/EntriesDownload.spec.js
+  h_2231ff2aa93473 5,156-181
+tests/unit/services/entries-download-service.spec.js
+  h_2231ff2aa93473 159,635-729
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3d8bffaecccd382369a7fae22d04b29699c2df25",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
