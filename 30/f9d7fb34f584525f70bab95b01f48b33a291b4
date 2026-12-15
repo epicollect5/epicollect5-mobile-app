@@ -1,0 +1,22 @@
+src/config/index.js
+  h_2231ff2aa93473 328
+src/pages/Entries.vue
+  h_2231ff2aa93473 271-277,339-343
+src/services/database/database-select-service.js
+  h_2231ff2aa93473 457-461,463-464,611-613,616-617
+src/services/entry/entries-list-service.js
+  h_2231ff2aa93473 66-79
+src/services/utilities/versioning-service.js
+  h_2231ff2aa93473 373-374,377-387,396-397,399-405,410-412,437,443-447,453-459,468-469,472-476,482-483
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "30f9d7fb34f584525f70bab95b01f48b33a291b4",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
