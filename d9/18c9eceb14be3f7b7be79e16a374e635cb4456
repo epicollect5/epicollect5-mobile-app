@@ -1,0 +1,32 @@
+src/components/modals/ModalProjectUpdater.vue
+  h_2231ff2aa93473 27-39,55-70,143-147,154,159,162-186,197
+src/config/strings.js
+  h_2231ff2aa93473 260-261,558-559,856-857,1154-1155,1452-1453,1750-1751,2048-2049,2346-2347,2644-2645
+src/stores/root-store.js
+  h_2231ff2aa93473 73-76
+src/theme/components/modals/ModalProjectUpdater.scss
+  h_2231ff2aa93473 12-21,23
+src/use/project/show-updater-modal.js
+  h_2231ff2aa93473 4,14-24,46
+src/use/project/update-local-project.js
+  h_2231ff2aa93473 54-60
+src/use/project/update-project.js
+  h_2231ff2aa93473 60-66
+tests/unit/components/modals/ModalProjectUpdater.spec.js
+  h_2231ff2aa93473 24,27,39-145
+tests/unit/services/entry/update-local-project.spec.js
+  h_2231ff2aa93473 57-59
+tests/unit/use/show-updater-modal.spec.js
+  h_2231ff2aa93473 7,26,46-70,76,84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d918c9eceb14be3f7b7be79e16a374e635cb4456",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
