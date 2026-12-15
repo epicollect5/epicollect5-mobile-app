@@ -178,7 +178,10 @@ export default {
       async goBack() {
         //Do not navigate while a download or prompt is in flight: leaving would
         //clear the progress cache while the download keeps writing it back
-        if (state.isFetching || state.promptOpen) {
+        //Also ignore while a project update is in flight: this page requested
+        //it (same guard as the upload page) and the download flow continues
+        //after it resolves
+        if (state.isFetching || state.promptOpen || rootStore.isProjectUpdating) {
           return;
         }
 
@@ -247,7 +250,7 @@ export default {
     //back with back button (Android)
     useBackButton(10, () => {
       console.log(window.history);
-      if (state.isFetching || state.promptOpen) {
+      if (state.isFetching || state.promptOpen || rootStore.isProjectUpdating) {
         return false;
       }
       methods.goBack();
