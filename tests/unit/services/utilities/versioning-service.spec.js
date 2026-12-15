@@ -15,9 +15,11 @@ vi.mock('@/services/database/database-select-service', () => ({
     databaseSelectService: {
         selectEntries: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
         selectEntriesForUpdate: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
+        countEntriesForUpdate: vi.fn().mockResolvedValue({ rows: { length: 1, item: () => ({ total: 0 }) } }),
         selectEntryUuids: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
         selectBranchEntries: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
         selectBranchEntriesForUpdate: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
+        countBranchEntriesForUpdate: vi.fn().mockResolvedValue({ rows: { length: 1, item: () => ({ total: 0 }) } }),
         selectBranchEntryUuids: vi.fn().mockResolvedValue({ rows: { length: 0 } }),
         selectProjectMedia: vi.fn().mockResolvedValue({ audios: [], photos: [], videos: [] }),
         selectDistinctFormRefs: vi.fn().mockResolvedValue([]),
@@ -28,7 +30,8 @@ vi.mock('@/services/database/database-select-service', () => ({
 vi.mock('@/services/database/database-update-service', () => ({
     databaseUpdateService: {
         updateProject: vi.fn().mockResolvedValue(),
-        updateEntryAnswers: vi.fn().mockResolvedValue()
+        updateEntryAnswers: vi.fn().mockResolvedValue(),
+        updateEntriesAnswers: vi.fn().mockResolvedValue()
     }
 }));
 
@@ -151,6 +154,7 @@ describe('versioningService.updateProject()', () => {
     });
 
     it('uses update-specific selectors for local form and branch entries', async () => {
+        versioningService.previousProjectStructure = { inputs: {} };
         projectModel.loadExtraStructure({
             project: {
                 details: { slug: 'test-project', ref: 'test-ref' },
@@ -161,7 +165,7 @@ describe('versioningService.updateProject()', () => {
                     details: { name: 'Form A' },
                     inputs: [],
                     group: [],
-                    branch: { branch_input_ref: [] }
+                    branch: { branch_input_ref: ['branch_child_input'] }
                 }
             },
             inputs: {}
@@ -179,6 +183,130 @@ describe('versioningService.updateProject()', () => {
         expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a', 'branch_input_ref', 0, 2);
         expect(databaseSelectService.selectEntries).not.toHaveBeenCalled();
         expect(databaseSelectService.selectBranchEntries).not.toHaveBeenCalled();
+    });
+
+    it('reports per-chunk entry progress alongside forms progress', async () => {
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: []
+            },
+            forms: {},
+            inputs: {}
+        });
+
+        webService.getProject.mockResolvedValue({
+            data: {
+                meta: {
+                    project_extra: {
+                        project: {
+                            details: { slug: 'test-project', ref: 'test-ref' },
+                            forms: ['form_ref_a']
+                        },
+                        forms: {
+                            form_ref_a: {
+                                details: { name: 'Form A' },
+                                inputs: [],
+                                group: [],
+                                branch: { branch_input_ref: ['branch_child_input'] }
+                            }
+                        },
+                        inputs: {}
+                    },
+                    project_mapping: {},
+                    project_stats: { structure_last_updated: '2024-01-01' }
+                }
+            }
+        });
+        databaseSelectService.countEntriesForUpdate.mockResolvedValue({
+            rows: { length: 1, item: () => ({ total: 5 }) }
+        });
+        databaseSelectService.countBranchEntriesForUpdate.mockResolvedValue({
+            rows: { length: 1, item: () => ({ total: 1 }) }
+        });
+        //full chunk (length === chunk size 2) then exhausted, one branch entry
+        databaseSelectService.selectEntriesForUpdate
+            .mockResolvedValueOnce({
+                rows: {
+                    length: 2,
+                    item: (i) => [{ id: 1, answers: '{}' }, { id: 2, answers: '{}' }][i]
+                }
+            })
+            .mockResolvedValueOnce({ rows: { length: 0 } });
+        databaseSelectService.selectBranchEntriesForUpdate.mockResolvedValueOnce({
+            rows: {
+                length: 1,
+                item: () => ({ id: 7, answers: '{}' })
+            }
+        });
+
+        const progressCalls = [];
+        await versioningService.updateProject({
+            onProgress: (progress) => progressCalls.push({ ...progress })
+        });
+
+        expect(databaseSelectService.countEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a');
+        expect(databaseSelectService.countBranchEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a', 'branch_input_ref');
+
+        //initial tick renders the full modal ui at load (form name and
+        //totals), then per-chunk ticks while the form migrates (forms line
+        //stays on the form in progress), then the forms-completed tick
+        //closes the form
+        expect(progressCalls).toEqual([
+            { formIndex: 0, formsTotal: 1, formRef: 'form_ref_a', formName: 'Form A', entriesDone: 0, entriesTotal: 0 },
+            { formIndex: 0, formsTotal: 1, formRef: 'form_ref_a', formName: 'Form A', entriesDone: 2, entriesTotal: 6 },
+            { formIndex: 0, formsTotal: 1, formRef: 'form_ref_a', formName: 'Form A', entriesDone: 3, entriesTotal: 6 },
+            { formIndex: 1, formsTotal: 1, formRef: 'form_ref_a', formName: 'Form A', entriesDone: 3, entriesTotal: 6 }
+        ]);
+    });
+
+    it('skips the entry scan for forms with no new inputs and reports them as checked', async () => {
+        //new structure identical to the previous one: no ref is new, so no
+        //entry can change and the scan would be pure waste
+        const structure = {
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['old_input'],
+                    group: [],
+                    branch: {}
+                }
+            },
+            inputs: {
+                old_input: { data: { ref: 'old_input', type: 'text' } }
+            }
+        };
+        projectModel.loadExtraStructure(structure);
+        webService.getProject.mockResolvedValue({
+            data: {
+                meta: {
+                    project_extra: structure,
+                    project_mapping: {},
+                    project_stats: { structure_last_updated: '2024-01-02' }
+                }
+            }
+        });
+        databaseSelectService.countEntriesForUpdate.mockResolvedValue({
+            rows: { length: 1, item: () => ({ total: 3 }) }
+        });
+
+        const progressCalls = [];
+        await versioningService.updateProject({
+            onProgress: (progress) => progressCalls.push({ ...progress })
+        });
+
+        //no scan, no writes for the unchanged form
+        expect(databaseSelectService.selectEntriesForUpdate).not.toHaveBeenCalled();
+        expect(databaseUpdateService.updateEntriesAnswers).not.toHaveBeenCalled();
+        //its rows are reported as checked so the progress bar completes
+        expect(progressCalls).toEqual([
+            { formIndex: 0, formsTotal: 1, formRef: 'form_ref_a', formName: 'Form A', entriesDone: 0, entriesTotal: 0 },
+            { formIndex: 1, formsTotal: 1, formRef: 'form_ref_a', formName: 'Form A', entriesDone: 3, entriesTotal: 3 }
+        ]);
     });
 
     it('rejects a structure whose question regex is malformed', async () => {
@@ -875,10 +1003,9 @@ describe('versioningService.selectAndUpdateEntries()', () => {
         expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith(
             'test-ref', 'form_ref_a', 'branch_input_ref', 0, 2
         );
-        expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledWith(
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledWith(
             'branch_entries',
-            7,
-            JSON.stringify({ branch_child_input: { answer: '' } })
+            [{ id: 7, answers: JSON.stringify({ branch_child_input: { answer: '' } }) }]
         );
     });
 
@@ -914,11 +1041,10 @@ describe('versioningService.selectAndUpdateEntries()', () => {
         expect(databaseSelectService.selectBranchEntriesForUpdate).toHaveBeenCalledWith(
             'test-ref', 'form_ref_a', 'branch_populated', 0, 2
         );
-        expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledTimes(1);
-        expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledWith(
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledTimes(1);
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledWith(
             'branch_entries',
-            2,
-            JSON.stringify({ branch_child_input_b: { answer: '' } })
+            [{ id: 2, answers: JSON.stringify({ branch_child_input_b: { answer: '' } }) }]
         );
     });
 
@@ -956,10 +1082,93 @@ describe('versioningService.selectAndUpdateEntries()', () => {
         //chunked cursor read from the start, then branches (none here)
         expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenCalledTimes(1);
         expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenCalledWith('test-ref', 'form_ref_a', 0, 2);
-        expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledWith(
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledWith(
             'entries',
-            5,
-            JSON.stringify({ new_input: { answer: '' } })
+            [{ id: 5, answers: JSON.stringify({ new_input: { answer: '' } }) }]
+        );
+    });
+
+    it('skips branches whose inputs the update did not introduce', async () => {
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['new_input'],
+                    group: [],
+                    branch: { old_branch: ['old_branch_input'] }
+                }
+            },
+            inputs: {
+                new_input: { data: { ref: 'new_input', type: 'text' } },
+                old_branch_input: { data: { ref: 'old_branch_input', type: 'text' } }
+            }
+        });
+        //the previous structure already knows the branch input: only new_input is new
+        versioningService.previousProjectStructure = {
+            inputs: { old_branch_input: { data: { ref: 'old_branch_input' } } }
+        };
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValue({
+            rows: {
+                length: 1,
+                item: () => ({ id: 3, answers: '{}' })
+            }
+        });
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
+
+        //parent entries are migrated, the untouched branch is not scanned
+        expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenCalledTimes(1);
+        expect(databaseSelectService.selectBranchEntriesForUpdate).not.toHaveBeenCalled();
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledWith(
+            'entries',
+            [{ id: 3, answers: JSON.stringify({ new_input: { answer: '' } }) }]
+        );
+    });
+
+    it('keeps scanning the chunk when an entry already holds every new ref', async () => {
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['new_input'],
+                    group: [],
+                    branch: {}
+                }
+            },
+            inputs: {
+                new_input: { data: { ref: 'new_input', type: 'text' } }
+            }
+        });
+        //first entry was migrated by a previous (failed) attempt, second was not;
+        //then the chunk walk exhausts
+        databaseSelectService.selectEntriesForUpdate
+            .mockResolvedValueOnce({
+                rows: {
+                    length: 2,
+                    item: (i) => [
+                        { id: 1, answers: JSON.stringify({ new_input: { answer: 'kept' } }) },
+                        { id: 2, answers: '{}' }
+                    ][i]
+                }
+            })
+            .mockResolvedValueOnce({ rows: { length: 0 } });
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
+
+        //entry 1 is left untouched, entry 2 is still migrated: an unchanged
+        //entry must not abandon the rest of the chunk
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledTimes(1);
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledWith(
+            'entries',
+            [{ id: 2, answers: JSON.stringify({ new_input: { answer: '' } }) }]
         );
     });
 
@@ -1004,8 +1213,21 @@ describe('versioningService.selectAndUpdateEntries()', () => {
         expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenCalledTimes(2);
         expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenNthCalledWith(1, 'test-ref', 'form_ref_a', 0, 2);
         expect(databaseSelectService.selectEntriesForUpdate).toHaveBeenNthCalledWith(2, 'test-ref', 'form_ref_a', 2, 2);
-        //all three rows migrated
-        expect(databaseUpdateService.updateEntryAnswers).toHaveBeenCalledTimes(3);
+        //all three rows migrated: one batched write per chunk
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledTimes(2);
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenNthCalledWith(
+            1,
+            'entries',
+            [
+                { id: 1, answers: JSON.stringify({ new_input: { answer: '' } }) },
+                { id: 2, answers: JSON.stringify({ new_input: { answer: '' } }) }
+            ]
+        );
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenNthCalledWith(
+            2,
+            'entries',
+            [{ id: 3, answers: JSON.stringify({ new_input: { answer: '' } }) }]
+        );
     });
 });
 

@@ -179,5 +179,40 @@ export const databaseUpdateService = {
         ];
 
         return await this.updateRows(query, params);
+    },
+
+    //Batch the answers updates of one migration chunk into a single
+    //transaction (mirrors databaseInsertService.insertEntries): one
+    //begin/commit per chunk instead of per row
+    updateEntriesAnswers(table, updates) {
+
+        switch (table) {
+            case PARAMETERS.BRANCH_ENTRIES_TABLE:
+                table = PARAMETERS.BRANCH_ENTRIES_TABLE;
+                break;
+            default:
+                table = PARAMETERS.ENTRIES_TABLE;
+        }
+
+        const query = 'UPDATE ' + table + ' SET answers=? WHERE id=?';
+        const paramsList = updates.map((update) => [update.answers, update.id]);
+        const dbStore = useDBStore();
+
+        return new Promise((resolve, reject) => {
+            function _onError(tx, error) {
+                console.log('*** ' + query + '--------------------***');
+                console.log(error);
+                reject(error);
+            }
+
+            dbStore.db.transaction(function (tx) {
+                paramsList.forEach((params) => {
+                    tx.executeSql(query, params, function () {
+                    }, _onError);
+                });
+            }, _onError, function () {
+                resolve();
+            });
+        });
     }
 };

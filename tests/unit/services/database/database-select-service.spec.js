@@ -163,6 +163,30 @@ describe('databaseSelectService', () => {
             expect(rowsToList(second).map((row) => row.entry_uuid)).toEqual(['local']);
         });
 
+        it('countEntriesForUpdate matches the rows selectEntriesForUpdate pages through', async () => {
+            seedEntry(db, { entry_uuid: 'remote', is_remote: PARAMETERS.REMOTE_CODES.IS });
+            seedEntry(db, { entry_uuid: 'local', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+            seedEntry(db, { entry_uuid: 'other-form', form_ref: 'other-form', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+
+            //page the select to exhaustion, then compare with the count:
+            //the two queries must agree or update progress never completes
+            const seen = [];
+            let lastId = 0;
+            while (true) {
+                const chunk = await databaseSelectService.selectEntriesForUpdate(PROJECT_REF, FORM_REF, lastId, 1);
+                if (chunk.rows.length === 0) {
+                    break;
+                }
+                seen.push(chunk.rows.item(0).entry_uuid);
+                lastId = chunk.rows.item(0).id;
+            }
+
+            const count = await databaseSelectService.countEntriesForUpdate(PROJECT_REF, FORM_REF);
+
+            expect(count.rows.item(0).total).toBe(seen.length);
+            expect(seen).toEqual(['remote', 'local']);
+        });
+
         it('selectEntryUuids returns only the form uuids, remote included', async () => {
             seedEntry(db, { entry_uuid: 'local', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
             seedEntry(db, { entry_uuid: 'remote', is_remote: PARAMETERS.REMOTE_CODES.IS });
@@ -309,6 +333,28 @@ describe('databaseSelectService', () => {
             const second = await databaseSelectService.selectBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input', lastId, 10);
 
             expect(rowsToList(second).map((row) => row.entry_uuid)).toEqual(['local-branch']);
+        });
+
+        it('countBranchEntriesForUpdate matches the rows selectBranchEntriesForUpdate pages through', async () => {
+            seedBranchEntry(db, { entry_uuid: 'remote-branch', owner_input_ref: 'input', is_remote: PARAMETERS.REMOTE_CODES.IS });
+            seedBranchEntry(db, { entry_uuid: 'local-branch', owner_input_ref: 'input', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+            seedBranchEntry(db, { entry_uuid: 'other-owner', owner_input_ref: 'other-input', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+
+            const seen = [];
+            let lastId = 0;
+            while (true) {
+                const chunk = await databaseSelectService.selectBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input', lastId, 1);
+                if (chunk.rows.length === 0) {
+                    break;
+                }
+                seen.push(chunk.rows.item(0).entry_uuid);
+                lastId = chunk.rows.item(0).id;
+            }
+
+            const count = await databaseSelectService.countBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input');
+
+            expect(count.rows.item(0).total).toBe(seen.length);
+            expect(seen).toEqual(['remote-branch', 'local-branch']);
         });
 
         it('selectBranchEntryUuids returns only the uuids, optionally for one branch input', async () => {
