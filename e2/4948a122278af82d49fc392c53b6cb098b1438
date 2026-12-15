@@ -1,0 +1,20 @@
+tests/unit/pages/Entries.spec.js
+  h_2231ff2aa93473 317-454
+tests/unit/services/database/database-select-service.spec.js
+  h_2231ff2aa93473 149,154-155,157-163,299,304-309,311
+tests/unit/services/entry/entries-list-service.spec.js
+  h_2231ff2aa93473 15-17,109-147
+tests/unit/services/utilities/versioning-service.spec.js
+  h_2231ff2aa93473 74-75,178-179,863,876,912,915,924-1009
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e24948a122278af82d49fc392c53b6cb098b1438",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
