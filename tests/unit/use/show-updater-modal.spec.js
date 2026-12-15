@@ -4,6 +4,7 @@ import { modalController } from '@ionic/vue';
 import ModalProjectUpdater from '@/components/modals/ModalProjectUpdater.vue';
 import { showUpdaterModal, cleanupUpdateModal } from '@/use/project/show-updater-modal.js';
 import { useRootStore } from '@/stores/root-store';
+import { projectModel } from '@/models/project-model';
 
 vi.mock('@ionic/vue', () => ({
     modalController: {
@@ -22,8 +23,7 @@ describe('showUpdaterModal()', () => {
         vi.clearAllMocks();
     });
 
-    it('presents the SFC default export (which carries the compiled render) with the given title', async () => {
-        const present = vi.fn().mockResolvedValue();
+    it('presents the SFC default export (which carries the compiled render) with the given title', async () => {        const present = vi.fn().mockResolvedValue();
         modalController.create.mockResolvedValue({ present });
         const rootStore = useRootStore();
 
@@ -43,12 +43,37 @@ describe('showUpdaterModal()', () => {
         expect(rootStore.isProjectUpdateModalActive).toBe(true);
     });
 
+    it('seeds the progress state with the current first form name', async () => {
+        const present = vi.fn().mockResolvedValue();
+        modalController.create.mockResolvedValue({ present });
+        projectModel.loadExtraStructure({
+            project: { details: { slug: 'test-project', ref: 'test-ref' }, forms: ['form_ref_a'] },
+            forms: {
+                form_ref_a: { details: { name: 'Form A' }, inputs: [], group: [], branch: {} }
+            },
+            inputs: {}
+        });
+
+        await showUpdaterModal('Updating project');
+
+        const rootStore = useRootStore();
+        //the divider must never be empty on the first frame: the updated
+        //structure's name arrives later and corrects this best-effort seed
+        expect(rootStore.progressUpdate).toEqual({
+            total: 0,
+            done: 0,
+            formName: 'Form A',
+            entriesDone: 0,
+            entriesTotal: 0
+        });
+    });
+
     it('dismisses the modal and resets the shared updater state on cleanup', async () => {
         const rootStore = useRootStore();
         const dismiss = vi.fn().mockResolvedValue();
         rootStore.isProjectUpdating = true;
         rootStore.isProjectUpdateModalActive = true;
-        rootStore.progressUpdate = { total: 4, done: 2 };
+        rootStore.progressUpdate = { total: 4, done: 2, formName: 'Form A', entriesDone: 10, entriesTotal: 20 };
         rootStore.updateDone = true;
 
         await cleanupUpdateModal({ modal: { dismiss } });
@@ -56,7 +81,7 @@ describe('showUpdaterModal()', () => {
         expect(dismiss).toHaveBeenCalledTimes(1);
         expect(rootStore.isProjectUpdating).toBe(false);
         expect(rootStore.isProjectUpdateModalActive).toBe(false);
-        expect(rootStore.progressUpdate).toEqual({ total: 0, done: 0 });
+        expect(rootStore.progressUpdate).toEqual({ total: 0, done: 0, formName: '', entriesDone: 0, entriesTotal: 0 });
         expect(rootStore.updateDone).toBe(false);
     });
 

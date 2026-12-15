@@ -51,7 +51,13 @@ export async function updateLocalProject() {
     try {
         await versioningService.updateProject({
             onProgress: (progress) => {
-                rootStore.progressUpdate = { total: progress.formsTotal, done: progress.formIndex };
+                rootStore.progressUpdate = {
+                    total: progress.formsTotal,
+                    done: progress.formIndex,
+                    formName: progress.formName,
+                    entriesDone: progress.entriesDone,
+                    entriesTotal: progress.entriesTotal
+                };
             }
         });
     } catch (error) {

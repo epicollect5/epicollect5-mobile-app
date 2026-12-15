@@ -9,11 +9,18 @@
       height: 10px;
     }
   }
+  .updater-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .updater-separator {
+    height: 1px;
+    margin: 8px 16px;
+    background-color: var(--ion-color-light-shade);
+  }
   .updater-body {
-    min-height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    display: block;
   }
   .updater-done {
     display: block;
