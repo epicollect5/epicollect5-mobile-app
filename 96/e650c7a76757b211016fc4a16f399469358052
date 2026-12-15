@@ -1,0 +1,28 @@
+tests/unit/components/questions/Dropzone.spec.js
+  h_2231ff2aa93473 17-21
+tests/unit/components/questions/QuestionBranch.spec.js
+  h_2231ff2aa93473 291,312-313
+tests/unit/pages/Entries.spec.js
+  h_2231ff2aa93473 516-538
+tests/unit/scripts/check-diagnostic-modules.spec.js
+  h_2231ff2aa93473 1-63
+tests/unit/services/database/database-update-service.spec.js
+  h_2231ff2aa93473 193-262
+tests/unit/services/entries-download-service.spec.js
+  h_2231ff2aa93473 730-756
+tests/unit/upload-data-service.spec.js
+  h_2231ff2aa93473 37,42,68,76,102,110,136,144,170,178,204,212,238,246,272,280,306,314,340,348,374,382,408,416,442,450
+tests/unit/use/update-local-project.spec.js
+  h_2231ff2aa93473 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "96e650c7a76757b211016fc4a16f399469358052",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
