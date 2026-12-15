@@ -268,6 +268,13 @@ export default {
         rootStore.hierarchyNavigation = [];
       }
       const form = projectModel.getExtraForm(activeForm.formRef);
+      // setActiveForm and this read are separated by awaits (counts, query):
+      // a model destroyed mid-flight (back press during the post-update
+      // reload) resolves the form to {} here, which would crash inside
+      // formModel.initialise — fail into the caller's catch instead
+      if (!form.details) {
+        throw new Error(`Cannot load entries list: unknown formRef '${activeForm.formRef}' for project '${state.projectRef}'`);
+      }
       formModel.initialise(form);
       state.hasLoadedForm = true;
       bookmarkStore.bookmarkId = activeForm.bookmarkId;
@@ -329,6 +336,11 @@ export default {
         state.hasLoadedForm = false;
         state.parentEntryUuid = '';
         state.parentFormRef = '';
+        // Hold the load guard across the whole reload: cleanupUpdateModal
+        // already cleared isProjectUpdating, so without this a back press
+        // between the rebase and the reload would run goBack() ->
+        // projectModel.destroy() while the list below is still in flight
+        state.isFetching = true;
         state.formRef = projectModel.getFirstFormRef();
         rootStore.routeParams = {...rootStore.routeParams, formRef: state.formRef};
         rootStore.hierarchyNavigation = [];

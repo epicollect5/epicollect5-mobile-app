@@ -454,10 +454,14 @@ export const databaseSelectService = {
 
         return await this.getRows(query, params);
     },
-    async selectEntriesForUpdate(projectRef, formRef) {
+    //Entries for project update: local AND remote rows, read in keyset-cursor
+    //chunks (id > lastId) so thousands of downloaded entries never sit in
+    //memory at once. No OFFSET: it scans from the start every page and shifts
+    //if rows change mid-migration; the cursor cannot skip or repeat a row.
+    async selectEntriesForUpdate(projectRef, formRef, lastId, chunkSize) {
         const query = 'SELECT id, entry_uuid, title, synced, can_edit, is_remote, answers, created_at ' +
-            'FROM entries WHERE project_ref = ? AND form_ref = ? AND is_remote = 0';
-        return await this.getRows(query, [projectRef, formRef]);
+            'FROM entries WHERE project_ref = ? AND form_ref = ? AND id > ? ORDER BY id ASC LIMIT ?';
+        return await this.getRows(query, [projectRef, formRef, lastId, chunkSize]);
     },
     //Select only the entry uuids of a form: used to clean up stale entries
     //without loading their (potentially large) answers
@@ -604,11 +608,13 @@ export const databaseSelectService = {
 
         return await this.getRows(query, params);
     },
-    async selectBranchEntriesForUpdate(projectRef, formRef, ownerInputRef) {
+    //Branch entries for project update: same keyset-cursor chunking as above,
+    //remote rows included so downloaded branches gain new inputs too.
+    async selectBranchEntriesForUpdate(projectRef, formRef, ownerInputRef, lastId, chunkSize) {
         const query = 'SELECT id, entry_uuid, title, synced, can_edit, answers ' +
             'FROM branch_entries WHERE project_ref = ? AND form_ref = ? ' +
-            'AND owner_input_ref = ? AND is_remote = 0';
-        return await this.getRows(query, [projectRef, formRef, ownerInputRef]);
+            'AND owner_input_ref = ? AND id > ? ORDER BY id ASC LIMIT ?';
+        return await this.getRows(query, [projectRef, formRef, ownerInputRef, lastId, chunkSize]);
     },
     //Select only the branch entry uuids of a form (optionally for a single
     //branch input): used to clean up stale entries without loading their answers

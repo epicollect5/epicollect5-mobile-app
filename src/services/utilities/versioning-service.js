@@ -370,10 +370,21 @@ export const versioningService = {
 
         return new Promise((resolve, reject) => {
 
-            //Select the entries to update
+            //Select the entries to update, one keyset-cursor chunk at a time,
+            //so thousands of downloaded entries never sit in memory at once
             function _selectEntries () {
 
-                databaseSelectService.selectEntriesForUpdate(projectModel.getProjectRef(), formRef).then(
+                _selectEntryChunk(0);
+            }
+
+            function _selectEntryChunk (lastId) {
+
+                databaseSelectService.selectEntriesForUpdate(
+                    projectModel.getProjectRef(),
+                    formRef,
+                    lastId,
+                    PARAMETERS.ENTRIES_UPDATE_CHUNK_SIZE
+                ).then(
                     function (response) {
 
                         if (response.rows.length > 0) {
@@ -382,16 +393,23 @@ export const versioningService = {
                             inputs = form.inputs;
                             inputRefs = self.getInputRefs(inputs, groupInputs);
 
-                            // Update these form entries then move on to its branches
+                            // Update this chunk, then move on to the next chunk or,
+                            // once the last (short) chunk is done, to the branches
                             self.updateEntries(PARAMETERS.ENTRIES_TABLE, response, inputRefs).then(
-                                _selectBranches,
+                                function () {
+                                    if (response.rows.length < PARAMETERS.ENTRIES_UPDATE_CHUNK_SIZE) {
+                                        _selectBranches();
+                                    } else {
+                                        _selectEntryChunk(response.rows.item(response.rows.length - 1).id);
+                                    }
+                                },
                                 function () {
                                     reject();
                                 });
                         } else {
-                            // A form can hold only downloaded (remote) parent entries and
-                            // still have local branch entries hanging off them, so branches
-                            // must be migrated independently of the parent entries
+                            // No entries for this form, but branch entries can still
+                            // hang off a missing parent, so branches must be migrated
+                            // independently of the parent entries
                             _selectBranches();
                         }
                     },
@@ -416,18 +434,29 @@ export const versioningService = {
             }
 
             /**
-             * Select the branch entries to update
+             * Select the branch entries to update, one keyset-cursor chunk at a time
              *
              * @param branchIndex
              */
             function selectBranchEntries (branchIndex) {
+
+                _selectBranchChunk(branchIndex, 0);
+            }
+
+            function _selectBranchChunk (branchIndex, lastId) {
 
                 console.log('branch: ' + branchIndex);
                 const currentBranch = branchInputs[branchIndex];
                 const currentBranchRef = currentBranch.ref;
 
                 // Select the branch entries for this owner_input_ref (branch ref)
-                databaseSelectService.selectBranchEntriesForUpdate(projectModel.getProjectRef(), formRef, currentBranchRef).then(
+                databaseSelectService.selectBranchEntriesForUpdate(
+                    projectModel.getProjectRef(),
+                    formRef,
+                    currentBranchRef,
+                    lastId,
+                    PARAMETERS.ENTRIES_UPDATE_CHUNK_SIZE
+                ).then(
                     function (response) {
 
                         if (response.rows.length > 0) {
@@ -436,17 +465,22 @@ export const versioningService = {
                             inputs = currentBranch.inputs;
                             inputRefs = self.getInputRefs(inputs, groupInputs);
 
-                            // Update these entries then move on to next branch input
+                            // Update this chunk, then move on to the next chunk or,
+                            // once the last (short) chunk is done, to the next branch input
                             self.updateEntries(PARAMETERS.BRANCH_ENTRIES_TABLE, response, inputRefs).then(
                                 function () {
-                                    _selectNextBranch(branchIndex);
+                                    if (response.rows.length < PARAMETERS.ENTRIES_UPDATE_CHUNK_SIZE) {
+                                        _selectNextBranch(branchIndex);
+                                    } else {
+                                        _selectBranchChunk(branchIndex, response.rows.item(response.rows.length - 1).id);
+                                    }
                                 },
                                 function () {
                                     reject();
                                 });
                         } else {
-                            // No local branch entries for this branch input: keep walking,
-                            // later branch inputs can still hold local entries
+                            // No branch entries for this input (in this chunk): keep walking,
+                            // later branch inputs can still hold entries
                             _selectNextBranch(branchIndex);
                         }
                     },

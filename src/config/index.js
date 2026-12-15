@@ -325,6 +325,7 @@ export const PARAMETERS = {
     },
 
     ENTRIES_REMOTE_PER_PAGE: 250,//this for the remote entries download
+    ENTRIES_UPDATE_CHUNK_SIZE: 100,//rows per chunk when migrating entries on project update
     ENTRIES_PER_PAGE: 25,//Entries
     ANSWERS_PER_PAGE: 25,//EntriesView
     POSSIBLE_ANSWERS_PER_PAGE: 25,
