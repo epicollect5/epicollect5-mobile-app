@@ -261,10 +261,11 @@ describe('versioningService.updateProject()', () => {
     });
 
     it('credits unchanged-branch entries as checked so the form finishes at its full total', async () => {
-        //the update adds a top-level input but the existing branch keeps only
-        //refs that already exist: its 100 branch entries are counted in the
-        //total, never scanned, and must still be credited as done
-        versioningService.previousProjectStructure = {
+        //the update adds a top-level input (new_input) but the existing
+        //branch keeps only refs that already exist: its 100 branch entries
+        //are counted in the total, never scanned, and must still be credited
+        //as done — without hiding a skipped parent migration
+        const oldStructure = {
             project: {
                 details: { slug: 'test-project', ref: 'test-ref' },
                 forms: ['form_ref_a']
@@ -282,7 +283,11 @@ describe('versioningService.updateProject()', () => {
                 old_branch_input: { data: { ref: 'old_branch_input', type: 'text' } }
             }
         };
-        projectModel.loadExtraStructure({
+        //the model holds the old structure: updateProject captures
+        //previousProjectStructure from it, like the real flow
+        projectModel.loadExtraStructure(oldStructure);
+
+        const newStructure = {
             project: {
                 details: { slug: 'test-project', ref: 'test-ref' },
                 forms: ['form_ref_a']
@@ -300,30 +305,11 @@ describe('versioningService.updateProject()', () => {
                 old_branch_input: { data: { ref: 'old_branch_input', type: 'text' } },
                 new_input: { data: { ref: 'new_input', type: 'text' } }
             }
-        });
-
+        };
         webService.getProject.mockResolvedValue({
             data: {
                 meta: {
-                    project_extra: {
-                        project: {
-                            details: { slug: 'test-project', ref: 'test-ref' },
-                            forms: ['form_ref_a']
-                        },
-                        forms: {
-                            form_ref_a: {
-                                details: { name: 'Form A' },
-                                inputs: ['old_input', 'new_input'],
-                                group: [],
-                                branch: { branch_input_ref: ['old_branch_input'] }
-                            }
-                        },
-                        inputs: {
-                            old_input: { data: { ref: 'old_input', type: 'text' } },
-                            old_branch_input: { data: { ref: 'old_branch_input', type: 'text' } },
-                            new_input: { data: { ref: 'new_input', type: 'text' } }
-                        }
-                    },
+                    project_extra: newStructure,
                     project_mapping: {},
                     project_stats: { structure_last_updated: '2024-01-02' }
                 }
@@ -351,6 +337,13 @@ describe('versioningService.updateProject()', () => {
 
         //the unchanged branch is never scanned
         expect(databaseSelectService.selectBranchEntriesForUpdate).not.toHaveBeenCalled();
+
+        //the parent entry did get migrated: its write holds the default
+        //answer for the new input, so 101/101 is not hiding a skipped scan
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledWith(
+            'entries',
+            [{ id: 1, answers: JSON.stringify({ new_input: { answer: '' } }) }]
+        );
 
         //the branch rows are credited upfront: the form closes at 101/101
         //instead of finishing at 1/101 with the modal stuck below 100%
@@ -847,6 +840,9 @@ describe('versioningService.updateProject()', () => {
         webService.getProject.mockResolvedValue({
             data: {
                 meta: {
+                    //the replacement structure differs from the old one (it
+                    //adds new_input): a regression that skips the structure
+                    //restore would leave the new input loaded and fail below
                     project_extra: {
                         project: {
                             details: { slug: 'test-project', ref: 'test-ref' },
@@ -855,11 +851,13 @@ describe('versioningService.updateProject()', () => {
                         forms: {
                             form_ref_a: {
                                 details: { name: 'Form A' },
-                                inputs: [],
+                                inputs: ['new_input'],
                                 branch: {}
                             }
                         },
-                        inputs: {}
+                        inputs: {
+                            new_input: { data: { ref: 'new_input', type: 'text' } }
+                        }
                     },
                     project_mapping: {},
                     project_stats: { structure_last_updated: '2024-01-01' }
@@ -874,7 +872,21 @@ describe('versioningService.updateProject()', () => {
         databaseSelectService.countEntriesForUpdate.mockRejectedValueOnce(countError);
 
         await expect(versioningService.updateProject()).rejects.toBe(countError);
-        expect(projectModel.getProjectExtra().project.forms).toEqual(['form_ref_a']);
+        //the complete old structure is restored, not just mappings/last_updated
+        expect(projectModel.getProjectExtra()).toEqual({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: [],
+                    branch: {}
+                }
+            },
+            inputs: {}
+        });
         expect(projectModel.getProjectMappings()).toEqual(previousMapping);
         expect(projectModel.getLastUpdated()).toBe('2023-01-01');
         expect(databaseUpdateService.updateProject).not.toHaveBeenCalled();
