@@ -1,12 +1,12 @@
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, afterEach } from 'vitest';
 
 //the engine is WASM: stub it so the cache, its cleanup and its failure path
 //can all be observed
 const { compiledHandles, engineState, deviceState, createPCRE2Mock, rollbarCritical } = vi.hoisted(() => {
     const compiledHandles = [];
     const engineState = { fail: false, attempts: 0 };
-    //non-iOS-18.5 by default, so the init-failure reporting test below is unaffected
-    const deviceState = { platform: 'android', osVersion: '14' };
+    //non-iOS by default, so the init-failure reporting test below is unaffected
+    const deviceState = { platform: 'android' };
     const createPCRE2Mock = async () => {
         engineState.attempts++;
         if (engineState.fail) {
@@ -60,10 +60,13 @@ async function loadService () {
     engineState.fail = false;
     engineState.attempts = 0;
     deviceState.platform = 'android';
-    deviceState.osVersion = '14';
     rollbarCritical.mockClear();
     return import('@/services/validation/regex-service');
 }
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
 
 function patternName (index) {
     return '^answer_' + index + '$';
@@ -160,15 +163,15 @@ describe('regexService pattern cache', () => {
         consoleWarnSpy.mockRestore();
     });
 
-    it('does not report an initialisation failure on iOS 18.5, but still latches and throws', async () => {
+    it('does not report an initialisation failure on iOS when WebAssembly is missing (Lockdown Mode)', async () => {
         const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const { regexService, RegexEngineUnavailableError } = await loadService();
         deviceState.platform = 'ios';
-        deviceState.osVersion = '18.5';
+        //Lockdown Mode runs the WebView without the JIT: JavaScriptCore omits
+        //the WebAssembly global, and no API exposes the mode itself
+        vi.stubGlobal('WebAssembly', undefined);
         engineState.fail = true;
 
-        //iOS 18.5 is a dead version: its realms report the WebAssembly global
-        //missing, which is a device defect we chose to ignore (rollbar only)
         await expect(regexService.isAvailable()).resolves.toBe(false);
         await expect(regexService.isAvailable()).resolves.toBe(false);
         expect(rollbarCritical).not.toHaveBeenCalled();
@@ -184,14 +187,13 @@ describe('regexService pattern cache', () => {
         consoleWarnSpy.mockRestore();
     });
 
-    it('still reports an initialisation failure on other iOS versions', async () => {
+    it('reports an initialisation failure on iOS when WebAssembly is available', async () => {
         const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const { regexService } = await loadService();
         deviceState.platform = 'ios';
-        deviceState.osVersion = '18.6';
         engineState.fail = true;
 
-        //suppression is version-exact: 18.6 must still page on a genuine defect
+        //a missing global without Lockdown Mode is a WebKit defect: page on it
         await expect(regexService.isAvailable()).resolves.toBe(false);
 
         expect(rollbarCritical).toHaveBeenCalledTimes(1);

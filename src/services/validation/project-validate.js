@@ -3,7 +3,7 @@ import { STRINGS } from '@/config/strings';
 import { useRootStore } from '@/stores/root-store';
 import { notificationService } from '@/services/notification-service';
 import { rollbarService } from '@/services/utilities/rollbar-service';
-import { regexService, RegexEngineUnavailableError } from '@/services/validation/regex-service';
+import { regexService, RegexEngineUnavailableError, isWebAssemblyAvailable } from '@/services/validation/regex-service';
 
 //question and pattern come from the project definition: never inject them raw
 function escapeHtml (value) {
@@ -115,10 +115,27 @@ export const projectValidate = {
         const details = shown.map((invalidRegex) => '"' + escapeHtml(invalidRegex.question) + '" (' + escapeHtml(invalidRegex.regex) + ')').join('<br>');
 
         if (definiteInvalid.length === 0) {
-            rollbarService.criticalWithContext('project import: pattern unverifiable without PCRE2', {
-                project,
-                invalidRegexes
-            });
+            //Lockdown Mode runs the iOS WebView without the JIT, so WebAssembly
+            //is missing: a deliberate device configuration the user can undo by
+            //allowing the app, not a defect to page on. There is no API exposing
+            //Lockdown Mode, so the missing global is the signal (see regex-service)
+            const lockdownMode = rootStore.device.platform === PARAMETERS.IOS && !isWebAssemblyAvailable();
+
+            if (!lockdownMode) {
+                rollbarService.criticalWithContext('project import: pattern unverifiable without PCRE2', {
+                    project,
+                    invalidRegexes
+                });
+            }
+
+            if (lockdownMode) {
+                await notificationService.showDismissAlert(
+                    labels.lockdown_mode_regex + '<br><br>' + details,
+                    labels.warning,
+                    PARAMETERS.LOCKDOWN_MODE_DOCS_URL
+                );
+                return;
+            }
 
             await notificationService.showDismissAlert(
                 unverifiableLabel + '<br><br>' + details,
