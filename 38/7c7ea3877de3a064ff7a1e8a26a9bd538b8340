@@ -1,0 +1,16 @@
+docs/ARCHITECTURE.md
+  h_2231ff2aa93473 54,56,58,60,62-65,67-69,550
+docs/known-review-false-positives.md
+  h_2231ff2aa93473 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "387c7ea3877de3a064ff7a1e8a26a9bd538b8340",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
