@@ -55,7 +55,7 @@ Known platform defects that force a deliberate exception in the app. They are no
 
 **Symptom.** A WKWebView realm can report the `WebAssembly` global as missing (`Can't find variable: WebAssembly`). The bundled PCRE2 engine then cannot instantiate, so regex validation is skipped for the whole session: import validation classifies patterns as `engine-unavailable`, and answers are accepted without regex evaluation (see *Answer Regex Evaluation*).
 
-**Causes.** iOS provides WebAssembly only through the JIT. Lockdown Mode (iOS 16+) disables JIT compilation by design, so on any iOS version with it enabled the global is missing; iOS 18.5 WKWebView realms reported it missing without Lockdown Mode too. There is no API exposing Lockdown Mode to web content or to the app, so the missing global is the only signal available.
+**Causes.** iOS provides WebAssembly only through the JIT. Lockdown Mode (iOS 16+) disables JIT compilation by design, so on any iOS version with it enabled the global is missing; iOS 18.5 WKWebView realms have also been reported to lose the global. There is no API exposing Lockdown Mode to web content or to the app, so the missing global is the only signal available.
 
 **What the app does.** It treats `platform === ios && typeof WebAssembly === 'undefined'` as the Lockdown Mode proxy:
 
@@ -67,6 +67,8 @@ Known platform defects that force a deliberate exception in the app. They are no
 The user can undo it by turning Lockdown Mode off or allowing Epicollect5 under *Allowed Apps* (Settings → Privacy & Security → Lockdown Mode); once the global is back, everything behaves normally.
 
 **Scope.** The suppression is keyed on the missing `WebAssembly` global on iOS, never on the OS version, and it must not be widened to Android or to failures where WebAssembly is present: those are defects and must be reported. Since Lockdown Mode cannot be detected directly, a WebKit defect that removes only the global on iOS is indistinguishable from Lockdown Mode and is not reported either: that is the accepted cost of the proxy. Do not reintroduce a version-exact exception.
+
+**Platforms not covered.** The proxy is scoped to `platform === ios`. An iOS PWA reports `platform === pwa`, and macOS has Lockdown Mode too, which disables JIT in Safari: those realms keep the generic alert and the Rollbar reports. This is deliberately out of scope for now.
 
 ## High-Level Architecture
 
