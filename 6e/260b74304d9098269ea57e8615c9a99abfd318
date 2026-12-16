@@ -1,0 +1,20 @@
+src/services/validation/project-validate.js
+  h_2231ff2aa93473 6,118-138
+src/services/validation/regex-service.js
+  h_2231ff2aa93473 34-44,110-115,117-118
+tests/unit/validation/project-validate.spec.js
+  h_2231ff2aa93473 29-31,40,42,55,78,409-503
+tests/unit/validation/regex-service.spec.js
+  h_2231ff2aa93473 1,8-9,67-70,166,170-172,190,196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6e260b74304d9098269ea57e8615c9a99abfd318",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
