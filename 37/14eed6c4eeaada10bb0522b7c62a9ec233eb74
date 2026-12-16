@@ -1,0 +1,16 @@
+src/services/database/database-update-service.js
+  h_2231ff2aa93473 11-14,16-17,207-211,213-214
+tests/unit/services/database/database-update-service.spec.js
+  h_2231ff2aa93473 263-295
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3714eed6c4eeaada10bb0522b7c62a9ec233eb74",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
