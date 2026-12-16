@@ -255,8 +255,17 @@ export const versioningService = {
                     }
                 });
                 console.log('successfully updated entries for form: ' + form.formRef);
-            } catch (_) {
+            } catch (error) {
+                // A failed migration must not persist the new version: restore
+                // the in-memory model (structure, mapping, last_updated) so the
+                // next checkProjectVersion() still sees a mismatch and retries.
+                // Completed chunks stay committed: the existing-answer guard in
+                // updateEntry() skips them on the next attempt
                 console.log('failed updated entries for form: ' + form.formRef);
+                projectModel.loadExtraStructure(this.previousProjectStructure);
+                projectModel.loadMappings(previousMapping);
+                projectModel.setLastUpdated(previousLastUpdated);
+                throw error;
             }
             if (onProgress) {
                 onProgress({
@@ -588,8 +597,8 @@ export const versioningService = {
                                         _selectEntryChunk(response.rows.item(response.rows.length - 1).id);
                                     }
                                 },
-                                function () {
-                                    reject();
+                                function (error) {
+                                    reject(error);
                                 });
                         } else {
                             // No entries for this form, but branch entries can still
@@ -598,8 +607,8 @@ export const versioningService = {
                             _selectBranches();
                         }
                     },
-                    function () {
-                        reject();
+                    function (error) {
+                        reject(error);
                     });
             }
 
@@ -664,8 +673,8 @@ export const versioningService = {
                                         _selectBranchChunk(branchIndex, response.rows.item(response.rows.length - 1).id);
                                     }
                                 },
-                                function () {
-                                    reject();
+                                function (error) {
+                                    reject(error);
                                 });
                         } else {
                             // No branch entries for this input (in this chunk): keep walking,
@@ -673,8 +682,8 @@ export const versioningService = {
                             _selectNextBranch(branchIndex);
                         }
                     },
-                    function () {
-                        reject();
+                    function (error) {
+                        reject(error);
                     });
             }
 
@@ -719,9 +728,18 @@ export const versioningService = {
                 try {
                     entryAnswers = JSON.parse(entry.answers);
                 } catch (e) {
-                    console.log('failed');
-                    reject(e);
-                    return;
+                    // A malformed row (legacy data, a NULL answers column) must
+                    // not block the project update forever: skip it and keep
+                    // migrating the rest of the chunk
+                    console.log('skipping entry ' + entry.id + ': invalid answers JSON');
+                    continue;
+                }
+
+                // JSON.parse can return a non-object (null, a string, a number),
+                // and updateEntry needs an object to look input refs up
+                if (entryAnswers === null || typeof entryAnswers !== 'object') {
+                    console.log('skipping entry ' + entry.id + ': answers is not an object');
+                    continue;
                 }
 
                 // Loop and compare the input refs to the answer input refs

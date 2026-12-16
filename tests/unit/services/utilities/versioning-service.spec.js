@@ -1118,6 +1118,139 @@ describe('versioningService.updateProject()', () => {
         expect(databaseSelectService.selectDistinctFormRefs).toHaveBeenCalled();
         expect(downloadFileService.downloadProjectLogo).not.toHaveBeenCalled();
     });
+
+    it('restores the model and keeps the previous version when a chunk write fails', async () => {
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['old_input'],
+                    group: [],
+                    branch: {}
+                }
+            },
+            inputs: {
+                old_input: { data: { ref: 'old_input', type: 'text' } }
+            }
+        });
+        projectModel.setLastUpdated('2023-01-01');
+
+        webService.getProject.mockResolvedValue({
+            data: {
+                meta: {
+                    project_extra: {
+                        project: {
+                            details: { slug: 'test-project', ref: 'test-ref' },
+                            forms: ['form_ref_a']
+                        },
+                        forms: {
+                            form_ref_a: {
+                                details: { name: 'Form A' },
+                                inputs: ['old_input', 'new_input'],
+                                group: [],
+                                branch: {}
+                            }
+                        },
+                        inputs: {
+                            old_input: { data: { ref: 'old_input', type: 'text' } },
+                            new_input: { data: { ref: 'new_input', type: 'text' } }
+                        }
+                    },
+                    project_mapping: {},
+                    project_stats: { structure_last_updated: '2024-01-01' }
+                }
+            }
+        });
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValueOnce({
+            rows: {
+                length: 1,
+                item: () => ({ id: 1, answers: '{}' })
+            }
+        });
+
+        const writeError = new Error('write db error');
+        databaseUpdateService.updateEntriesAnswers.mockRejectedValueOnce(writeError);
+
+        await expect(versioningService.updateProject()).rejects.toBe(writeError);
+
+        //the old structure/mapping/version stay in the model, so the next
+        //checkProjectVersion() sees the mismatch and retries
+        expect(projectModel.getProjectExtra().forms.form_ref_a.inputs).toEqual(['old_input']);
+        expect(projectModel.getLastUpdated()).toBe('2023-01-01');
+        //the new version is never persisted, and cleanup is not attempted
+        expect(databaseUpdateService.updateProject).not.toHaveBeenCalled();
+        expect(databaseSelectService.selectDistinctFormRefs).not.toHaveBeenCalled();
+        expect(downloadFileService.downloadProjectLogo).not.toHaveBeenCalled();
+    });
+
+    it('restores the model and keeps the previous version when a branch chunk write fails', async () => {
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: [],
+                    group: [],
+                    branch: { branch_input_ref: ['old_branch_input'] }
+                }
+            },
+            inputs: {
+                old_branch_input: { data: { ref: 'old_branch_input', type: 'text' } }
+            }
+        });
+        projectModel.setLastUpdated('2023-01-01');
+
+        webService.getProject.mockResolvedValue({
+            data: {
+                meta: {
+                    project_extra: {
+                        project: {
+                            details: { slug: 'test-project', ref: 'test-ref' },
+                            forms: ['form_ref_a']
+                        },
+                        forms: {
+                            form_ref_a: {
+                                details: { name: 'Form A' },
+                                inputs: [],
+                                group: [],
+                                branch: { branch_input_ref: ['old_branch_input', 'new_branch_input'] }
+                            }
+                        },
+                        inputs: {
+                            old_branch_input: { data: { ref: 'old_branch_input', type: 'text' } },
+                            new_branch_input: { data: { ref: 'new_branch_input', type: 'text' } }
+                        }
+                    },
+                    project_mapping: {},
+                    project_stats: { structure_last_updated: '2024-01-01' }
+                }
+            }
+        });
+        //no parent entries: the flow moves straight to the branch chunks
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValueOnce({ rows: { length: 0 } });
+        databaseSelectService.selectBranchEntriesForUpdate.mockResolvedValueOnce({
+            rows: {
+                length: 1,
+                item: () => ({ id: 9, answers: '{}' })
+            }
+        });
+
+        const writeError = new Error('branch write db error');
+        databaseUpdateService.updateEntriesAnswers.mockRejectedValueOnce(writeError);
+
+        await expect(versioningService.updateProject()).rejects.toBe(writeError);
+
+        expect(projectModel.getProjectExtra().forms.form_ref_a.branch.branch_input_ref).toEqual(['old_branch_input']);
+        expect(projectModel.getLastUpdated()).toBe('2023-01-01');
+        expect(databaseUpdateService.updateProject).not.toHaveBeenCalled();
+    });
 });
 
 describe('versioningService.selectAndUpdateEntries()', () => {
@@ -1395,6 +1528,84 @@ describe('versioningService.selectAndUpdateEntries()', () => {
             'entries',
             [{ id: 3, answers: JSON.stringify({ new_input: { answer: '' } }) }]
         );
+    });
+
+    it('rejects with the select error so the caller can stop the update', async () => {
+        loadStructure({});
+        const selectError = new Error('select db error');
+        databaseSelectService.selectEntriesForUpdate.mockRejectedValueOnce(selectError);
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).rejects.toBe(selectError);
+    });
+
+    it('skips a row with invalid answers JSON and migrates the rest of the chunk', async () => {
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['new_input'],
+                    group: [],
+                    branch: {}
+                }
+            },
+            inputs: {
+                new_input: { data: { ref: 'new_input', type: 'text' } }
+            }
+        });
+        databaseSelectService.selectEntriesForUpdate
+            .mockResolvedValueOnce({
+                rows: {
+                    length: 2,
+                    item: (i) => [
+                        { id: 1, answers: 'not json' },
+                        { id: 2, answers: '{}' }
+                    ][i]
+                }
+            })
+            .mockResolvedValueOnce({ rows: { length: 0 } });
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
+
+        //the malformed row does not abort the chunk: the valid one is written
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledTimes(1);
+        expect(databaseUpdateService.updateEntriesAnswers).toHaveBeenCalledWith(
+            'entries',
+            [{ id: 2, answers: JSON.stringify({ new_input: { answer: '' } }) }]
+        );
+    });
+
+    it('skips a row whose answers parse to null', async () => {
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['new_input'],
+                    group: [],
+                    branch: {}
+                }
+            },
+            inputs: {
+                new_input: { data: { ref: 'new_input', type: 'text' } }
+            }
+        });
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValueOnce({
+            rows: {
+                length: 1,
+                item: () => ({ id: 4, answers: 'null' })
+            }
+        });
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
+
+        expect(databaseUpdateService.updateEntriesAnswers).not.toHaveBeenCalled();
     });
 });
 
