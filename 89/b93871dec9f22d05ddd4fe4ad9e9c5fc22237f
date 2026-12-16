@@ -1,0 +1,14 @@
+tests/unit/use/show-updater-modal.spec.js
+  h_2231ff2aa93473 25-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "89b93871dec9f22d05ddd4fe4ad9e9c5fc22237f",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
