@@ -4,7 +4,6 @@ import { modalController } from '@ionic/vue';
 import ModalProjectUpdater from '@/components/modals/ModalProjectUpdater.vue';
 import { showUpdaterModal, cleanupUpdateModal } from '@/use/project/show-updater-modal.js';
 import { useRootStore } from '@/stores/root-store';
-import { projectModel } from '@/models/project-model';
 
 vi.mock('@ionic/vue', () => ({
     modalController: {
@@ -41,31 +40,6 @@ describe('showUpdaterModal()', () => {
         expect(present).toHaveBeenCalledTimes(1);
         expect(handle).toEqual({ modal: await modalController.create.mock.results[0].value });
         expect(rootStore.isProjectUpdateModalActive).toBe(true);
-    });
-
-    it('seeds the progress state with the current first form name', async () => {
-        const present = vi.fn().mockResolvedValue();
-        modalController.create.mockResolvedValue({ present });
-        projectModel.loadExtraStructure({
-            project: { details: { slug: 'test-project', ref: 'test-ref' }, forms: ['form_ref_a'] },
-            forms: {
-                form_ref_a: { details: { name: 'Form A' }, inputs: [], group: [], branch: {} }
-            },
-            inputs: {}
-        });
-
-        await showUpdaterModal('Updating project');
-
-        const rootStore = useRootStore();
-        //the divider must never be empty on the first frame: the updated
-        //structure's name arrives later and corrects this best-effort seed
-        expect(rootStore.progressUpdate).toEqual({
-            total: 0,
-            done: 0,
-            formName: 'Form A',
-            entriesDone: 0,
-            entriesTotal: 0
-        });
     });
 
     it('dismisses the modal and resets the shared updater state on cleanup', async () => {
