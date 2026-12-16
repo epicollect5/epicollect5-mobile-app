@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-// scripts/ is outside src/, so the `@` alias does not reach it.
+/*
+ * False positive (review): scripts/ is outside src/ and no alias reaches it, so the relative import is required — by design. See docs/known-review-false-positives.md
+ * (`tests/unit/scripts/check-diagnostic-modules.spec.js`, findDiagnosticModuleDrift import).
+ */
 import { findDiagnosticModuleDrift } from '../../../scripts/check-diagnostic-modules.js';
 
 const configXml = (value) => `<widget>

@@ -594,6 +594,10 @@ export const versioningService = {
                                     if (response.rows.length < PARAMETERS.ENTRIES_UPDATE_CHUNK_SIZE) {
                                         _selectBranches();
                                     } else {
+                                        /*
+                                         * False positive (review): keyset cursor is ascending and exclusive, no row can be skipped — by design. See docs/known-review-false-positives.md
+                                         * (`src/services/utilities/versioning-service.js`, `_selectEntryChunk / _selectBranchChunk` keyset cursor advance).
+                                         */
                                         _selectEntryChunk(response.rows.item(response.rows.length - 1).id);
                                     }
                                 },
@@ -670,6 +674,10 @@ export const versioningService = {
                                     if (response.rows.length < PARAMETERS.ENTRIES_UPDATE_CHUNK_SIZE) {
                                         _selectNextBranch(branchIndex);
                                     } else {
+                                        /*
+                                         * False positive (review): keyset cursor is ascending and exclusive, no row can be skipped — by design. See docs/known-review-false-positives.md
+                                         * (`src/services/utilities/versioning-service.js`, `_selectEntryChunk / _selectBranchChunk` keyset cursor advance).
+                                         */
                                         _selectBranchChunk(branchIndex, response.rows.item(response.rows.length - 1).id);
                                     }
                                 },

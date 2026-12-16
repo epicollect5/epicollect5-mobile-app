@@ -103,3 +103,15 @@ Findings that look like defects but are by design. The review workflow (`docs/wo
   Reported as: "Both wrapper scripts now launch gradle-wrapper.jar with -jar, but the unchanged JAR's manifest has no Main-Class. Every wrapper command therefore fails with 'no main manifest attribute' before Gradle starts. This also affects android/gradlew.bat."
 
   Why it is by design: the wrapper JAR is regenerated together with the scripts (`./gradlew wrapper --gradle-version 9.8.2 --distribution-type all`), so the committed JAR's manifest contains `Main-Class: org.gradle.wrapper.GradleWrapperMain` and packages that class; the JAR at this revision differs from master's old one, which lacked the entry. `./gradlew assembleDebug` and `assembleRelease` both succeed. The finding comes from a diff view that hides the binary JAR change. No code comment is kept in `gradlew`: Gradle regenerates the scripts and the JAR as a unit.
+
+- **The relative import of a `scripts/` module in its spec is required because no alias reaches `scripts/`** (`tests/unit/scripts/check-diagnostic-modules.spec.js`, `findDiagnosticModuleDrift` import)
+
+  Reported as: "Line 3 adds a relative import. The comment on Line 2 does not provide an exception. Use an alias-qualified path that resolves the same script, and keep these tests bound to the actual implementation. As per coding guidelines, 'Always import via the @ alias; do not add relative paths (../ or ./)'."
+
+  Why it is by design: `scripts/` is outside `src/`, and the configured aliases are `@` → `src/` and (test-only) `@/helpers` → `tests/helpers/`; no alias resolves `scripts/check-diagnostic-modules.js` without adding a new project-wide alias just for this spec. The relative import keeps the test bound to the actual script, and the `@`-alias guideline covers source imports, not a script that lives outside the aliased tree.
+
+- **Keyset chunking cannot skip a row: the cursor is the last row of an ascending, exclusive page** (`src/services/utilities/versioning-service.js`, `_selectEntryChunk / _selectBranchChunk` keyset cursor advance)
+
+  Reported as: "Do both keyset selectors guarantee ascending id order and an exclusive id > lastId cursor? The selectors use the last returned row as the next cursor. With IDs 10, 20 and 30, a first chunk of [30,20] would leave ID 10 unmigrated."
+
+  Why it is by design: both selectors (`selectEntriesForUpdate` and `selectBranchEntriesForUpdate` in `src/services/database/database-select-service.js`) use `id > ? ORDER BY id ASC LIMIT ?`, and `id` is an `INTEGER PRIMARY KEY` (unique rowid alias) on both tables, so each page is strictly ascending and the exclusive cursor can neither repeat nor skip a row: with IDs 10, 20, 30 the pages are [10, 20] then [30] (or one page of three), and a [30, 20] first chunk would require `ORDER BY id DESC`, which neither query has. A short page provably means no rows past the cursor, so the `rows.length < chunkSize` termination is correct too. The migration only rewrites `answers` in place, never inserts rows or changes `id`, so no row can appear behind the cursor mid-run.
