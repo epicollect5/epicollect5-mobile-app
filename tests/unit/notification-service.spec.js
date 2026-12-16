@@ -844,16 +844,18 @@ describe('notificationService tests', () => {
                 return setTimeout(() => callback(now), 0);
             });
 
-            await notificationService.showNativeLoader();
-            await notificationService.hideNativeLoader();
+            try {
+                await notificationService.showNativeLoader();
+                await notificationService.hideNativeLoader();
 
-            //2 paint frames + 4 settle frames (baseline, then 3 frames 33.3 ms
-            //apart): without the 30 Hz tolerance the streak never builds and
-            //this runs to the timeout instead
-            expect(rafCount).toBe(6);
-            expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
-
-            rafStub.mockRestore();
+                //2 paint frames + 4 settle frames (baseline, then 3 frames 33.3 ms
+                //apart): without the 30 Hz tolerance the streak never builds and
+                //this runs to the timeout instead
+                expect(rafCount).toBe(6);
+                expect(mocks.nativeLoaderHideAllMock).toHaveBeenCalledTimes(1);
+            } finally {
+                rafStub.mockRestore();
+            }
         });
 
         it('hides the loader when the WebView stops delivering frames', async () => {
