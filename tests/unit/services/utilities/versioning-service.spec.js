@@ -98,6 +98,17 @@ describe('versioningService.updateProject()', () => {
         rootStore.language = 'en';
         projectModel.destroy();
         vi.clearAllMocks();
+        //clearAllMocks keeps implementations (and queued once values) from
+        //earlier tests: reset the mocks tests customise, then restore the
+        //shared defaults
+        databaseSelectService.selectEntriesForUpdate.mockReset();
+        databaseSelectService.selectBranchEntriesForUpdate.mockReset();
+        databaseSelectService.countEntriesForUpdate.mockReset();
+        databaseSelectService.countBranchEntriesForUpdate.mockReset();
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValue({ rows: { length: 0 } });
+        databaseSelectService.selectBranchEntriesForUpdate.mockResolvedValue({ rows: { length: 0 } });
+        databaseSelectService.countEntriesForUpdate.mockResolvedValue({ rows: { length: 1, item: () => ({ total: 0 }) } });
+        databaseSelectService.countBranchEntriesForUpdate.mockResolvedValue({ rows: { length: 1, item: () => ({ total: 0 }) } });
         databaseSelectService.selectEntryUuids.mockResolvedValue({ rows: { length: 0 } });
         databaseSelectService.selectBranchEntryUuids.mockResolvedValue({ rows: { length: 0 } });
         utilsService.hasInternetConnection.mockResolvedValue(true);
@@ -1259,7 +1270,10 @@ describe('versioningService.selectAndUpdateEntries()', () => {
         setActivePinia(createPinia());
         vi.clearAllMocks();
         versioningService.previousProjectStructure = { inputs: {} };
-        //default: no local entries and no local branch entries
+        //default: no local entries and no local branch entries (reset first:
+        //clearAllMocks keeps implementations and queued once values)
+        databaseSelectService.selectEntriesForUpdate.mockReset();
+        databaseSelectService.selectBranchEntriesForUpdate.mockReset();
         databaseSelectService.selectEntriesForUpdate.mockResolvedValue({ rows: { length: 0 } });
         databaseSelectService.selectBranchEntriesForUpdate.mockResolvedValue({ rows: { length: 0 } });
     });
