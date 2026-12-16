@@ -1,0 +1,18 @@
+src/components/modals/ModalProjectUpdater.vue
+  h_2231ff2aa93473 38,114,116,130
+src/config/strings.js
+  h_2231ff2aa93473 260,558,856,1154,1452,1750,2048,2346,2644
+tests/unit/components/modals/ModalProjectUpdater.spec.js
+  h_2231ff2aa93473 27,44-46,49-53,65,67-68,70-72,84,86,97,105,115,130-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "252112ee40b10ba7a6235b54d52a44df8397575e",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
