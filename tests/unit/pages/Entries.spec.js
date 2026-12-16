@@ -164,6 +164,58 @@ const mountEntries = () => shallowMount(Entries, {
     }
 });
 
+//shared setup for the post-update window tests: the reload after a project
+//update stays pending so the rebase between setActiveForm and the reload
+//landing is observable. resolveReload is returned as a function because it
+//is assigned only when the reload starts
+const setUpPendingPostUpdateReload = async () => {
+    const rootStore = useRootStore();
+    rootStore.routeParams = { projectRef: 'p1', formRef: 'form-child' };
+    rootStore.hierarchyNavigation = [{ parentEntryUuid: 'p', parentEntryName: 'P' }];
+    projectModel.hasInitialised.mockReturnValueOnce(false);
+    databaseSelectService.selectProject.mockResolvedValueOnce({
+        rows: { length: 1, item: () => ({ projectRef: 'p1' }) }
+    });
+    updateLocalProject.mockResolvedValueOnce(true);
+
+    const childForm = {
+        formRef: 'form-child',
+        parentEntryUuid: 'parent-entry-uuid',
+        parentEntryName: 'Parent',
+        currentFormName: 'Child',
+        nextFormRef: '',
+        parentFormRef: 'form-parent',
+        parentFormName: 'Parent form',
+        backLabel: 'Parent form',
+        bookmarkId: null,
+        resetHierarchy: false
+    };
+    const firstForm = {...childForm, formRef: 'form-a', parentEntryUuid: '', parentEntryName: '', parentFormRef: '', resetHierarchy: true};
+    entriesListService.setActiveForm.mockImplementation((params) => {
+        return params.formRef === 'form-child' ? {...childForm} : {...firstForm};
+    });
+
+    //the post-update reload stays pending so the rebase window is observable
+    const result = (entries) => ({ entries, branchMediaUuids: [], allMediaUuids: [], hasUnsyncedEntries: false });
+    let resolveReload;
+    fetchEntries.mockImplementation((params) => {
+        if (params.formRef === 'form-child') {
+            return Promise.resolve(result([{ entry_uuid: 'child-entry' }]));
+        }
+        return new Promise((resolve) => {
+            resolveReload = () => resolve(result([{ entry_uuid: 'first-entry' }]));
+        });
+    });
+
+    const wrapper = mountEntries();
+    await flushPromises();
+    await flushPromises();
+    await flushPromises();
+    await flushPromises();
+
+    return { rootStore, wrapper, resolveReload: () => resolveReload() };
+};
+
 describe('Entries page pump', () => {
 
     beforeEach(() => {
@@ -247,48 +299,7 @@ describe('Entries page pump', () => {
         //before updateLocalProject() resolves; the reset then moves formRef to
         //the first form while the parent context still belongs to the viewed
         //(possibly deleted) child form until the reload refills it
-        const rootStore = useRootStore();
-        rootStore.routeParams = { projectRef: 'p1', formRef: 'form-child' };
-        projectModel.hasInitialised.mockReturnValueOnce(false);
-        databaseSelectService.selectProject.mockResolvedValueOnce({
-            rows: { length: 1, item: () => ({ projectRef: 'p1' }) }
-        });
-        updateLocalProject.mockResolvedValueOnce(true);
-
-        const childForm = {
-            formRef: 'form-child',
-            parentEntryUuid: 'parent-entry-uuid',
-            parentEntryName: 'Parent',
-            currentFormName: 'Child',
-            nextFormRef: '',
-            parentFormRef: 'form-parent',
-            parentFormName: 'Parent form',
-            backLabel: 'Parent form',
-            bookmarkId: null,
-            resetHierarchy: false
-        };
-        const firstForm = {...childForm, formRef: 'form-a', parentEntryUuid: '', parentEntryName: '', parentFormRef: '', resetHierarchy: true};
-        entriesListService.setActiveForm.mockImplementation((params) => {
-            return params.formRef === 'form-child' ? {...childForm} : {...firstForm};
-        });
-
-        //the post-update reload stays pending so the rebase window is observable
-        const result = (entries) => ({ entries, branchMediaUuids: [], allMediaUuids: [], hasUnsyncedEntries: false });
-        let resolveReload;
-        fetchEntries.mockImplementation((params) => {
-            if (params.formRef === 'form-child') {
-                return Promise.resolve(result([{ entry_uuid: 'child-entry' }]));
-            }
-            return new Promise((resolve) => {
-                resolveReload = () => resolve(result([{ entry_uuid: 'first-entry' }]));
-            });
-        });
-
-        const wrapper = mountEntries();
-        await flushPromises();
-        await flushPromises();
-        await flushPromises();
-        await flushPromises();
+        const { rootStore, wrapper, resolveReload } = await setUpPendingPostUpdateReload();
 
         //inside the window: first form already set, update flags already
         //cleared, and the previous child form's parent context is gone
@@ -318,49 +329,7 @@ describe('Entries page pump', () => {
         //cleanupUpdateModal clears isProjectUpdating before the reload
         //finishes: without the isFetching guard a back press here would run
         //goBack() -> projectModel.destroy() while the list is in flight
-        const rootStore = useRootStore();
-        rootStore.routeParams = { projectRef: 'p1', formRef: 'form-child' };
-        rootStore.hierarchyNavigation = [{ parentEntryUuid: 'p', parentEntryName: 'P' }];
-        projectModel.hasInitialised.mockReturnValueOnce(false);
-        databaseSelectService.selectProject.mockResolvedValueOnce({
-            rows: { length: 1, item: () => ({ projectRef: 'p1' }) }
-        });
-        updateLocalProject.mockResolvedValueOnce(true);
-
-        const childForm = {
-            formRef: 'form-child',
-            parentEntryUuid: 'parent-entry-uuid',
-            parentEntryName: 'Parent',
-            currentFormName: 'Child',
-            nextFormRef: '',
-            parentFormRef: 'form-parent',
-            parentFormName: 'Parent form',
-            backLabel: 'Parent form',
-            bookmarkId: null,
-            resetHierarchy: false
-        };
-        const firstForm = {...childForm, formRef: 'form-a', parentEntryUuid: '', parentEntryName: '', parentFormRef: '', resetHierarchy: true};
-        entriesListService.setActiveForm.mockImplementation((params) => {
-            return params.formRef === 'form-child' ? {...childForm} : {...firstForm};
-        });
-
-        //the post-update reload stays pending so the rebase window is observable
-        const result = (entries) => ({ entries, branchMediaUuids: [], allMediaUuids: [], hasUnsyncedEntries: false });
-        let resolveReload;
-        fetchEntries.mockImplementation((params) => {
-            if (params.formRef === 'form-child') {
-                return Promise.resolve(result([{ entry_uuid: 'child-entry' }]));
-            }
-            return new Promise((resolve) => {
-                resolveReload = () => resolve(result([{ entry_uuid: 'first-entry' }]));
-            });
-        });
-
-        const wrapper = mountEntries();
-        await flushPromises();
-        await flushPromises();
-        await flushPromises();
-        await flushPromises();
+        const { rootStore, wrapper, resolveReload } = await setUpPendingPostUpdateReload();
 
         //inside the window: no update flags, reload still pending
         expect(wrapper.vm.state.isFetching).toBe(true);
@@ -385,49 +354,7 @@ describe('Entries page pump', () => {
         //a back press reaching destroy() before the isFetching guard would
         //wipe the model mid-reload: the reload must land in the catch as a
         //typed error and route back to the projects page (98.7.1 crash)
-        const rootStore = useRootStore();
-        rootStore.routeParams = { projectRef: 'p1', formRef: 'form-child' };
-        rootStore.hierarchyNavigation = [{ parentEntryUuid: 'p', parentEntryName: 'P' }];
-        projectModel.hasInitialised.mockReturnValueOnce(false);
-        databaseSelectService.selectProject.mockResolvedValueOnce({
-            rows: { length: 1, item: () => ({ projectRef: 'p1' }) }
-        });
-        updateLocalProject.mockResolvedValueOnce(true);
-
-        const childForm = {
-            formRef: 'form-child',
-            parentEntryUuid: 'parent-entry-uuid',
-            parentEntryName: 'Parent',
-            currentFormName: 'Child',
-            nextFormRef: '',
-            parentFormRef: 'form-parent',
-            parentFormName: 'Parent form',
-            backLabel: 'Parent form',
-            bookmarkId: null,
-            resetHierarchy: false
-        };
-        const firstForm = {...childForm, formRef: 'form-a', parentEntryUuid: '', parentEntryName: '', parentFormRef: '', resetHierarchy: true};
-        entriesListService.setActiveForm.mockImplementation((params) => {
-            return params.formRef === 'form-child' ? {...childForm} : {...firstForm};
-        });
-
-        //the post-update reload stays pending so the wipe can land mid-flight
-        const result = (entries) => ({ entries, branchMediaUuids: [], allMediaUuids: [], hasUnsyncedEntries: false });
-        let resolveReload;
-        fetchEntries.mockImplementation((params) => {
-            if (params.formRef === 'form-child') {
-                return Promise.resolve(result([{ entry_uuid: 'child-entry' }]));
-            }
-            return new Promise((resolve) => {
-                resolveReload = () => resolve(result([{ entry_uuid: 'first-entry' }]));
-            });
-        });
-
-        const wrapper = mountEntries();
-        await flushPromises();
-        await flushPromises();
-        await flushPromises();
-        await flushPromises();
+        const { wrapper, resolveReload } = await setUpPendingPostUpdateReload();
 
         //simulate the wipe: back navigation destroyed the in-memory model
         //between setActiveForm and updateLocalState (one-shot: the reload's
