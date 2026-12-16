@@ -1,0 +1,14 @@
+tests/unit/pages/Entries.spec.js
+  h_2231ff2aa93473 167-218,302,332,357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "26368b5bf55640e59ac97474e0609fcdd72e0326",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
