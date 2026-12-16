@@ -1,0 +1,20 @@
+src/components/auth/CardLoginDefault.vue
+  h_2231ff2aa93473 94-98,117-130,132-137,139-142
+src/components/modals/ModalPasswordlessSend.vue
+  h_2231ff2aa93473 43,46,65,68,94-97,102-106,109-128,130-147,150-154,158-161
+tests/unit/components/auth/CardLoginDefault.spec.js
+  h_2231ff2aa93473 1-88
+tests/unit/components/modals/ModalPasswordlessSend.spec.js
+  h_2231ff2aa93473 1,5-7,15-17,38-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "57441bab98696ca23e36c9865ccca4bbaf6ce7f7",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
