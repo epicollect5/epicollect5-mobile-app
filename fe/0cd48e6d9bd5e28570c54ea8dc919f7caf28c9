@@ -1,0 +1,16 @@
+src/services/modals/modals-handler-service.js
+  h_2231ff2aa93473 48-55
+tests/unit/services/modals/modals-handler-service.spec.js
+  h_2231ff2aa93473 138-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fe0cd48e6d9bd5e28570c54ea8dc919f7caf28c9",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
