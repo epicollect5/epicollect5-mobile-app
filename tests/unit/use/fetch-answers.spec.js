@@ -49,7 +49,8 @@ vi.mock('@/services/utilities/utils-service', () => {
 vi.mock('@/config/strings', () => ({
     STRINGS: {
         en: {
-            status_codes: {}
+            status_codes: {},
+            entries_errors: 'There are errors in this entry'
         }
     }
 }));
@@ -349,6 +350,42 @@ describe('fetchAnswers', () => {
         expect(state.errors.errors).toEqual([
             expect.objectContaining({code: 'ec5_231', source: BRANCH_REF})
         ]);
+    });
+
+    it('should set the branch media error on the already rendered item object', async () => {
+        entryRow.is_remote = 0;
+        entryRow.answers = {
+            [BRANCH_REF]: {was_jumped: false, answer: {}},
+            [GROUP_REF]: {was_jumped: false},
+            [Q1]: {answer: 'A1', was_jumped: false}
+        };
+
+        let resolveMediaErrorCount;
+        databaseSelectService.countCurrentBranchMediaErrors.mockReturnValue(
+            new Promise((resolve) => {
+                resolveMediaErrorCount = resolve;
+            })
+        );
+
+        const state = buildEntryState();
+        state.inputs = [BRANCH_REF, GROUP_REF];
+
+        fetchAnswers(state, 'en', labels);
+
+        //the branch card is captured by ListAnswers before the count resolves
+        await vi.waitFor(() => {
+            expect(state.items[BRANCH_REF]).toBeDefined();
+        });
+        const branchItem = state.items[BRANCH_REF];
+
+        resolveMediaErrorCount({rows: {length: 1, item: () => ({total: 1})}});
+
+        await vi.waitFor(() => {
+            expect(state.branchesMediaErrors[BRANCH_REF]).toBe(true);
+        });
+
+        expect(state.items[BRANCH_REF]).toBe(branchItem);
+        expect(branchItem.synced_error).toBe('There are errors in this entry');
     });
 });
 

@@ -254,7 +254,11 @@ function _addAnswerToItems(state, inputDetails, index, language) {
     }
 
     function _renderAnswers() {
-        state.items[inputDetails.ref] = {
+        // Update the existing item in place: ListAnswers captures item
+        // references in its paginated chunk, so replacing the object would
+        // leave already rendered cards (e.g. a branch media error) stale.
+        const item = state.items[inputDetails.ref] || {};
+        Object.assign(item, {
             question:
                 inputDetails.type === PARAMETERS.QUESTION_TYPES.README
                     ? utilsService.htmlDecode(inputDetails.question)
@@ -267,7 +271,8 @@ function _addAnswerToItems(state, inputDetails, index, language) {
             type: inputDetails.type,
             synced_error: error,
             can_edit: state.entry.canEdit
-        };
+        });
+        state.items[inputDetails.ref] = item;
     }
 
     //get markup to show project logo in page header
