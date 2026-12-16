@@ -260,4 +260,37 @@ describe('databaseUpdateService', () => {
         expect(first(db, 'SELECT answers FROM entries WHERE id = ?', [secondId]).answers).toBe('{"q1":"original"}');
         consoleSpy.mockRestore();
     });
+
+    it('updateEntriesAnswers rejects with the transaction error when the transaction itself fails', async () => {
+        const transactionError = new Error('commit failed');
+        //transaction-level error callbacks receive the error as the only
+        //argument, unlike statement-level ones which get (tx, error)
+        vi.spyOn(db, 'transaction').mockImplementation((_callback, onError) => {
+            onError(transactionError);
+        });
+        const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {
+        });
+
+        await expect(databaseUpdateService.updateEntriesAnswers(PARAMETERS.ENTRIES_TABLE, [
+            { id: 1, answers: '{}' }
+        ])).rejects.toBe(transactionError);
+
+        consoleSpy.mockRestore();
+    });
+
+    it('updateRows rejects with the transaction error when the transaction itself fails', async () => {
+        const transactionError = new Error('commit failed');
+        //same single-argument callback contract as updateEntriesAnswers
+        vi.spyOn(db, 'transaction').mockImplementation((_callback, onError) => {
+            onError(transactionError);
+        });
+        const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {
+        });
+
+        await expect(
+            databaseUpdateService.updateEntrySynced('entry-1', PARAMETERS.SYNCED_CODES.SYNCED)
+        ).rejects.toBe(transactionError);
+
+        consoleSpy.mockRestore();
+    });
 });

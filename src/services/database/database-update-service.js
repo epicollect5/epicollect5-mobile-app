@@ -8,9 +8,13 @@ export const databaseUpdateService = {
         return new Promise((resolve, reject) => {
 
             function _onError(tx, error) {
+                // Transaction-level errors arrive as the only argument,
+                // statement-level ones as (tx, error): keep the real error
+                // either way, or a failed transaction rejects with undefined
+                const dbError = error || (tx && !tx.executeSql ? tx : new Error('update failed'));
                 console.log('*** ' + query + '--------------------***');
-                console.log(error);
-                reject(error);
+                console.log(dbError);
+                reject(dbError);
             }
 
             dbStore.db.transaction(function (tx) {
@@ -200,9 +204,14 @@ export const databaseUpdateService = {
 
         return new Promise((resolve, reject) => {
             function _onError(tx, error) {
+                // Transaction-level errors arrive as the only argument,
+                // statement-level ones as (tx, error): keep the real error
+                // either way, as insertEntries() does, or a failed transaction
+                // would reject with undefined and read as a success upstream
+                const dbError = error || (tx && !tx.executeSql ? tx : new Error('update failed'));
                 console.log('*** ' + query + '--------------------***');
-                console.log(error);
-                reject(error);
+                console.log(dbError);
+                reject(dbError);
             }
 
             dbStore.db.transaction(function (tx) {
