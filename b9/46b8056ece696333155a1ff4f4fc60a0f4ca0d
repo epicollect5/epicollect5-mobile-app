@@ -1,0 +1,18 @@
+docs/known-review-false-positives.md
+  h_2231ff2aa93473 105-117
+src/services/utilities/versioning-service.js
+  h_2231ff2aa93473 597-600,677-680
+tests/unit/scripts/check-diagnostic-modules.spec.js
+  h_2231ff2aa93473 2-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b946b8056ece696333155a1ff4f4fc60a0f4ca0d",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
