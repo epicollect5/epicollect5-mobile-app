@@ -135,4 +135,30 @@ describe('modalsHandlerService', () => {
             expect(loginDismiss).toHaveBeenCalledTimes(1);
         });
     });
+
+    describe('forget', () => {
+        it('clears a reference only when it still points to the given instance', () => {
+            const modal = setModal('login', async () => true);
+
+            modalsHandlerService.forget('login', {dismiss: vi.fn()});
+
+            expect(modalsHandlerService.modals.login).toBe(modal);
+            expect(modalsHandlerService._presentationOrder).toEqual(['login']);
+
+            modalsHandlerService.forget('login', modal);
+
+            expect(modalsHandlerService.modals.login).toBeNull();
+            expect(modalsHandlerService._presentationOrder).toEqual([]);
+        });
+
+        it('does not clear an instance re-presented after the dismissed one', () => {
+            const firstModal = setModal('login', async () => true);
+            const secondModal = setModal('login', async () => true);
+
+            modalsHandlerService.forget('login', firstModal);
+
+            expect(modalsHandlerService.modals.login).toBe(secondModal);
+            expect(modalsHandlerService._presentationOrder).toEqual(['login']);
+        });
+    });
 });
