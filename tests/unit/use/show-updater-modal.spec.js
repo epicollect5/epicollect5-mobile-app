@@ -22,7 +22,8 @@ describe('showUpdaterModal()', () => {
         vi.clearAllMocks();
     });
 
-    it('presents the SFC default export (which carries the compiled render) with the given title', async () => {        const present = vi.fn().mockResolvedValue();
+    it('presents the SFC default export (which carries the compiled render) with the given title', async () => {
+        const present = vi.fn().mockResolvedValue();
         modalController.create.mockResolvedValue({ present });
         const rootStore = useRootStore();
 
