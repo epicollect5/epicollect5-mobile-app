@@ -1,0 +1,16 @@
+src/use/answers/fetch-answers.js
+  h_2231ff2aa93473 257-261,274-275
+tests/unit/use/fetch-answers.spec.js
+  h_2231ff2aa93473 52-53,354-389
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0e83d5dfa1604b10e6bd90ac4df8bf279ca84677",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
