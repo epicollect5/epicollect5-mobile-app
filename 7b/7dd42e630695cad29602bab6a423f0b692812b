@@ -1,0 +1,16 @@
+src/services/utilities/rollbar-service.js
+  h_2231ff2aa93473 67,110-137,248-252
+tests/unit/services/utilities/rollbar-service.spec.js
+  h_2231ff2aa93473 144-154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7b7dd42e630695cad29602bab6a423f0b692812b",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
