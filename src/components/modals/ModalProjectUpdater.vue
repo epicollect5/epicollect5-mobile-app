@@ -29,19 +29,21 @@
           name="crescent">
       </ion-spinner>
       <div class="progress-update animate__animated animate__fadeIn">
+        <ion-item lines="none">
+          <ion-label class="ion-text-center ion-text-nowrap updater-label">
+            <strong>{{ entriesDisplay }} {{ labels.entries_checked }}</strong>
+          </ion-label>
+        </ion-item>
         <ion-progress-bar
             color="primary"
-            :value="progress"
+            :value="entriesProgress"
         >
         </ion-progress-bar>
         <ion-item lines="none">
           <ion-label class="ion-text-center">
-            <strong>{{ percentageDisplay }}</strong>
+            <strong>{{ entriesPercentageDisplay }}</strong>
           </ion-label>
         </ion-item>
-        <strong>
-          <p>{{ statusDisplay }}</p>
-        </strong>
       </div>
     </div>
     <div v-else class="animate__animated animate__fadeIn">
@@ -109,26 +111,31 @@ const ModalProjectUpdater = {
       isDone: computed(() => {
         return rootStore.updateDone === true;
       }),
-      progress: computed(() => {
+      entriesProgress: computed(() => {
         const progress = rootStore.progressUpdate;
-        if (progress.total === 0) {
+        if (progress.entriesTotal === 0) {
           return 0;
         }
-        return progress.done / progress.total;
+        //cap at 99% while updating: the last tick sits at 100% during the
+        //anti-flash hold before the done phase, and a bar parked at 100%
+        //reads as stuck. The done phase replaces the whole modal, so the
+        //true 100% is never shown as a static state
+        return Math.min(progress.entriesDone / progress.entriesTotal, 0.99);
       }),
-      percentageDisplay: computed(() => {
+      entriesPercentageDisplay: computed(() => {
         const progress = rootStore.progressUpdate;
-        if (progress.total === 0) {
+        if (progress.entriesTotal === 0) {
           return '0%';
         }
-        return Math.round((progress.done / progress.total) * 100) + '%';
+        //same 99% cap as the bar: see entriesProgress above
+        return Math.round(Math.min(progress.entriesDone / progress.entriesTotal, 0.99) * 100) + '%';
       }),
-      statusDisplay: computed(() => {
+      entriesDisplay: computed(() => {
         const progress = rootStore.progressUpdate;
-        if (progress.total === 0) {
-          return '';
+        if (progress.entriesTotal === 0) {
+          return '0 / 0';
         }
-        return progress.done + ' / ' + progress.total;
+        return progress.entriesDone + ' / ' + progress.entriesTotal;
       })
     };
     return {
@@ -139,8 +146,7 @@ const ModalProjectUpdater = {
       ...methods,
       ...computedScope,
       checkmark
-    };
-  }
+    };  }
 };
 
 export default ModalProjectUpdater;

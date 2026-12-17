@@ -50,6 +50,16 @@ export const projectModel = {
         return this.project_extra;
     },
     getProjectMappings() {
+        //the server sends the mapping as an array, or (server bug) as an
+        //object keyed by index: normalise to an array for every consumer
+        if (this.mapping && !Array.isArray(this.mapping) && typeof this.mapping === 'object') {
+            const values = Object.values(this.mapping);
+            const isMappingList = values.length > 0
+                && values.every((value) => value && typeof value === 'object' && 'forms' in value);
+            if (isMappingList) {
+                return values;
+            }
+        }
         return this.mapping;
     },
     //Destroy this project model by resetting the attributes

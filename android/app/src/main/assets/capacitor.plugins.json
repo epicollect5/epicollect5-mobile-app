@@ -16,10 +16,6 @@
 		"classpath": "com.capacitorjs.barcodescanner.CapacitorBarcodeScannerPlugin"
 	},
 	{
-		"pkg": "@capacitor/camera",
-		"classpath": "com.capacitorjs.plugins.camera.CameraPlugin"
-	},
-	{
 		"pkg": "@capacitor/clipboard",
 		"classpath": "com.capacitorjs.plugins.clipboard.ClipboardPlugin"
 	},
@@ -96,6 +92,10 @@
 		"classpath": "ee.forgr.plugin.capacitor_zip.CapacitorZipPlugin"
 	},
 	{
+		"pkg": "@epicollect5/capacitor-native-camera",
+		"classpath": "com.capacitorjs.plugins.camera.CameraPlugin"
+	},
+	{
 		"pkg": "@epicollect5/capacitor-native-loader",
 		"classpath": "app.capgo.nativeloader.NativeLoaderPlugin"
 	},
@@ -110,5 +110,9 @@
 	{
 		"pkg": "capacitor-native-settings",
 		"classpath": "nl.raphael.settings.NativeSettingsPlugin"
+	},
+	{
+		"pkg": "@capacitor/android",
+		"classpath": "com.getcapacitor.cordova.CordovaPlugin"
 	}
 ]

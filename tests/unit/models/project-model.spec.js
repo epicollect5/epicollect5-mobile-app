@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { projectModel } from '@/models/project-model.js';
 
 vi.mock('@/stores/root-store', () => ({
@@ -86,5 +86,40 @@ describe('projectModel form refs in order', () => {
         expect(projectModel.getParentFormRef('form-1')).toBe('');
         expect(projectModel.getFormIndex('form-2')).toBe(1);
         expect(projectModel.getFormIndex('unknown')).toBe(0);
+    });
+});
+
+describe('projectModel.getProjectMappings', () => {
+
+    afterEach(() => {
+        projectModel.mapping = {};
+    });
+
+    it('returns an array mapping unchanged', () => {
+        const mapping = [{name: 'default', is_default: true, forms: {}}];
+        projectModel.mapping = mapping;
+        expect(projectModel.getProjectMappings()).toBe(mapping);
+    });
+
+    it('turns an index-keyed object mapping into the array of its entries', () => {
+        const first = {name: 'first', is_default: true, forms: {}, map_index: 0};
+        const second = {name: 'second', is_default: false, forms: {}, map_index: 3};
+        projectModel.mapping = {'0': first, '3': second};
+        expect(projectModel.getProjectMappings()).toEqual([first, second]);
+    });
+
+    it('leaves values that are not a mapping list untouched', () => {
+        //no mapping loaded yet
+        expect(projectModel.getProjectMappings()).toEqual({});
+
+        //legacy single mapping object: must not become a one-item array
+        const legacy = {forms: {form_ref: []}};
+        projectModel.mapping = legacy;
+        expect(projectModel.getProjectMappings()).toBe(legacy);
+
+        //array-like object whose values are not mappings
+        const other = {a: {map_to: 'x'}};
+        projectModel.mapping = other;
+        expect(projectModel.getProjectMappings()).toBe(other);
     });
 });

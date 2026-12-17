@@ -1,9 +1,9 @@
 <template>
-	<ion-list class="answer-list">
+	<ion-list class="answer-list animate__animated animate__fadeIn">
 		<ion-card
 			v-for="(item, index) in state.itemsChunk"
 			:key="index"
-			class="answer-card animate__animated animate__fadeIn"
+			class="answer-card"
 		>
 			<div>
 				<ion-card-header

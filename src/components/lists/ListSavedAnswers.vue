@@ -1,7 +1,7 @@
 <template>
-	<ion-list class="saved-answers-list ion-no-padding">
+	<ion-list class="saved-answers-list ion-no-padding animate__animated animate__fadeIn">
 		<div
-			class="saved-answer-item animate__animated animate__fadeIn"
+			class="saved-answer-item"
 			v-for="(savedAnswer, index) in state.savedAnswersChunk"
 			:key="index"
 			@click="toggleCheckbox(savedAnswer)"

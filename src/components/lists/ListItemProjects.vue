@@ -12,7 +12,7 @@
 			></ion-spinner>
 			<svg
 				v-if="showLockIcon(project)"
-				class="project-lock-icon animate__animated animate__fadeIn"
+				class="project-lock-icon"
 				version="1.1"
 				xmlns="http://www.w3.org/2000/svg"
 				viewBox="0 0 512 512"
@@ -25,9 +25,9 @@
 			</svg>
 			<img
 				v-else
-				class="animate__animated animate__fadeIn"
 				:src="getProjectLogo(project)"
 				@load="onImgLoaded(index)"
+				@error="onImgError($event, index)"
 			>
 		</ion-avatar>
 
@@ -63,6 +63,16 @@ export default {
 			//keep track of which images are loaded
 			onImgLoaded(index) {
 				state.imagesLoaded.push(index);
+			},
+			//a missing/broken logo (e.g. the download failed) never fires
+			//@load, so swap in the placeholder — like getProjectNameMarkup
+			//does on the entry screen — and mark it loaded so the spinner
+			//hides instead of spinning forever over a broken image
+			onImgError(event, index) {
+				if (event.currentTarget.src !== new URL(placeholderLogo, window.location.href).href) {
+					event.currentTarget.src = placeholderLogo;
+				}
+				methods.onImgLoaded(index);
 			},
 			handleSelectedProject(project) {
 				context.emit('project-selected', project);

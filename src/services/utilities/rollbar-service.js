@@ -1,6 +1,7 @@
 import Rollbar from 'rollbar';
 import { Capacitor } from '@capacitor/core';
 import { useRootStore } from '@/stores/root-store';
+import { projectModel } from '@/models/project-model.js';
 
 //https://docs.rollbar.com/docs/rollbarjs-configuration-reference
 //Messages the SDK drops before sending (rollbar `ignoredMessages`: matched
@@ -14,13 +15,13 @@ import { useRootStore } from '@/stores/root-store';
 //Structural conditions (error codes) cannot be expressed here and still need a
 //guard at the callsite.
 const IGNORED_MESSAGES = [
-    // @capacitor/camera: user backed out of the capture app
+    // camera plugin (@epicollect5/capacitor-native-camera): user backed out of the capture app
     'user cancelled photos app',
-    // @capacitor/camera: permission refusal ("User denied access to camera" / "photos")
+    // camera plugin: permission refusal ("User denied access to camera" / "photos")
     'user denied',
     // @capgo/camera-preview, and our own _ensurePermission() throw
     'camera permission denied',
-    // @capacitor/camera: no app handles the capture intent (emulators, tablets
+    // camera plugin: no app handles the capture intent (emulators, tablets
     // with the camera app disabled) — environment limitation, not a code defect
     'unable to resolve camera activity'
 ];
@@ -97,6 +98,21 @@ function _safeStringify(value) {
         } catch (ignored) {
             return '[unserializable]';
         }
+    }
+}
+
+//opaque identifier (not user data) of the project loaded at the time of the
+//report: the one field that says which project a crash happened on. The
+//add-entry crash carried none, so it could not be attributed afterwards.
+//Reads the plain model singleton, so it works before/without pinia; guarded
+//because a half-parsed model throws on the details lookup, and a reporting
+//helper must never be the reason a payload is lost. Empty when no project is
+//loaded: the field is then omitted rather than sent blank
+function _currentProjectRef () {
+    try {
+        return projectModel.hasInitialised() ? projectModel.getProjectRef() : '';
+    } catch (ignored) {
+        return '';
     }
 }
 
@@ -237,6 +253,19 @@ export const rollbarService = {
                 }
             };
             payload.environment = environment;
+            //attribute the report to the project that was loaded when it fired,
+            //for every path including captureUncaught/captureUnhandledRejections
+            //(which have no callsite to attach it): a custom field, never part
+            //of custom.context, which is the fingerprint source
+            try {
+                const projectRef = _currentProjectRef();
+                if (projectRef) {
+                    payload.custom = payload.custom || {};
+                    payload.custom.projectRef = projectRef;
+                }
+            } catch (ignored) {
+                console.log('rollbar project ref skipped');
+            }
             try {
                 const context = payload.custom && payload.custom.context;
                 if (context) {

@@ -1,4 +1,6 @@
+import { PARAMETERS } from '@/config';
 import { rollbarService } from '@/services/utilities/rollbar-service';
+import { useRootStore } from '@/stores/root-store';
 //aliased per build flavour: PWA loads the engine lazily, native bundles it statically
 import { loadPcre2Module } from '@/services/validation/pcre2-module';
 
@@ -95,8 +97,15 @@ function getEngine () {
             engineUnavailable = (engineAttempts >= MAX_ENGINE_ATTEMPTS);
             console.warn('PCRE2 engine unavailable, regex validation is skipped: ' + error.message);
             //every supported device (Android 10+, iOS 16+) has WebAssembly, so a
-            //failure here is a defect, not a device limitation: always report it
-            rollbarService.criticalWithContext('regex: PCRE2 engine init failed', error);
+            //failure here is a defect, not a device limitation: always report it.
+            //Exception: iOS 18.5 WKWebView realms report the WebAssembly global missing
+            //("Can't find variable: WebAssembly") — a dead-version device defect
+            //(rollbar item cc:regex: PCRE2 engine init failed, ios 18.5 only), so on
+            //exactly that version the report is skipped; the warn above still fires.
+            const rootStore = useRootStore();
+            if (!(rootStore.device.platform === PARAMETERS.IOS && rootStore.device.osVersion === '18.5')) {
+                rollbarService.criticalWithContext('regex: PCRE2 engine init failed', error);
+            }
             throw error;
         });
     }

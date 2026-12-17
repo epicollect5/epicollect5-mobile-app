@@ -156,6 +156,7 @@ function createState() {
         wasAttemptedDownload: false,
         isFetching: false,
         promptOpen: false,
+        loadingFormRef: null,
         downloadCache: {}
     };
 }
@@ -629,6 +630,128 @@ describe('entriesDownloadService project version checks', () => {
 
         expect(keepAwakeMocks.acquire).toHaveBeenCalledTimes(1);
         expect(keepAwakeMocks.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('flags the tapped form as loading until the progress modal is presented', async () => {
+        const state = createState();
+        let resolveVersionCheck;
+        versioningService.checkProjectVersion.mockReturnValue(new Promise((resolve) => {
+            resolveVersionCheck = resolve;
+        }));
+        const downloader = createDownloader(state);
+
+        const pending = downloader.downloadEntries('form-a');
+        await flushPromises();
+
+        expect(state.loadingFormRef).toBe('form-a');
+
+        resolveVersionCheck(true);
+        await settleDownload();
+        await pending;
+
+        expect(state.loadingFormRef).toBeNull();
+    });
+
+    it('restores the button once the progress modal is presented', async () => {
+        const state = createState();
+        let loadingFormRefDuringDownload;
+        downloadService.downloadFormEntries.mockImplementation(async () => {
+            loadingFormRefDuringDownload = state.loadingFormRef;
+            return true;
+        });
+        const downloader = createDownloader(state);
+
+        await downloader.downloadEntries('form-a');
+        await settleDownload();
+
+        expect(modalController.create).toHaveBeenCalled();
+        expect(loadingFormRefDuringDownload).toBeNull();
+        expect(state.loadingFormRef).toBeNull();
+    });
+
+    it('clears the loading flag when the version check blocks the download', async () => {
+        const state = createState();
+        versioningService.checkProjectVersion.mockResolvedValue(false);
+        const downloader = createDownloader(state);
+
+        await downloader.downloadEntries('form-a');
+        await settleDownload();
+
+        expect(updateProject).toHaveBeenCalledTimes(1);
+        expect(state.loadingFormRef).toBeNull();
+    });
+
+    it('clears the loading flag when the unsynced entries alert blocks the download', async () => {
+        const state = createState();
+        databaseSelectService.countUnsyncedEntries.mockResolvedValue({
+            rows: {
+                item: () => ({
+                    total_number_of_entries_unsynced: 1,
+                    total_number_of_entries_with_errors: 0,
+                    total_number_of_incomplete_entries: 0
+                })
+            }
+        });
+        const downloader = createDownloader(state);
+
+        await downloader.downloadEntries('form-a');
+        await settleDownload();
+
+        expect(notificationService.showDismissAlert).toHaveBeenCalled();
+        expect(state.loadingFormRef).toBeNull();
+    });
+
+    it('clears the loading flag when the user dismisses the download warning', async () => {
+        const state = createState();
+        state.showWarning = true;
+        notificationService.confirmSingle.mockResolvedValue(false);
+        const downloader = createDownloader(state);
+
+        await downloader.downloadEntries('form-a');
+        await settleDownload();
+
+        expect(notificationService.confirmSingle).toHaveBeenCalled();
+        expect(downloadService.downloadFormEntries).not.toHaveBeenCalled();
+        expect(state.loadingFormRef).toBeNull();
+    });
+
+    it('clears the loading flag when the version check throws', async () => {
+        const state = createState();
+        versioningService.checkProjectVersion.mockRejectedValue(new Error('offline'));
+        const downloader = createDownloader(state);
+
+        await downloader.downloadEntries('form-a');
+        await settleDownload();
+
+        expect(errorsService.handleWebError).toHaveBeenCalled();
+        expect(state.loadingFormRef).toBeNull();
+    });
+
+    it('clears the loading flag when the user dismisses the resume prompt', async () => {
+        const state = createState();
+        state.resumeAvailable['form-a'] = true;
+        let resolvePrompt;
+        notificationService.confirmMultiple.mockReturnValue(new Promise((resolve) => {
+            resolvePrompt = resolve;
+        }));
+        const downloader = createDownloader(state);
+
+        const pending = downloader.downloadEntries('form-a');
+        await flushPromises();
+
+        //the button spin stays while the resume/restart prompt is open
+        expect(notificationService.confirmMultiple).toHaveBeenCalled();
+        expect(state.promptOpen).toBe(true);
+        expect(state.loadingFormRef).toBe('form-a');
+
+        //dismissing the prompt starts no download and restores the button
+        resolvePrompt(undefined);
+        await flushPromises();
+        await pending;
+
+        expect(state.promptOpen).toBe(false);
+        expect(state.loadingFormRef).toBeNull();
+        expect(downloadService.downloadFormEntries).not.toHaveBeenCalled();
     });
 
     it('releases the keep-screen-on lock when a fresh download is blocked by unsynced entries', async () => {

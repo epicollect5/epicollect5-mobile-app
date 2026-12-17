@@ -63,6 +63,20 @@ export const entriesListService = {
             resetHierarchy = true;
         }
 
+        // The guarantee above only holds for an initialised model: a model
+        // destroyed mid-flight (back press during the post-update reload)
+        // makes getFirstFormRef() return '' and getExtraForm() resolve to
+        // {}, so fail with a typed error instead of a TypeError on
+        // form.details.name — the caller's catch handles it and redirects
+        // to the projects page
+        if (!form.details) {
+            const loadedProjectRef = projectModel.hasInitialised() ? projectModel.getProjectRef() : '';
+            const error = new Error(`Cannot resolve active form: unknown formRef '${currentFormRef}' for project '${loadedProjectRef}'`);
+            error.formRef = currentFormRef;
+            error.projectRef = loadedProjectRef;
+            throw error;
+        }
+
         const lastItem = navigation[navigation.length - 1];
         let parentEntryUuid = lastItem ? lastItem.parentEntryUuid : '';
         let parentEntryName = '';

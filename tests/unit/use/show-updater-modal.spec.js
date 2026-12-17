@@ -48,7 +48,7 @@ describe('showUpdaterModal()', () => {
         const dismiss = vi.fn().mockResolvedValue();
         rootStore.isProjectUpdating = true;
         rootStore.isProjectUpdateModalActive = true;
-        rootStore.progressUpdate = { total: 4, done: 2 };
+        rootStore.progressUpdate = { total: 4, done: 2, formName: 'Form A', entriesDone: 10, entriesTotal: 20 };
         rootStore.updateDone = true;
 
         await cleanupUpdateModal({ modal: { dismiss } });
@@ -56,7 +56,7 @@ describe('showUpdaterModal()', () => {
         expect(dismiss).toHaveBeenCalledTimes(1);
         expect(rootStore.isProjectUpdating).toBe(false);
         expect(rootStore.isProjectUpdateModalActive).toBe(false);
-        expect(rootStore.progressUpdate).toEqual({ total: 0, done: 0 });
+        expect(rootStore.progressUpdate).toEqual({ total: 0, done: 0, formName: '', entriesDone: 0, entriesTotal: 0 });
         expect(rootStore.updateDone).toBe(false);
     });
 

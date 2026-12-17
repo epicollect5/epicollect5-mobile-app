@@ -7,13 +7,21 @@ android {
   }
 }
 
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
 apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
+
 dependencies {
+    implementation project(':capacitor-cordova-android')
+    implementation project(':capacitor-cordova-android-plugins')
     implementation project(':capacitor-community-keep-awake')
     implementation project(':capacitor-action-sheet')
     implementation project(':capacitor-app')
     implementation project(':capacitor-barcode-scanner')
-    implementation project(':capacitor-camera')
     implementation project(':capacitor-clipboard')
     implementation project(':capacitor-device')
     implementation project(':capacitor-dialog')
@@ -33,6 +41,7 @@ dependencies {
     implementation project(':capawesome-capacitor-android-edge-to-edge-support')
     implementation project(':capgo-camera-preview')
     implementation project(':capgo-capacitor-zip')
+    implementation project(':epicollect5-capacitor-native-camera')
     implementation project(':epicollect5-capacitor-native-loader')
     implementation project(':epicollect5-capacitor-plugin-theme')
     implementation project(':whiteguru-capacitor-plugin-video-editor')

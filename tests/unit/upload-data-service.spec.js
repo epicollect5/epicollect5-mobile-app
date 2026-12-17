@@ -34,12 +34,12 @@ describe('uploadDataService.handleUploadError()', () => {
         let type = PARAMETERS.ENTRY;
         const errorResponse = {};
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toBeUndefined();
         expect(databaseUpdateService.updateSynced).not.toHaveBeenCalled();
 
         type = PARAMETERS.BRANCH_ENTRY;
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toBeUndefined();
         expect(databaseUpdateService.updateSynced).not.toHaveBeenCalled();
 
@@ -65,7 +65,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -73,7 +73,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -99,7 +99,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -107,7 +107,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -133,7 +133,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -141,7 +141,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -167,7 +167,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -175,7 +175,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -201,7 +201,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -209,7 +209,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -235,7 +235,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -243,7 +243,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -269,7 +269,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -277,7 +277,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -303,7 +303,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -311,7 +311,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -337,7 +337,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -345,7 +345,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -371,7 +371,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -379,7 +379,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -405,7 +405,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -413,7 +413,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -439,7 +439,7 @@ describe('uploadDataService.handleUploadError()', () => {
             }
         };
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );
@@ -447,7 +447,7 @@ describe('uploadDataService.handleUploadError()', () => {
 
         type = PARAMETERS.BRANCH_ENTRY;
 
-        expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
+        await expect(uploadDataService.handleUploadError(type, errorResponse, entryUuid))
             .rejects.toEqual(
                 { data: errorResponse.data }
             );

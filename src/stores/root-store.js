@@ -70,7 +70,10 @@ export const useRootStore = defineStore('RootStore', {
             isProjectUpdateModalActive: false,
             progressUpdate: {
                 total: 0,
-                done: 0
+                done: 0,
+                formName: '',
+                entriesDone: 0,
+                entriesTotal: 0
             },
             updateDone: false,
             ec5LoadingDialog: null,

@@ -41,6 +41,7 @@
 
         <ion-buttons slot="end">
           <ion-button
+              :disabled="!canAddEntry"
               @click="addEntry()"
           >
             <ion-icon
@@ -205,6 +206,10 @@ export default {
       isDebug: PARAMETERS.DEBUG,
       isPWA: rootStore.isPWA,
       isAddingFakeEntries: false,
+      //reactive mirror of "project initialised + active form resolved": the
+      //models are plain non-reactive singletons, so readiness must live here
+      //for the Add button gating to re-evaluate
+      hasLoadedForm: false,
       projectRef: ''
     });
 
@@ -263,7 +268,15 @@ export default {
         rootStore.hierarchyNavigation = [];
       }
       const form = projectModel.getExtraForm(activeForm.formRef);
+      // setActiveForm and this read are separated by awaits (counts, query):
+      // a model destroyed mid-flight (back press during the post-update
+      // reload) resolves the form to {} here, which would crash inside
+      // formModel.initialise — fail into the caller's catch instead
+      if (!form.details) {
+        throw new Error(`Cannot load entries list: unknown formRef '${activeForm.formRef}' for project '${state.projectRef}'`);
+      }
       formModel.initialise(form);
+      state.hasLoadedForm = true;
       bookmarkStore.bookmarkId = activeForm.bookmarkId;
       state.projectName = projectName;
       state.formRef = activeForm.formRef;
@@ -285,6 +298,7 @@ export default {
 
     async function getEntriesPageContent(skipProjectVersionCheck) {
       state.isFetching = true;
+      state.hasLoadedForm = false;
       try {
         const projectRef = state.projectRef;
         const isProjectReady = await checkIfProjectReady(projectRef);
@@ -313,6 +327,20 @@ export default {
         // Post-update drill always restarts from the first form, which is
         // compulsory and always present: the viewed form may be gone and the
         // old hierarchy no longer applies.
+        // Rebase the whole list state atomically: formRef moves to the first
+        // form here, but the parent context is only refreshed by the reload
+        // below (updateLocalState). Between the two, Add is disabled: a
+        // half-rebased state (new formRef, previous child form's
+        // parentEntryUuid/parentFormRef) would set up a new entry as a child
+        // of a parent the update just removed
+        state.hasLoadedForm = false;
+        state.parentEntryUuid = '';
+        state.parentFormRef = '';
+        // Hold the load guard across the whole reload: cleanupUpdateModal
+        // already cleared isProjectUpdating, so without this a back press
+        // between the rebase and the reload would run goBack() ->
+        // projectModel.destroy() while the list below is still in flight
+        state.isFetching = true;
         state.formRef = projectModel.getFirstFormRef();
         rootStore.routeParams = {...rootStore.routeParams, formRef: state.formRef};
         rootStore.hierarchyNavigation = [];
@@ -327,6 +355,7 @@ export default {
       } catch (error) {
         rollbarService.criticalWithContext('Entries list load failed', error);
         state.isFetching = false;
+        state.hasLoadedForm = false;
         await notificationService.hideProgressDialog(0);
         await notificationService.showAlert(STRINGS[language].labels.error);
         if (!projectModel.hasInitialised()) {
@@ -413,18 +442,29 @@ export default {
         });
       },
       async addEntry() {
+        if (!state.hasLoadedForm || state.isFetching || state.isAddingFakeEntries || rootStore.isProjectUpdating || rootStore.isProjectUpdateModalActive) {
+          return;
+        }
+
         rootStore.continueProjectVersionBackgroundCheck = false;
 
         rootStore.queueFilesToDelete = [];
 
-        await notificationService.showProgressDialog(
-            STRINGS[language].labels.wait
-        );
-        entryService.setUpNew(
-            state.formRef,
-            state.parentEntryUuid,
-            state.parentFormRef
-        );
+        try {
+          await notificationService.showProgressDialog(
+              STRINGS[language].labels.wait
+          );
+          entryService.setUpNew(
+              state.formRef,
+              state.parentEntryUuid,
+              state.parentFormRef
+          );
+        } catch (error) {
+          await notificationService.hideProgressDialog(0);
+          rollbarService.criticalWithContext('Add entry failed', error);
+          await notificationService.showAlert(STRINGS[language].labels.error);
+          return;
+        }
 
         rootStore.routeParams = {
           formRef: state.formRef,
@@ -512,6 +552,12 @@ export default {
     });
 
     const computedScope = {
+      //Add entry is enabled only after a successful load initialised the
+      //project and resolved the active form: hasLoadedForm is cleared at the
+      //start of every load and on load failure, never on tap timing
+      canAddEntry: computed(() => {
+        return state.hasLoadedForm && !state.isFetching && !state.isAddingFakeEntries && !rootStore.isProjectUpdating && !rootStore.isProjectUpdateModalActive;
+      }),
       //debug fake-data toolbar: native debug builds only, and never while the
       //list is fetching
       showFakeEntriesToolbar: computed(() => {
