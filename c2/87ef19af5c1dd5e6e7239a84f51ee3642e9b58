@@ -1,0 +1,14 @@
+README.md
+  h_2231ff2aa93473 49-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c287ef19af5c1dd5e6e7239a84f51ee3642e9b58",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
