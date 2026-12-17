@@ -62,3 +62,44 @@ describe('POST requestAccountDeletion()', () => {
     // });
 });
 
+describe('getProjectVersion()', () => {
+
+    beforeEach(() => {
+        setActivePinia(createPinia());
+        axios.mockReset();
+        webService.getHeaders = vi.fn().mockResolvedValue({});
+    });
+
+    it('resolves with the http response on success', async () => {
+        projectModel.getServerUrl = vi.fn().mockReturnValue(PARAMETERS.DEFAULT_SERVER_URL);
+        const response = { data: { data: { attributes: { structure_last_updated: '2026-01-01' } } } };
+        axios.mockResolvedValue(response);
+
+        await expect(webService.getProjectVersion('my-project')).resolves.toEqual(response);
+        expect(axios).toHaveBeenCalledWith({
+            method: 'GET',
+            url: PARAMETERS.DEFAULT_SERVER_URL + PARAMETERS.API.ROUTES.ROOT + PARAMETERS.API.ROUTES.PROJECT_VERSION + 'my-project',
+            headers: {}
+        });
+    });
+
+    it('rejects with the http response when the request fails', async () => {
+        projectModel.getServerUrl = vi.fn().mockReturnValue(PARAMETERS.DEFAULT_SERVER_URL);
+        const response = { data: { errors: [{ code: 'ec5_11' }] } };
+        axios.mockRejectedValue({ response });
+
+        await expect(webService.getProjectVersion('my-project')).rejects.toEqual(response);
+    });
+
+    it('rejects instead of hanging when the server url cannot be resolved', async () => {
+        //no project loaded: projectModel.getServerUrl throws on undefined data.
+        //The throw happens while building the request, after getHeaders resolved:
+        //it must reject the returned promise, not leave it pending forever
+        projectModel.getServerUrl = vi.fn(() => {
+            throw new TypeError('Cannot read properties of undefined (reading \'server_url\')');
+        });
+
+        await expect(webService.getProjectVersion('my-project')).rejects.toThrow('server_url');
+    });
+});
+
