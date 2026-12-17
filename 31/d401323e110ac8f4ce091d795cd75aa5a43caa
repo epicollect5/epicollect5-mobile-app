@@ -1,0 +1,16 @@
+docs/ARCHITECTURE.md
+  h_2231ff2aa93473 73-74
+docs/LOCKDOWN-MODE.md
+  h_2231ff2aa93473 1-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "31d401323e110ac8f4ce091d795cd75aa5a43caa",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
