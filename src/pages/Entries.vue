@@ -269,9 +269,11 @@ export default {
       }
       const form = projectModel.getExtraForm(activeForm.formRef);
       // setActiveForm and this read are separated by awaits (counts, query):
-      // a model destroyed mid-flight (back press during the post-update
-      // reload) resolves the form to {} here, which would crash inside
-      // formModel.initialise — fail into the caller's catch instead
+      // a model destroyed mid-flight (drawer navigation to projects or a
+      // bookmark, project deletion) resolves the form to {} here, which
+      // would crash inside formModel.initialise on details.ref — fail into
+      // the caller's catch with a typed error instead. Back press is not a
+      // path: it is blocked while isFetching
       if (!form.details) {
         throw new Error(`Cannot load entries list: unknown formRef '${activeForm.formRef}' for project '${state.projectRef}'`);
       }
@@ -442,7 +444,8 @@ export default {
         });
       },
       async addEntry() {
-        if (!state.hasLoadedForm || state.isFetching || state.isAddingFakeEntries || rootStore.isProjectUpdating || rootStore.isProjectUpdateModalActive) {
+        // Single source of truth with the Add button's :disabled binding
+        if (!computedScope.canAddEntry.value) {
           return;
         }
 

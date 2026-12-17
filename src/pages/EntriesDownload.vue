@@ -185,10 +185,11 @@ export default {
       },
       async goBack() {
         //Do not navigate while a download or prompt is in flight: leaving would
-        //clear the progress cache while the download keeps writing it back
+        //clear the progress cache while the download keeps writing it back.
         //Also ignore while a project update is in flight: this page requested
-        //it (same guard as the upload page) and the download flow continues
-        //after it resolves
+        //it (same guard as the upload page) and the updater modal owns
+        //navigation until it finishes. On success the flow refreshes the form
+        //buttons and stops; it does not start a download.
         if (state.isFetching || state.promptOpen || rootStore.isProjectUpdating) {
           return;
         }
