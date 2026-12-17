@@ -1,0 +1,16 @@
+src/services/web-service.js
+  h_2231ff2aa93473 502-505,507-514
+tests/unit/web-service.spec.js
+  h_2231ff2aa93473 65-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "72d783d4c61863e863943fa15b288aaa9a2004dc",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
