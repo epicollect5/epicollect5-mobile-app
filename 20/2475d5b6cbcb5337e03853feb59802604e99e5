@@ -1,0 +1,28 @@
+src/components/DateTimeField.vue
+  h_2231ff2aa93473 186-189,192-196,200-202,205-206,328-329
+src/components/modals/ModalEntriesBranchFilter.vue
+  h_2231ff2aa93473 336,340
+src/components/modals/ModalEntriesFilter.vue
+  h_2231ff2aa93473 351,355
+src/services/utilities/utils-service.js
+  h_2231ff2aa93473 28-31
+tests/unit/components/DateTimeField.spec.js
+  h_2231ff2aa93473 148-180
+tests/unit/components/modals/ModalEntriesBranchFilter.spec.js
+  h_2231ff2aa93473 172-187
+tests/unit/components/modals/ModalEntriesFilter.spec.js
+  h_2231ff2aa93473 171-186
+tests/unit/utils-service.spec.js
+  h_2231ff2aa93473 30-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "202475d5b6cbcb5337e03853feb59802604e99e5",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
