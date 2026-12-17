@@ -635,9 +635,15 @@ describe('entriesDownloadService project version checks', () => {
     it('flags the tapped form as loading until the progress modal is presented', async () => {
         const state = createState();
         let resolveVersionCheck;
+        let resolvePresent;
         versioningService.checkProjectVersion.mockReturnValue(new Promise((resolve) => {
             resolveVersionCheck = resolve;
         }));
+        modalController.create.mockResolvedValue({
+            present: vi.fn(() => new Promise((resolve) => {
+                resolvePresent = resolve;
+            }))
+        });
         const downloader = createDownloader(state);
 
         const pending = downloader.downloadEntries('form-a');
@@ -646,6 +652,14 @@ describe('entriesDownloadService project version checks', () => {
         expect(state.loadingFormRef).toBe('form-a');
 
         resolveVersionCheck(true);
+        await flushPromises();
+
+        //the modal exists but present() has not resolved: the button must
+        //stay in its loading state until the modal is actually on screen
+        expect(resolvePresent).toBeTypeOf('function');
+        expect(state.loadingFormRef).toBe('form-a');
+
+        resolvePresent();
         await settleDownload();
         await pending;
 
