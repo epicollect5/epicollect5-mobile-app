@@ -1,0 +1,16 @@
+src/use/project/delete-project.js
+  h_2231ff2aa93473 80-81
+tests/unit/components/globals/RightDrawer.spec.js
+  h_2231ff2aa93473 500,546
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "62a2aba7cc07f12b54e9b00cdff900cdf05d1885",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
