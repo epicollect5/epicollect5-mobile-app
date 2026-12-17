@@ -1,0 +1,14 @@
+.npmrc
+  h_2231ff2aa93473 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e96bb5f95c7ca3e1285d7c5f7efc8a99f75ea288",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
