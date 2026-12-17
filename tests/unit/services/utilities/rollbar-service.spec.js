@@ -141,6 +141,17 @@ describe('rollbarService project attribution', () => {
         expect(payload.fingerprint).toBe('cc:Add entry failed');
     });
 
+    it('attributes early reports that fire before init()', () => {
+        //bootPWA loads the project before main.js calls init(): payloads sent
+        //in between still use the constructor transform
+        projectModel.loadExtraStructure({ project: { details: { ref: 'proj-early' } } });
+        const payload = { body: {}, custom: { context: 'boot failed' } };
+
+        rollbarCtorOptions.value.transform(payload);
+
+        expect(payload.custom.projectRef).toBe('proj-early');
+    });
+
     it('creates custom when the payload has none', () => {
         const transform = initTransformer();
         projectModel.loadExtraStructure({ project: { details: { ref: 'proj-123' } } });

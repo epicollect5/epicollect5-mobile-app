@@ -64,16 +64,7 @@ const rollbar = new Rollbar({
     },
     //this is to tackle iOS where the file location will be a dynamic hash
     //see https://chris-hand.medium.com/ionic-and-rollbar-the-perfect-pair-5e0e711bcbab
-    transform: function (payload) {
-        if (payload && payload.body && payload.body.trace && payload.body.trace.frames) {
-            const frames = payload.body.trace.frames;
-            for (let i = 0; i < frames.length; i++) {
-                if (frames[i].filename.indexOf('app.js') > -1) {
-                    payload.body.trace.frames[i].filename = 'file://app.js';
-                }
-            }
-        }
-    }
+    transform: _enrichPayload
 }
 );
 
@@ -113,6 +104,34 @@ function _currentProjectRef () {
         return projectModel.hasInitialised() ? projectModel.getProjectRef() : '';
     } catch (ignored) {
         return '';
+    }
+}
+
+//Fields every payload needs, whether it is sent before init() (constructor
+//transform) or after it (configured transform): normalize the iOS dynamic
+//frame names and attribute the report to the project loaded when it fired.
+//Kept pure and side-effect free so a throw cannot drop the transform.
+function _enrichPayload (payload) {
+    try {
+        if (payload && payload.body && payload.body.trace && payload.body.trace.frames) {
+            const frames = payload.body.trace.frames;
+            for (let i = 0; i < frames.length; i++) {
+                if (frames[i].filename && frames[i].filename.indexOf('app.js') > -1) {
+                    payload.body.trace.frames[i].filename = 'file://app.js';
+                }
+            }
+        }
+    } catch (ignored) {
+        console.log('rollbar frame normalization skipped');
+    }
+    try {
+        const projectRef = _currentProjectRef();
+        if (projectRef) {
+            payload.custom = payload.custom || {};
+            payload.custom.projectRef = projectRef;
+        }
+    } catch (ignored) {
+        console.log('rollbar project ref skipped');
     }
 }
 
@@ -226,22 +245,11 @@ export const rollbarService = {
         //(documented client-side fingerprint key, takes precedence over the
         //default frames+class fingerprint; Rollbar hashes strings over 40 chars)
         const transformer = function (payload) {
-            //fold in the constructor's file://app.js filename normalization
-            //(configure() overwrites the constructor transform, so without this
-            //it never runs in production): keep pure and side-effect free so a
-            //throw cannot drop the transform and its fingerprint with it
-            try {
-                if (payload && payload.body && payload.body.trace && payload.body.trace.frames) {
-                    const frames = payload.body.trace.frames;
-                    for (let i = 0; i < frames.length; i++) {
-                        if (frames[i].filename && frames[i].filename.indexOf('app.js') > -1) {
-                            payload.body.trace.frames[i].filename = 'file://app.js';
-                        }
-                    }
-                }
-            } catch (ignored) {
-                console.log('rollbar frame normalization skipped');
-            }
+            //configure() overwrites the constructor transform, so re-apply the
+            //shared normalization and project attribution here: keep it pure
+            //and side-effect free so a throw cannot drop the transform and its
+            //fingerprint with it
+            _enrichPayload(payload);
             payload.client = {
                 javascript: {
                     //native: the app version from the device bundle; PWA: the
@@ -253,19 +261,6 @@ export const rollbarService = {
                 }
             };
             payload.environment = environment;
-            //attribute the report to the project that was loaded when it fired,
-            //for every path including captureUncaught/captureUnhandledRejections
-            //(which have no callsite to attach it): a custom field, never part
-            //of custom.context, which is the fingerprint source
-            try {
-                const projectRef = _currentProjectRef();
-                if (projectRef) {
-                    payload.custom = payload.custom || {};
-                    payload.custom.projectRef = projectRef;
-                }
-            } catch (ignored) {
-                console.log('rollbar project ref skipped');
-            }
             try {
                 const context = payload.custom && payload.custom.context;
                 if (context) {
