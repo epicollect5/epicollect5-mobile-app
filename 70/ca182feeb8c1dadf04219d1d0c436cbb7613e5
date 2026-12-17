@@ -1,0 +1,16 @@
+src/pages/EntriesUpload.vue
+  h_2231ff2aa93473 545-552
+tests/unit/pages/EntriesUpload.spec.js
+  h_2231ff2aa93473 290-322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "70ca182feeb8c1dadf04219d1d0c436cbb7613e5",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
