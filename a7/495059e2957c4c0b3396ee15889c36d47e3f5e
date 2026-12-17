@@ -1,0 +1,14 @@
+tests/unit/services/entries-download-service.spec.js
+  h_2231ff2aa93473 638,642-646,655-662
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a7495059e2957c4c0b3396ee15889c36d47e3f5e",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
