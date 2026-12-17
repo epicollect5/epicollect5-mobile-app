@@ -1,0 +1,16 @@
+tests/unit/scripts/check-diagnostic-modules.spec.js
+  h_2231ff2aa93473 2
+vite.config.js
+  h_2231ff2aa93473 203-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "21a5b383ca0ab937ae481071f739e68c10c96c2d",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
