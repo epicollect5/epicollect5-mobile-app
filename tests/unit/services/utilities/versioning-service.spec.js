@@ -1592,6 +1592,39 @@ describe('versioningService.selectAndUpdateEntries()', () => {
         );
     });
 
+    it('skips a row whose answers parse to an array', async () => {
+        //array answers pass an object check, but refs added to them are
+        //non-index properties that JSON.stringify drops: the row must be
+        //skipped instead of being written back unchanged as "migrated"
+        projectModel.loadExtraStructure({
+            project: {
+                details: { slug: 'test-project', ref: 'test-ref' },
+                forms: ['form_ref_a']
+            },
+            forms: {
+                form_ref_a: {
+                    details: { name: 'Form A' },
+                    inputs: ['new_input'],
+                    group: [],
+                    branch: {}
+                }
+            },
+            inputs: {
+                new_input: { data: { ref: 'new_input', type: 'text' } }
+            }
+        });
+        databaseSelectService.selectEntriesForUpdate.mockResolvedValueOnce({
+            rows: {
+                length: 1,
+                item: () => ({ id: 5, answers: '[]' })
+            }
+        });
+
+        await expect(versioningService.selectAndUpdateEntries('form_ref_a')).resolves.toBeUndefined();
+
+        expect(databaseUpdateService.updateEntriesAnswers).not.toHaveBeenCalled();
+    });
+
     it('skips a row whose answers parse to null', async () => {
         projectModel.loadExtraStructure({
             project: {

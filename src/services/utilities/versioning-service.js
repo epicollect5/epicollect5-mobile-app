@@ -743,9 +743,12 @@ export const versioningService = {
                     continue;
                 }
 
-                // JSON.parse can return a non-object (null, a string, a number),
-                // and updateEntry needs an object to look input refs up
-                if (entryAnswers === null || typeof entryAnswers !== 'object') {
+                // JSON.parse can return a non-object (null, a string, a number)
+                // or an array, and updateEntry needs a plain object to look
+                // input refs up: refs added to an array are non-index
+                // properties that JSON.stringify drops, so the row would be
+                // marked migrated without gaining the answers
+                if (entryAnswers === null || typeof entryAnswers !== 'object' || Array.isArray(entryAnswers)) {
                     console.log('skipping entry ' + entry.id + ': answers is not an object');
                     continue;
                 }
