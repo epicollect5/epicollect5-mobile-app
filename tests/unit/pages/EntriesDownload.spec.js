@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import flushPromises from 'flush-promises';
 import { setActivePinia, createPinia } from 'pinia';
-import { nextTick } from 'vue';
+import { h, nextTick } from 'vue';
 import { PARAMETERS } from '@/config';
 import { useRootStore } from '@/stores/root-store';
 import EntriesDownload from '@/pages/EntriesDownload.vue';
@@ -81,9 +81,17 @@ describe('EntriesDownload page', () => {
         return mount(EntriesDownload, {
             global: {
                 components: {
+                    //render function, not a string template: the string form
+                    //needs the runtime compiler, which browser-mode runs do not ship
                     'base-layout': {
                         name: 'BaseLayoutStub',
-                        template: '<div><slot name="subheader" /><slot name="content" /><slot name="footer" /></div>'
+                        setup(_, {slots}) {
+                            return () => h('div', [
+                                slots.subheader?.(),
+                                slots.content?.(),
+                                slots.footer?.()
+                            ]);
+                        }
                     }
                 }
             }
