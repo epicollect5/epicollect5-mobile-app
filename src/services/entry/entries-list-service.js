@@ -71,8 +71,8 @@ export const entriesListService = {
         // to the projects page
         if (!form.details) {
             const loadedProjectRef = projectModel.hasInitialised() ? projectModel.getProjectRef() : '';
-            const error = new Error(`Cannot resolve active form: unknown formRef '${currentFormRef}' for project '${loadedProjectRef}'`);
-            error.formRef = currentFormRef;
+            const error = new Error(`Cannot resolve active form: unknown formRef '${formRef}' (fallback '${currentFormRef}') for project '${loadedProjectRef}'`);
+            error.formRef = formRef;
             error.projectRef = loadedProjectRef;
             throw error;
         }

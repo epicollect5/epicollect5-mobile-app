@@ -121,8 +121,8 @@ describe('entries-list-service', () => {
             language: 'en',
             bookmarks: []
         })).toThrowError(expect.objectContaining({
-            message: "Cannot resolve active form: unknown formRef '' for project ''",
-            formRef: '',
+            message: 'Cannot resolve active form: unknown formRef \'stale-ref\' (fallback \'\') for project \'\'',
+            formRef: 'stale-ref',
             projectRef: ''
         }));
     });
@@ -140,8 +140,8 @@ describe('entries-list-service', () => {
             language: 'en',
             bookmarks: []
         })).toThrowError(expect.objectContaining({
-            message: "Cannot resolve active form: unknown formRef 'missing-ref' for project 'p1'",
-            formRef: 'missing-ref',
+            message: 'Cannot resolve active form: unknown formRef \'stale-ref\' (fallback \'missing-ref\') for project \'p1\'',
+            formRef: 'stale-ref',
             projectRef: 'p1'
         }));
     });
