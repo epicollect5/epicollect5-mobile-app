@@ -168,4 +168,20 @@ describe('ModalEntriesFilter date fields', () => {
         expect(databaseSelectService.countEntries).toHaveBeenCalled();
         expect(databaseSelectService.countEntries.mock.calls[0][3].from).toBeNull();
     });
+
+    it('does not store a filter date when the canonical value is empty', async () => {
+        //an unparseable pick must not poison the filter with getInputFormattedDate('')
+        //('--'), which later becomes '----' and crashes the native picker
+        databaseSelectService.countEntries = vi.fn().mockResolvedValue(mockCountResult(3));
+        const wrapper = mountFilter({ from: '2026-01-15', to: '2026-02-01' });
+
+        wrapper.vm.onFromChange('');
+        wrapper.vm.onToChange('');
+        expect(wrapper.vm.state.filters.from).toBeNull();
+        expect(wrapper.vm.state.filters.to).toBeNull();
+
+        await vi.advanceTimersByTimeAsync(PARAMETERS.DELAY_LONG);
+        await flushPromises();
+        expect(databaseSelectService.countEntries).toHaveBeenCalled();
+    });
 });
