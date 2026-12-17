@@ -28,7 +28,7 @@ vi.mock('@/config', () => ({
     PARAMETERS: {
         IOS: 'ios',
         PROJECT_REGEX_DOCS_URL: 'https://docs.epicollect.net/formbuilder/add-inputs#regex',
-        LOCKDOWN_MODE_DOCS_URL: 'https://support.apple.com/en-us/105120'
+        LOCKDOWN_MODE_DOCS_URL: 'https://docs.epicollect.net/extra/known-issues#lockdown-mode-on-iphone'
     }
 }));
 
@@ -52,7 +52,7 @@ vi.mock('@/config/strings', () => ({
 }));
 
 const docsUrl = 'https://docs.epicollect.net/formbuilder/add-inputs#regex';
-const lockdownDocsUrl = 'https://support.apple.com/en-us/105120';
+const lockdownDocsUrl = 'https://docs.epicollect.net/extra/known-issues#lockdown-mode-on-iphone';
 
 function projectWithPattern (pattern) {
     return {
