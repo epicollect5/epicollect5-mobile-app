@@ -59,8 +59,8 @@ covered.
 
 ## How to allow Epicollect5
 
-Settings → Privacy & Security → Lockdown Mode → Allowed Apps → Epicollect5 on
-(or turn Lockdown Mode off). Relaunch the app and retry the import.
+Settings → Privacy & Security → Lockdown Mode → Customise Websites → Apps →
+Epicollect5 on (or turn Lockdown Mode off). Relaunch the app and retry the import.
 
 The user-facing version of this page lives at
 <https://docs.epicollect.net/extra/known-issues#lockdown-mode-on-iphone>.

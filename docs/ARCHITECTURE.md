@@ -64,7 +64,7 @@ Known platform defects that force a deliberate exception in the app. They are no
 - an import refused in that state shows a Lockdown Mode alert (with Apple's *About Lockdown Mode* link) instead of the generic unverifiable alert, and the `project import: pattern unverifiable without PCRE2` report is skipped as well;
 - import validation still refuses patterns as `engine-unavailable`, and answers on an already-imported project are still accepted without regex evaluation.
 
-The user can undo it by turning Lockdown Mode off or allowing Epicollect5 under *Allowed Apps* (Settings → Privacy & Security → Lockdown Mode); once the global is back, everything behaves normally.
+The user can undo it by turning Lockdown Mode off or allowing Epicollect5 (Settings → Privacy & Security → Lockdown Mode → Customise Websites → Apps); once the global is back, everything behaves normally.
 
 **Scope.** The suppression is keyed on the missing `WebAssembly` global on iOS, never on the OS version, and it must not be widened to Android or to failures where WebAssembly is present: those are defects and must be reported. Since Lockdown Mode cannot be detected directly, a WebKit defect that removes only the global on iOS is indistinguishable from Lockdown Mode and is not reported either: that is the accepted cost of the proxy. Do not reintroduce a version-exact exception.
 
