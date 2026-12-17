@@ -70,6 +70,8 @@ The user can undo it by turning Lockdown Mode off or allowing Epicollect5 under 
 
 **Platforms not covered.** The proxy is scoped to `platform === ios`. An iOS PWA reports `platform === pwa`, and macOS has Lockdown Mode too, which disables JIT in Safari: those realms keep the generic alert and the Rollbar reports. This is deliberately out of scope for now.
 
+See `docs/LOCKDOWN-MODE.md` for the full explainer (why WebAssembly is used, why it is safe, Lockdown Mode mechanics and how to allow the app).
+
 ## High-Level Architecture
 
 ```mermaid
