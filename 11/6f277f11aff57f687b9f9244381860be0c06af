@@ -1,0 +1,14 @@
+src/config/strings.js
+  h_2231ff2aa93473 250,549,848,1147,1446,1745,2044,2343,2642
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "116f277f11aff57f687b9f9244381860be0c06af",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
