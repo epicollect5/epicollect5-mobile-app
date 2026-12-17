@@ -542,7 +542,14 @@ export default {
 				//refresh Entries page only when an upload was attempted
 				if (rootStore.attemptedUploadOrErrorFix) {
 					rootStore.attemptedUploadOrErrorFix = false;
-					rootStore.routeParams = rootStore.routeParamsEntries;
+					//the snapshot is taken on the entries page but the upload page
+					//can be reached from others (drawer, entry view, errors): it can
+					//describe a project left or deleted since, so the loaded project
+					//always wins over its project ref
+					rootStore.routeParams = {
+						...rootStore.routeParamsEntries,
+						projectRef: projectModel.getProjectRef()
+					};
 
 					router.replace({
 						name: PARAMETERS.ROUTES.ENTRIES,
