@@ -200,8 +200,12 @@ export default defineConfig(({ mode, command }) => {
                     '@/services/validation/pcre2-module': fileURLToPath(new URL('./src/services/validation/pcre2-module-static.js', import.meta.url))
                 }),
                 // In tests, expose the shared test helpers under '@/helpers/...'
-                // so specs import them the same way they import source modules.
-                ...(isTest ? { '@/helpers': testsRoot + '/helpers' } : {}),
+                // and the tooling scripts under '@/scripts/...', so specs import
+                // them the same way they import source modules.
+                ...(isTest ? {
+                    '@/helpers': testsRoot + '/helpers',
+                    '@/scripts': fileURLToPath(new URL('./scripts', import.meta.url))
+                } : {}),
                 '@': resolveRoot
             }
         },
