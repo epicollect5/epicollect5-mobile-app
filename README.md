@@ -29,7 +29,7 @@
 
 ### Native config after install
 
-`npx cap copy` / `cap sync` — run by every native build script (`native:*`, `android:*`, `ios:*`, `prod`) — regenerates `android/app/src/main/res/xml/config.xml` and `ios/App/App/config.xml` from the installed Cordova plugins.
+`npx cap copy` (run by `native:debug`, `native:prod`, `native:copy`, `android:*`, `ios:*` and `prod`; `native:browser` only starts the dev server) regenerates `android/app/src/main/res/xml/config.xml` and `ios/App/App/config.xml` from the installed Cordova plugins. Run `npx cap sync` after changing plugins or Capacitor versions: `cap copy` does not update the native plugin dependencies.
 
 #### `cordova.plugins.diagnostic` module selection
 

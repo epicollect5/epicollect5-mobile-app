@@ -25,7 +25,7 @@ audit (`docs/issues/draft/capacitor-9-plugin-health-audit.md`) classifies
 
 ## Acceptance
 
-- [ ] Fork tagged (`v9.0.1-ec5.1`) and consumed by the app
+- [ ] Fork tagged (`v9.0.1-ec5.4`) and consumed by the app
 - [ ] The Android 10 two-attempt repro (pick, app restarts, pick again) no longer
       crashes and the first photo is attached
 - [ ] Device QA on Android 10 and a 13+ device, and iOS gallery/capture
