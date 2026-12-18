@@ -54,13 +54,11 @@ export async function bootNative() {
         db = await initService.openDB(rootStore.device.platform);
     } catch (error) {
         console.log(error);
-        if (rootStore.device.platform === PARAMETERS.IOS) {
-            //report directly: the boot aborts here, so the held-report flush
-            //below would never run, and the collect-errors preference lives
-            //in the database that just failed (the diagnostics are anonymous
-            //technical data, see db-diagnostics-service)
-            dbDiagnosticsService.reportOpenFailure(error, dbStore.dbLocationRequested);
-        } else {
+        //iOS: initService's open error callback already reported this failure
+        //with the requested location and migration result (see
+        //db-diagnostics-service), so it is not reported or held again here.
+        //The boot aborts below, so the held-report flush would never run anyway
+        if (rootStore.device.platform !== PARAMETERS.IOS) {
             heldBootReports.push(['boot: openDB failed', error]);
         }
         await notificationService.showAlert(error, STRINGS[rootStore.language].labels.unknown_error);

@@ -101,7 +101,6 @@ vi.mock('@/services/utilities/db-diagnostics-service', () => ({
 
 import { bootNative } from '@/use/entry/boot-native';
 import { useRootStore } from '@/stores/root-store';
-import { useDBStore } from '@/stores/db-store';
 
 //stub the happy path up to (not including) migrateDB
 function stubBootUpToMigration() {
@@ -130,16 +129,14 @@ describe('bootNative db diagnostics', () => {
         useRootStore().language = 'en';
     });
 
-    it('reports an iOS openDB failure directly instead of holding it (the boot aborts)', async () => {
+    it('does not report an iOS openDB failure again (init-service reports it) nor hold it', async () => {
         stubBootUpToMigration();
-        const openError = { code: 0, message: 'unable to open database file' };
-        initServiceMock.openDB.mockRejectedValue(openError);
-        useDBStore().dbLocationRequested = 'default';
+        initServiceMock.openDB.mockRejectedValue({ code: 0, message: 'unable to open database file' });
 
         const result = await bootNative();
 
         expect(result).toBe(false);
-        expect(dbDiagnosticsMock.reportOpenFailure).toHaveBeenCalledWith(openError, 'default');
+        expect(dbDiagnosticsMock.reportOpenFailure).not.toHaveBeenCalled();
         //the held-report flush would never run on an aborted boot: no held report
         expect(rollbarMock.criticalWithContext).not.toHaveBeenCalled();
         expect(rollbarMock.applyReportingPolicy).not.toHaveBeenCalled();
