@@ -19,6 +19,7 @@ export const PARAMETERS = {
     UPDATE_PROJECT_DOCS_URL: 'https://docs.epicollect.net/mobile-application/updating-a-project-mobile',
     PROJECT_VERSION_DOCS_URL: 'https://docs.epicollect.net/mobile-application/export-entries-mobile#project-version-not-compatible',
     PROJECT_REGEX_DOCS_URL: 'https://docs.epicollect.net/formbuilder/add-inputs#regex',
+    LOCKDOWN_MODE_DOCS_URL: 'https://docs.epicollect.net/extra/known-issues#lockdown-mode-on-iphone',
     EXPORT_FOLDER_DOCS_URL: 'https://docs.epicollect.net/mobile-application/export-entries-mobile#export-folder-left-by-a-previous-installation',
     EXPORT_FOLDER_NOT_WRITABLE: 'export_folder_not_writable',
     NOTIFICATIONS_PERMISSIONS_DOCS_URL: 'https://docs.epicollect.net/mobile-application/mobile-app-permissions#notification-permission',

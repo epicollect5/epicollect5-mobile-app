@@ -26,7 +26,9 @@ vi.mock('@/services/utilities/rollbar-service', () => ({
 
 vi.mock('@/config', () => ({
     PARAMETERS: {
-        PROJECT_REGEX_DOCS_URL: 'https://docs.epicollect.net/formbuilder/add-inputs#regex'
+        IOS: 'ios',
+        PROJECT_REGEX_DOCS_URL: 'https://docs.epicollect.net/formbuilder/add-inputs#regex',
+        LOCKDOWN_MODE_DOCS_URL: 'https://docs.epicollect.net/extra/known-issues#lockdown-mode-on-iphone'
     }
 }));
 
@@ -35,7 +37,9 @@ vi.mock('@/config/strings', () => ({
         en: {
             labels: {
                 error: 'Error',
+                warning: 'Warning',
                 ok: 'OK',
+                lockdown_mode_regex: 'Lockdown Mode is on, allow Epicollect5.',
                 regex_unverifiable: 'This project cannot be added because its regular expressions could not be checked on this device. Please retry, or try another device.',
                 regex_unverifiable_update: 'This project cannot be updated because its regular expressions could not be checked on this device. Please retry, or try another device.',
                 regex_unverifiable_open: 'This project cannot be opened because its regular expressions could not be checked on this device. Please retry, or try another device.'
@@ -48,6 +52,7 @@ vi.mock('@/config/strings', () => ({
 }));
 
 const docsUrl = 'https://docs.epicollect.net/formbuilder/add-inputs#regex';
+const lockdownDocsUrl = 'https://docs.epicollect.net/extra/known-issues#lockdown-mode-on-iphone';
 
 function projectWithPattern (pattern) {
     return {
@@ -70,6 +75,7 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
 });
 
 describe('projectValidate.findInvalidRegexes()', () => {
@@ -397,6 +403,101 @@ describe('projectValidate.showInvalidRegexAlert()', () => {
             'OK'
         );
         expect(consoleWarnSpy).toHaveBeenCalledTimes(2);
+
+        consoleWarnSpy.mockRestore();
+    });
+
+    it('points an iOS device with WebAssembly missing at Lockdown Mode, without reporting', async () => {
+        const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const rootStore = useRootStore();
+        rootStore.device.platform = 'ios';
+        //no API exposes Lockdown Mode: the missing global is the signal
+        vi.stubGlobal('WebAssembly', undefined);
+        const project = { slug: 'water12', ref: 'water12' };
+        const invalidRegexes = [
+            {
+                ref: 'input_1',
+                question: 'How many?',
+                regex: '^[0-9]{3}+$',
+                message: 'PCRE2 engine could not verify this pattern: PCRE2 engine unavailable',
+                reason: 'engine-unavailable'
+            }
+        ];
+
+        await projectValidate.showInvalidRegexAlert(invalidRegexes, project);
+
+        //a deliberate device configuration the user can undo: not a defect to page on
+        expect(rollbarService.criticalWithContext).not.toHaveBeenCalled();
+        expect(notificationService.showDismissAlert).toHaveBeenCalledWith(
+            'Lockdown Mode is on, allow Epicollect5.<br><br>"How many?" (^[0-9]{3}+$)',
+            'Warning',
+            lockdownDocsUrl
+        );
+
+        consoleWarnSpy.mockRestore();
+    });
+
+    it('still reports an engine-unavailable import on iOS when WebAssembly is available', async () => {
+        const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const rootStore = useRootStore();
+        rootStore.device.platform = 'ios';
+        const project = { slug: 'water12', ref: 'water12' };
+        const invalidRegexes = [
+            {
+                ref: 'input_1',
+                question: 'How many?',
+                regex: '^[0-9]{3}+$',
+                message: 'PCRE2 engine could not verify this pattern: WASM module failed to instantiate',
+                reason: 'engine-unavailable'
+            }
+        ];
+
+        await projectValidate.showInvalidRegexAlert(invalidRegexes, project);
+
+        //a missing global without Lockdown Mode is a WebKit defect
+        expect(rollbarService.criticalWithContext).toHaveBeenCalledWith(
+            'project import: pattern unverifiable without PCRE2',
+            { project, invalidRegexes }
+        );
+        expect(notificationService.showDismissAlert).toHaveBeenCalledWith(
+            'This project cannot be added because its regular expressions could not be checked on this device. Please retry, or try another device.<br><br>"How many?" (^[0-9]{3}+$)',
+            'Error',
+            null,
+            'OK'
+        );
+
+        consoleWarnSpy.mockRestore();
+    });
+
+    it('keeps the generic alert on non-iOS devices even without WebAssembly', async () => {
+        const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const rootStore = useRootStore();
+        rootStore.device.platform = 'android';
+        vi.stubGlobal('WebAssembly', undefined);
+        const project = { slug: 'water12', ref: 'water12' };
+        const invalidRegexes = [
+            {
+                ref: 'input_1',
+                question: 'How many?',
+                regex: '^[0-9]{3}+$',
+                message: 'PCRE2 engine could not verify this pattern: PCRE2 engine unavailable',
+                reason: 'engine-unavailable'
+            }
+        ];
+
+        await projectValidate.showInvalidRegexAlert(invalidRegexes, project);
+
+        //the Lockdown Mode explanation is iOS-only
+        expect(rollbarService.criticalWithContext).toHaveBeenCalledWith(
+            'project import: pattern unverifiable without PCRE2',
+            { project, invalidRegexes }
+        );
+        expect(notificationService.showDismissAlert).toHaveBeenCalledWith(
+            'This project cannot be added because its regular expressions could not be checked on this device. Please retry, or try another device.<br><br>"How many?" (^[0-9]{3}+$)',
+            'Error',
+            null,
+            'OK'
+        );
 
         consoleWarnSpy.mockRestore();
     });

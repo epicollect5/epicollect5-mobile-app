@@ -91,7 +91,11 @@ export default {
 				provider: null,
 				code: null
 			},
-			showAppleSignIn: false
+			showAppleSignIn: false,
+			//set synchronously before creating the modal: the modal reference is
+			//only assigned after the async create, so a double tap would pass the
+			//existence check twice and open two instances (one then untracked)
+			isOpeningPasswordlessSend: false
 		});
 
 		//show Apple sign in only on iOS 13+
@@ -110,19 +114,32 @@ export default {
 				modalController.dismiss();
 			},
 			async openModalPasswordlessSend() {
-				modalsHandlerService.passwordlessSend = await modalController.create({
-					cssClass: 'modal-passwordless-send',
-					component: ModalPasswordlessSend,
-					showBackdrop: true,
-					backdropDismiss: false,
-					componentProps: {}
-				});
+				//one instance only: a second tap reuses the open modal
+				if (state.isOpeningPasswordlessSend || modalsHandlerService.passwordlessSend) {
+					return;
+				}
+				state.isOpeningPasswordlessSend = true;
+				try {
+					const passwordlessSend = await modalController.create({
+						cssClass: 'modal-passwordless-send',
+						component: ModalPasswordlessSend,
+						showBackdrop: true,
+						backdropDismiss: false,
+						componentProps: {}
+					});
+					modalsHandlerService.passwordlessSend = passwordlessSend;
 
-				modalsHandlerService.passwordlessSend.onDidDismiss().then((response) => {
-					console.log('is ModalPasswordlessSend', response.data);
-				});
+					passwordlessSend.onDidDismiss().then((response) => {
+						//clear the slot on any dismissal (✕, back button), otherwise
+						//a stale reference would block reopening the modal
+						modalsHandlerService.forget('passwordlessSend', passwordlessSend);
+						console.log('is ModalPasswordlessSend', response.data);
+					});
 
-				return modalsHandlerService.passwordlessSend.present();
+					return passwordlessSend.present();
+				} finally {
+					state.isOpeningPasswordlessSend = false;
+				}
 			},
 			/**
 			 * Send user to native google sign in page
