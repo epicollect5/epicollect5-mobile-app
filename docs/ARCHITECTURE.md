@@ -387,6 +387,18 @@ Both options are gated on device evidence - see `docs/workflows/qa.md`, Baseline
 - **Core-first (preferred once verified).** Drop the plugin, set `SystemBars.insetsHandling: "css"`, and finish the inset CSS prototyped on `spike/core-insets-from-master` (`d10bd42`, `5da2e26`).
 - **Fork.** Fork the plugin at 8.0.8 and restore the IME bottom margin on top of its runtime top-inset detection. The repo already vendors dependencies through its own org (`github:epicollect5/...` in `package.json`), but a fork defers the coupling rather than removing it.
 
+## iOS Keyboard and Safe Area
+
+`ios/App/App/App.swift` hosts the bridge in SwiftUI and must ignore only the container safe areas:
+
+```swift
+CapacitorView().ignoresSafeArea(.container)
+```
+
+The Capacitor 9 template ships bare `.ignoresSafeArea()`, which ignores the keyboard region as well. SwiftUI then keeps the WKWebView at full height while the keyboard is visible and undoes `@capacitor/keyboard`'s `resize: "native"` frame change, so an input near the bottom - a GROUP question input, the Add Project field, the Projects list - stays hidden behind the keyboard and does not scroll into view while typing. `.container` still draws the WebView under the status bar and home indicator, but lets SwiftUI reserve space for the keyboard. Any template regeneration or `npx cap migrate` must not reintroduce the bare modifier.
+
+This is iOS-only. On Android, keyboard geometry belongs to the edge-to-edge plugin above; `@capawesome/capacitor-android-edge-to-edge-support` has no iOS implementation and is not involved.
+
 ## Native Night Mode (Theme)
 
 The Settings theme (Light / Dark / System) must drive **native** UI as well as the web layer: date/time pickers, dialogs and other OS-rendered controls follow the in-app choice, not the device theme. Orchestration lives in `src/services/theme-service.js`.
