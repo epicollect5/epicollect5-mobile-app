@@ -111,6 +111,29 @@ describe('Init Service', () => {
             integritySpy.mockRestore();
         });
 
+        it('deletes the copied DB and falls back when integrity fails', async () => {
+            Filesystem.stat.mockResolvedValueOnce({});
+            Filesystem.stat.mockRejectedValueOnce(new Error('No dir'));
+            Filesystem.mkdir.mockResolvedValue({});
+            Filesystem.copy.mockResolvedValue({});
+
+            const integritySpy = vi.spyOn(initService, 'verifyDatabaseIntegrity').mockResolvedValue(false);
+
+            const result = await initService.migrateLegacyDatabase();
+
+            expect(result).toBe(false);
+            //the unhealthy copy is removed so the app keeps using Documents
+            expect(Filesystem.deleteFile).toHaveBeenCalledWith({
+                path: 'LocalDatabase/epicollect.db',
+                directory: 'LIBRARY'
+            });
+            //the legacy file is kept for the Documents fallback
+            expect(Filesystem.deleteFile).not.toHaveBeenCalledWith(expect.objectContaining({
+                directory: 'DOCUMENTS'
+            }));
+            integritySpy.mockRestore();
+        });
+
         it('reports the iOS migration diagnostic when the copy fails', async () => {
             Filesystem.stat.mockResolvedValueOnce({});
             Filesystem.stat.mockRejectedValueOnce(new Error('No dir'));
