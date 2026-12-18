@@ -151,5 +151,8 @@
     "vite": "8.3.7",
     "vitest": "^4.1.11",
     "vue-eslint-parser": "^9.4.3"
+  },
+  "allowScripts": {
+    "github:epicollect5/cordova-diagnostic-plugin#4d2792ee7882cc3491294357e4b4adee206e2904": true
   }
 }
