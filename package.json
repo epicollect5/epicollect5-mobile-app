@@ -68,7 +68,7 @@
     "@capacitor/status-bar": "^9.0.2",
     "@capacitor/toast": "^9.0.2",
     "@capawesome-team/capacitor-android-foreground-service": "^8.1.0",
-    "@capawesome-team/capacitor-datetime-picker": "^8.2.0",
+    "@capawesome-team/capacitor-datetime-picker": "github:epicollect5/capacitor-datetime-picker#v8.2.0-ec5.2",
     "@capawesome/capacitor-android-edge-to-edge-support": "8.0.6",
     "@capgo/camera-preview": "^8.15.8",
     "@capgo/capacitor-zip": "^9.0.1",
@@ -151,5 +151,8 @@
     "vite": "8.3.7",
     "vitest": "^4.1.11",
     "vue-eslint-parser": "^9.4.3"
+  },
+  "allowScripts": {
+    "github:epicollect5/cordova-diagnostic-plugin#4d2792ee7882cc3491294357e4b4adee206e2904": true
   }
 }

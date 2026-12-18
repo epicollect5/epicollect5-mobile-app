@@ -183,18 +183,27 @@ export default {
 			})
 		};
 
-		function getPickerValueForDate() {
-			if (!props.answer) {
+		//the native picker parses value/min/max with SimpleDateFormat and throws
+		//on anything that is not a yyyy-MM-dd date: never forward a partial value
+		function toPickerDate(value) {
+			if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
 				return undefined;
 			}
-			return utilsService.getInputFormattedDate(props.answer);
+			return value;
+		}
+
+		function getPickerValueForDate() {
+			return toPickerDate(utilsService.getInputFormattedDate(props.answer));
 		}
 
 		function getPickerValueForTime() {
-			if (!props.answer) {
+			//a stored time answer is an ISO datetime: anything else would make
+			//getInputFormattedTime throw on the missing time part
+			if (!props.answer || !props.answer.includes('T')) {
 				return undefined;
 			}
-			return utilsService.getInputFormattedTime(props.answer, props.datetimeFormat);
+			const time = utilsService.getInputFormattedTime(props.answer, props.datetimeFormat);
+			return /^\d{2}:\d{2}$/.test(time) ? time : undefined;
 		}
 
 		function getLocale() {
@@ -316,8 +325,8 @@ export default {
 					if (datetimePickerService.isSupported()) {
 						const picked = await datetimePickerService.presentDate({
 							value: getPickerValueForDate(),
-							min: props.min,
-							max: props.max,
+							min: toPickerDate(props.min),
+							max: toPickerDate(props.max),
 							locale: getLocale()
 						});
 						if (picked === null) {

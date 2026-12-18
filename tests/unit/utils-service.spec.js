@@ -27,6 +27,14 @@ describe('Date', () => {
         date = '1987-12-29T00:00:00.000';
         inputFormattedDate = utilsService.getInputFormattedDate(date);
         expect(inputFormattedDate).toBe('1987-12-29');
+
+        //invalid input must not be sliced into partial dates ('--', '----'),
+        //which the native picker then fails to parse
+        expect(utilsService.getInputFormattedDate('')).toBe('');
+        expect(utilsService.getInputFormattedDate('--')).toBe('');
+        expect(utilsService.getInputFormattedDate('----')).toBe('');
+        expect(utilsService.getInputFormattedDate('2026-02-30')).toBe('');
+        expect(utilsService.getInputFormattedDate(undefined)).toBe('');
     });
 
     it('getISODateTime()', () => {
