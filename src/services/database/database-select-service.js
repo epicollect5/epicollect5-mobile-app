@@ -3,6 +3,7 @@
 import { useRootStore } from '@/stores/root-store';
 import { useDBStore } from '@/stores/db-store';
 import { PARAMETERS } from '@/config';
+import { dbDiagnosticsService } from '@/services/utilities/db-diagnostics-service';
 
 function _sanitiseLikeParameters(value) {
     const escaped = String(value).replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
@@ -27,10 +28,16 @@ export const databaseSelectService = {
         const dbStore = useDBStore();
         return new Promise((resolve, reject) => {
 
-            function _onError(tx, error) {
+            function _onError(txOrError, error) {
+                const dbError = error ?? txOrError;
                 console.log('*** ' + query + '--------------------***');
-                console.log(error);
-                reject(error);
+                console.log(dbError);
+                //iOS-only diagnostics: the failing statement text (no bound
+                //values, capped) rides on the error for any reporter, and the
+                //first open/handle-class failure is reported per launch
+                dbDiagnosticsService.attachStatement(dbError, query);
+                dbDiagnosticsService.reportSqlFailure(dbError, query);
+                reject(dbError);
             }
 
             dbStore.db.transaction((tx) => {

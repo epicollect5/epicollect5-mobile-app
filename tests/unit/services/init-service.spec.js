@@ -48,6 +48,20 @@ vi.mock('@/services/database/database-select-service', () => ({
     }
 }));
 
+const dbDiagnosticsMock = vi.hoisted(() => ({
+    markAppMounted: vi.fn(),
+    attachStatement: vi.fn(),
+    reportOpenFailure: vi.fn(),
+    reportMigrationFailure: vi.fn(),
+    reportIntegrityFailure: vi.fn(),
+    reportBootMigrateFailure: vi.fn(),
+    reportSqlFailure: vi.fn()
+}));
+
+vi.mock('@/services/utilities/db-diagnostics-service', () => ({
+    dbDiagnosticsService: dbDiagnosticsMock
+}));
+
 describe('Init Service', () => {
     let initService;
 
@@ -96,6 +110,21 @@ describe('Init Service', () => {
             }));
             integritySpy.mockRestore();
         });
+
+        it('reports the iOS migration diagnostic when the copy fails', async () => {
+            Filesystem.stat.mockResolvedValueOnce({});
+            Filesystem.stat.mockRejectedValueOnce(new Error('No dir'));
+            Filesystem.mkdir.mockResolvedValue({});
+            Filesystem.copy.mockRejectedValue(new Error('copy failed'));
+
+            const result = await initService.migrateLegacyDatabase();
+
+            expect(result).toBe(false);
+            expect(dbDiagnosticsMock.reportMigrationFailure).toHaveBeenCalledWith(
+                expect.objectContaining({ message: 'copy failed' }),
+                'exception'
+            );
+        });
     });
 
     describe('openDB()', () => {
@@ -123,6 +152,25 @@ describe('Init Service', () => {
             expect(window.sqlitePlugin.openDatabase).toHaveBeenCalledWith(expect.objectContaining({
                 androidDatabaseProvider: 'system'
             }));
+        });
+
+        it('rejects and reports the iOS diagnostic when the open fails', async () => {
+            const { useDBStore } = await import('@/stores/db-store');
+            const dbStore = useDBStore();
+            //no legacy file: migration is a no-op and the open is requested at 'default'
+            Filesystem.stat.mockRejectedValue(new Error('Not found'));
+            const openError = { code: 0, message: 'unable to open database file' };
+            window.sqlitePlugin.openDatabase.mockImplementation((options, success, error) => {
+                error(openError);
+            });
+
+            const promise = initService.openDB('ios');
+            document.dispatchEvent(new Event('deviceready'));
+
+            await expect(promise).rejects.toBe(openError);
+            //the requested location is recorded for reports fired after the open
+            expect(dbStore.dbLocationRequested).toBe('default');
+            expect(dbDiagnosticsMock.reportOpenFailure).toHaveBeenCalledWith(openError, 'default', true);
         });
     });
 
@@ -173,6 +221,9 @@ describe('Init Service', () => {
             const result = await initService.verifyDatabaseIntegrity('test.db');
 
             expect(result).toBe(false);
+            expect(dbDiagnosticsMock.reportIntegrityFailure).toHaveBeenCalledWith({
+                integrity_check: 'corrupt'
+            });
         });
 
         it('resolves false when SQL execution fails', async () => {
@@ -183,8 +234,11 @@ describe('Init Service', () => {
             };
 
             const mockDb = {
-                transaction: vi.fn((cb, _error) => {
+                transaction: vi.fn((cb, error) => {
                     cb(mockTx);
+                    //a failed statement aborts the transaction: the plugin
+                    //invokes the transaction error callback
+                    error(new Error('SQL error'));
                 }),
                 close: vi.fn((success) => success())
             };
@@ -194,6 +248,82 @@ describe('Init Service', () => {
             const result = await initService.verifyDatabaseIntegrity('test.db');
 
             expect(result).toBe(false);
+            expect(dbDiagnosticsMock.reportIntegrityFailure).toHaveBeenCalledWith(
+                expect.objectContaining({ message: 'SQL error' })
+            );
+        });
+
+        it('resolves only after the close has completed, so the shared plugin cache entry is freed first', async () => {
+            const mockTx = {
+                executeSql: vi.fn((query, params, successStatement) => {
+                    successStatement(mockTx, {
+                        rows: { item: () => ({ integrity_check: 'ok' }) }
+                    });
+                })
+            };
+            //the bridge close is async: hold the callback so the test can
+            //flush the microtask queue (any resolution that happened before
+            //the close would have run by then) before releasing it
+            let releaseClose = null;
+            const mockDb = {
+                transaction: vi.fn((cb, error, success) => {
+                    cb(mockTx);
+                    success();
+                }),
+                close: vi.fn((success) => {
+                    releaseClose = success;
+                })
+            };
+
+            window.sqlitePlugin.openDatabase.mockReturnValue(mockDb);
+
+            let verifyPromiseSettled = false;
+            const promise = initService.verifyDatabaseIntegrity('test.db');
+            promise.then(() => {
+                verifyPromiseSettled = true;
+            });
+
+            //runAllTimersAsync runs timers only after draining the whole
+            //microtask queue: if the verdict resolved before the close (the
+            //fire-and-forget regression), the handler above has run by now.
+            //flushed proves the boundary was actually crossed, so the next
+            //assertion cannot pass vacuously
+            let flushed = false;
+            setTimeout(() => {
+                flushed = true;
+            }, 0);
+            await vi.runAllTimersAsync();
+            expect(flushed).toBe(true);
+            expect(verifyPromiseSettled).toBe(false);
+
+            releaseClose();
+
+            const result = await promise;
+            expect(result).toBe(true);
+            expect(mockDb.close).toHaveBeenCalledTimes(1);
+        });
+
+        it('resolves the verdict even when the close fails (the plugin frees the cache entry on close)', async () => {
+            const mockTx = {
+                executeSql: vi.fn((query, params, successStatement) => {
+                    successStatement(mockTx, {
+                        rows: { item: () => ({ integrity_check: 'ok' }) }
+                    });
+                })
+            };
+            const mockDb = {
+                transaction: vi.fn((cb, error, success) => {
+                    cb(mockTx);
+                    success();
+                }),
+                close: vi.fn((success, error) => error(new Error('close failed')))
+            };
+
+            window.sqlitePlugin.openDatabase.mockReturnValue(mockDb);
+
+            const result = await initService.verifyDatabaseIntegrity('test.db');
+
+            expect(result).toBe(true);
         });
     });
 

@@ -14,6 +14,7 @@ import {persistentDirsService} from '@/services/filesystem/persistent-dirs-servi
 import {createDatabaseService} from '@/services/database/database-create-service';
 import {notificationService} from '@/services/notification-service';
 import {rollbarService} from '@/services/utilities/rollbar-service';
+import {dbDiagnosticsService} from '@/services/utilities/db-diagnostics-service';
 
 //native boot: device language, database lifecycle, media directories,
 //preferences. A database open failure is the one path that still aborts
@@ -24,6 +25,10 @@ export async function bootNative() {
     const bookmarkStore = useBookmarkStore();
     //make appInfo global
     rootStore.app = await initService.getAppInfo();
+    //app version is now known: stamp it into the rollbar payload so reports
+    //fired before init() (a db open failure aborts the boot before mount)
+    //carry the version too. No-op on the PWA (tagged from construction)
+    rollbarService.configureNativePayloadContext();
     //get device language
     rootStore.language = await initService.getLanguage();
     console.log('Device language -> ', rootStore.language);
@@ -49,7 +54,15 @@ export async function bootNative() {
         db = await initService.openDB(rootStore.device.platform);
     } catch (error) {
         console.log(error);
-        heldBootReports.push(['boot: openDB failed', error]);
+        if (rootStore.device.platform === PARAMETERS.IOS) {
+            //report directly: the boot aborts here, so the held-report flush
+            //below would never run, and the collect-errors preference lives
+            //in the database that just failed (the diagnostics are anonymous
+            //technical data, see db-diagnostics-service)
+            dbDiagnosticsService.reportOpenFailure(error, dbStore.dbLocationRequested);
+        } else {
+            heldBootReports.push(['boot: openDB failed', error]);
+        }
         await notificationService.showAlert(error, STRINGS[rootStore.language].labels.unknown_error);
         //the preference lives in the DB that just failed to open, so it cannot
         //be honoured here: the failure stays in the console rather than risk
@@ -69,7 +82,14 @@ export async function bootNative() {
         console.log('Database version migrated to ->  ', dbStore.dbVersion);
     } catch (error) {
         console.log(error);
-        heldBootReports.push(['boot: migrateDB failed', error]);
+        if (rootStore.device.platform === PARAMETERS.IOS) {
+            //iOS diagnostic: the handle opened but a migration statement
+            //failed (the "open OK, first SQL CANTOPEN" signature), reported
+            //directly rather than held for the post-preference flush
+            dbDiagnosticsService.reportBootMigrateFailure(error);
+        } else {
+            heldBootReports.push(['boot: migrateDB failed', error]);
+        }
         await notificationService.showAlert(JSON.stringify(error));
     }
 
@@ -133,8 +153,9 @@ export async function bootNative() {
     rootStore.collectErrors = await initService.getCollectErrorsPreference();
     //the preference is finally known: apply it, then flush the boot failures
     //held above. An opt-out drops them; an opt-in still gets them reported,
-    //just at this point rather than the moment they happened
-    rollbarService.configure({ enabled: rootStore.collectErrors });
+    //just at this point rather than the moment they happened. applyReportingPolicy
+    //records the policy state so db diagnostics can restore it after sending
+    rollbarService.applyReportingPolicy(rootStore.collectErrors);
     heldBootReports.forEach(([reportContext, reportError]) => {
         if (rootStore.collectErrors) {
             rollbarService.criticalWithContext(reportContext, reportError);
