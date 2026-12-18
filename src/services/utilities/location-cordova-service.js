@@ -43,6 +43,10 @@ export const locationService = {
                                     console.log('Permission not requested');
                                     break;
                                 case cordova.plugins.diagnostic.permissionStatus.GRANTED:
+                                //Android 11+ grants foreground location as "while in use",
+                                //returned when background location was not requested
+                                // falls through
+                                case cordova.plugins.diagnostic.permissionStatus.GRANTED_WHEN_IN_USE:
                                     console.log('Permission granted');
                                     rootStore.geolocationPermission = true;
                                     this.startWatching();
