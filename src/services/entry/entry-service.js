@@ -240,7 +240,7 @@ export const entryService = {
                         }, _onError);
                     }, _onError);
                 }, _onError);
-            });
+            }, _onError);
         });
     },
 
@@ -489,13 +489,13 @@ export const entryService = {
      */
     unsyncParentEntries (projectRef, parentEntryUuid) {
 
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
 
             function _unsync (entryUuid) {
 
                 databaseUpdateService.unsyncParentEntry(projectRef, entryUuid).then(function () {
                     select(entryUuid);
-                });
+                }, reject);
             }
 
             function select (entryUuid) {
@@ -507,7 +507,7 @@ export const entryService = {
                     } else {
                         resolve(res);
                     }
-                });
+                }, reject);
             }
 
             _unsync(parentEntryUuid);

@@ -157,8 +157,37 @@ describe('entryService.saveEntry', () => {
         expect(databaseInsertService.moveBranchEntries).toHaveBeenCalledTimes(1);
     });
 
-    it('skips foreign queued deletions instead of crashing the save', async () => {
-        const { useRootStore } = await import('@/stores/root-store');
+    it('rejects when moving the temp branches fails, so the caller can stop the save', async () => {
+        const { databaseInsertService } = await import('@/services/database/database-insert-service');
+        const { rollbarService } = await import('@/services/utilities/rollbar-service');
+        const error = new Error('database or disk is full');
+        databaseInsertService.moveBranchEntries.mockRejectedValueOnce(error);
+
+        await expect(entryService.saveEntry(0)).rejects.toBe(error);
+
+        expect(rollbarService.critical).toHaveBeenCalled();
+    });
+
+    it('rejects when moving the temp unique answers fails', async () => {
+        const { databaseInsertService } = await import('@/services/database/database-insert-service');
+        const error = new Error('database or disk is full');
+        databaseInsertService.moveUniqueAnswers.mockRejectedValueOnce(error);
+
+        await expect(entryService.saveEntry(0)).rejects.toBe(error);
+    });
+
+    it('rejects when unsyncing the parent entry fails', async () => {
+        const { databaseUpdateService } = await import('@/services/database/database-update-service');
+        const { databaseInsertService } = await import('@/services/database/database-insert-service');
+        const error = new Error('database or disk is full');
+        databaseUpdateService.unsyncParentEntry.mockRejectedValueOnce(error);
+
+        await expect(entryService.saveEntry(0)).rejects.toBe(error);
+
+        expect(databaseInsertService.insertEntry).not.toHaveBeenCalled();
+    });
+
+    it('skips foreign queued deletions instead of crashing the save', async () => {        const { useRootStore } = await import('@/stores/root-store');
         const staleStore = {
             queueFilesToDelete: [{
                 inputRef: 'branch-q1',

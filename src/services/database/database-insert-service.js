@@ -264,16 +264,11 @@ export const databaseInsertService = {
         query += 'FROM temp_branch_entries';
 
         console.log('Moving temp branches: ');
-        return new Promise((resolve, _reject) => {
-            this.insertRows(query, []).then(() => {
-                // Now remove entries from the temporary table
-                query = 'DELETE FROM temp_branch_entries';
-                console.log('Deleting temp branches: ');
-                this.insertRows(query, []).then((res) => {
-                    resolve(res);
-                });
-            });
-        });
+        await this.insertRows(query, []);
+        // Now remove entries from the temporary table
+        query = 'DELETE FROM temp_branch_entries';
+        console.log('Deleting temp branches: ');
+        return await this.insertRows(query, []);
     },
 
     //Function to temporarily save a branch entry
@@ -385,16 +380,11 @@ export const databaseInsertService = {
         query += 'FROM temp_unique_answers';
 
         console.log('Moving temp unique answers: ');
-        return new Promise((resolve) => {
-            this.insertRows(query, []).then(() => {
-                // Now remove entries from the temporary table
-                query = 'DELETE FROM temp_unique_answers';
-                console.log('Deleting temp answers: ');
-                this.insertRows(query, []).then((res) => {
-                    resolve(res);
-                });
-            });
-        });
+        await this.insertRows(query, []);
+        // Now remove entries from the temporary table
+        query = 'DELETE FROM temp_unique_answers';
+        console.log('Deleting temp answers: ');
+        return await this.insertRows(query, []);
     },
 
     //Function to insert a setting field-value

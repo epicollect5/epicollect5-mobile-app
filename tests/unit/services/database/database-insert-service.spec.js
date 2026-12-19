@@ -141,6 +141,17 @@ describe('databaseInsertService', () => {
         expect(db.query('SELECT entry_uuid FROM temp_branch_entries')).toHaveLength(0);
     });
 
+    it('moveBranchEntries rejects and keeps the temp rows when the move fails', async () => {
+        seedTempBranchEntry(db, { entry_uuid: 'temp-branch-1' });
+        // any write now fails, like a full disk does on the device
+        db.run('PRAGMA query_only = ON');
+
+        await expect(databaseInsertService.moveBranchEntries()).rejects.toThrow(/readonly/i);
+
+        db.run('PRAGMA query_only = OFF');
+        expect(db.query('SELECT entry_uuid FROM temp_branch_entries')).toHaveLength(1);
+    });
+
     it('insertTempBranchEntry writes a temporary branch entry', async () => {
         await databaseInsertService.insertTempBranchEntry({
             entryUuid: 'temp-branch-1',
@@ -188,6 +199,17 @@ describe('databaseInsertService', () => {
 
         expect(db.query('SELECT entry_uuid FROM unique_answers').map((r) => r.entry_uuid)).toEqual(['entry-1']);
         expect(db.query('SELECT entry_uuid FROM temp_unique_answers')).toHaveLength(0);
+    });
+
+    it('moveUniqueAnswers rejects and keeps the temp rows when the move fails', async () => {
+        seedUniqueAnswer(db, { entry_uuid: 'entry-1' }, true);
+        // any write now fails, like a full disk does on the device
+        db.run('PRAGMA query_only = ON');
+
+        await expect(databaseInsertService.moveUniqueAnswers()).rejects.toThrow(/readonly/i);
+
+        db.run('PRAGMA query_only = OFF');
+        expect(db.query('SELECT entry_uuid FROM temp_unique_answers')).toHaveLength(1);
     });
 
     it('insertSetting writes a setting row', async () => {
