@@ -287,7 +287,7 @@ All pages use `useBackButton(10, handler)` from `@ionic/vue` at priority `10` an
 Per-page delegation (all at priority `10`, registered at `setup()`):
 
 - `Projects.vue:164` → `confirmSingle()` → `App.exitApp():170` (only exit case)
-- `ProjectsAdd.vue:156` → `goToProjectsList():102`
+- `ProjectsAdd.vue:172` → `goToProjectsList():103` (also guards while a project is being added/downloaded, see below)
 - `Entries.vue:581` → `goBack():410` (also guards `isExportModalActive`, see below)
 - `EntriesAdd.vue:769` → `prev():586` → `quitEntry()` / `handlePrev()` with modal guards
 - `EntriesView.vue:305` → `goBack():228`
@@ -315,6 +315,7 @@ Add any new modal flag here (e.g. `isCameraPreviewModalActive` when `feature/cam
 - `isExportModalActive` (`src/stores/root-store.js` / `src/services/notification-service.js`) — progress export modal `backdropDismiss:false`. Guard now in `src/pages/Entries.vue` (`if (rootStore.isExportModalActive) return false`) so back does not navigate away with the modal open.
 - `isProjectUpdating` / `isProjectUpdateModalActive` — project updater modal `backdropDismiss:false` with no close affordance until done. Same `Entries.vue` back handler suppresses back for the whole update, since `versioningService.updateProject()` cannot be cancelled and leaving would orphan model/DB mutations.
 - `EntriesDownload` `promptOpen` (`src/pages/EntriesDownload.vue:141,185`) — handler now mirrors `goBack()` (`if (state.isFetching || state.promptOpen) return`).
+- `ProjectsAdd` project add (`src/pages/ProjectsAdd.vue`) — `addProject()` keeps the shared `projectModel` and the global progress dialog in use until it navigates on its own. Back now returns `false` while `isAddingProject` (and the toolbar back is a no-op), so leaving mid-download cannot orphan that state or double the navigation.
 
 No `App.addListener('backButton')` is used; native back is solely `useBackButton`. All handlers share priority `10`, so registration order determines tie-break — keep guards in sync with their `goBack`/`prev` early returns and prefer `onIonViewWillEnter/Leave` if priority ordering ever matters.
 
