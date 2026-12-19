@@ -168,6 +168,12 @@ export async function addProject(project, router) {
                 }
                 resolve();
             }
-        })();
+        })().catch((error) => {
+            //an unexpected failure outside the try/catch above must still settle:
+            //callers await this promise to latch UI guards (e.g. the back button)
+            console.error(error);
+            notificationService.hideProgressDialog(0);
+            resolve();
+        });
     });
 }

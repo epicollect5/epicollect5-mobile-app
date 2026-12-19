@@ -157,6 +157,20 @@ describe('addProject()', () => {
         expect(showModalLogin).not.toHaveBeenCalled();
     });
 
+    it('settles when error handling itself throws', async () => {
+        //the returned promise latches UI guards (e.g. the back button): an
+        //unexpected throw outside the internal try/catch must not leave it pending
+        webService.getProject.mockRejectedValue(undefined);
+        errorsService.handleWebError.mockRejectedValue(new Error('alert blew up'));
+        const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await expect(addProject(project, router)).resolves.toBeUndefined();
+
+        expect(notificationService.hideProgressDialog).toHaveBeenCalled();
+        expect(consoleErrorSpy).toHaveBeenCalled();
+        expect(router.replace).not.toHaveBeenCalled();
+    });
+
     it('requests login again when an auth error is confirmed', async () => {
         const rootStore = useRootStore();
         const authError = { data: { errors: [{ code: 'ec5_77' }] } };
