@@ -489,9 +489,18 @@ export default {
         const {formRef, parentEntryUuid, parentFormRef} = state;
         const params = {formRef, parentEntryUuid, parentFormRef};
         state.isAddingFakeEntries = true;
-        await addFakeEntries(params);
-        state.isAddingFakeEntries = false;
-        locationService.stopWatching();
+        try {
+          await addFakeEntries(params);
+        } catch (error) {
+          //the run reports its own failures and stops; this guards the
+          //unexpected ones (e.g. the loader or the alert failing) so the
+          //toolbar never stays latched on a rejected promise
+          console.log(error);
+          await notificationService.hideProgressDialog(0);
+        } finally {
+          state.isAddingFakeEntries = false;
+          locationService.stopWatching();
+        }
 
         setTimeout(function () {
           router.replace({
