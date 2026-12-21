@@ -1,0 +1,20 @@
+src/services/database/database-insert-service.js
+  h_2231ff2aa93473 267-271,383-387
+src/services/entry/entry-service.js
+  h_2231ff2aa93473 243,492,498,510
+tests/unit/services/database/database-insert-service.spec.js
+  h_2231ff2aa93473 144-154,204-214
+tests/unit/services/entry/entry-service.spec.js
+  h_2231ff2aa93473 160-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7c2157aa28f233ed9836ca56a1378bc5b56bccb3",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
