@@ -1,0 +1,18 @@
+.agents/skills/qa/SKILL.md
+  h_2231ff2aa93473 11-14
+docs/workflows/qa.md
+  h_2231ff2aa93473 56
+src/services/notification-service.js
+  h_2231ff2aa93473 598-600
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3ca708c5983bbdd87e03e5213b2714716fd9859b",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
