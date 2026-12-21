@@ -1,0 +1,16 @@
+src/services/utilities/location-cordova-service.js
+  h_2231ff2aa93473 46-49
+tests/unit/services/utilities/location-cordova-service.spec.js
+  h_2231ff2aa93473 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9dae9aa71e57069842a7fcb54db7ce277171946f",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
