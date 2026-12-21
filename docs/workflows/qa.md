@@ -53,6 +53,7 @@ Rules:
 - Full coverage of changes required.
 - No duplicates.
 - The Baseline Regression Suite below is always emitted on top of the diff-derived checks; it is exempt from the "No duplicates" rule.
+- Never write or run QA checks for the notification permission warning alert (foreground service warning when taking a photo/video/scanning) on Android < 13 (API 33): on Android 10-12 Capacitor reports the notification permission as granted even when notifications are turned off in App Info, so the alert is never shown. Test it on Android 13+ only.
 
 ## Baseline Regression Suite (always included)
 

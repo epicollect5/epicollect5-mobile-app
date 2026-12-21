@@ -595,6 +595,9 @@ buttons
                 //PushNotifications reflects the real OS POST_NOTIFICATIONS state:
                 //'prompt' on a fresh API 33+ device (so we can request the native dialog),
                 //'granted' once allowed, 'denied' if the user refused.
+                //On Android 10-12 (API < 33) Capacitor hardcodes 'granted' because
+                //POST_NOTIFICATIONS does not exist, so disabling notifications in
+                //App Info is invisible here and the warning alert below never shows.
                 let status = await PushNotifications.checkPermissions();
                 //always attempt to request when not already granted: on a fresh API 33+
                 //device this shows the native POST_NOTIFICATIONS prompt, and even when the
