@@ -1,0 +1,20 @@
+docs/ARCHITECTURE.md
+  h_2231ff2aa93473 436-449
+ios/App/App/config.xml
+  h_2231ff2aa93473 74-77
+package-lock.json
+  h_2231ff2aa93473 65,4617-4621
+package.json
+  h_2231ff2aa93473 102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2c62b67259505f677f69f6dc17e94e1f1ced8d81",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
