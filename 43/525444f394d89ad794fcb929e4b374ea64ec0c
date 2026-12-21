@@ -1,0 +1,16 @@
+src/services/errors-service.js
+  h_2231ff2aa93473 2,47-53
+tests/unit/services/errors-service.spec.js
+  h_2231ff2aa93473 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "43525444f394d89ad794fcb929e4b374ea64ec0c",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
