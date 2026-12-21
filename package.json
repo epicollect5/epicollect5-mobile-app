@@ -41,6 +41,7 @@
     "pwa:rollbar": "./rollbar-upload-pwa.sh",
     "rollbar:digest": "node scripts/rollbar-digest.js",
     "regex:audit": "node scripts/validate-project-regexes.js",
+    "fake:upload": "node scripts/fake-entries-upload.js",
     "deps:audit": "node scripts/check-dependencies.js",
     "cmd": "bash -c 'source \"$HOME/.nvm/nvm.sh\" && nvm use 24 && exec cmd'"
   },
