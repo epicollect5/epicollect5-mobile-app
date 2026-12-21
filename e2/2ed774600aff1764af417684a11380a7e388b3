@@ -1,0 +1,48 @@
+src/main.js
+  h_2231ff2aa93473 13,100-105,110-113,128-130
+src/pages/Settings.vue
+  h_2231ff2aa93473 478-481
+src/services/database/database-insert-service.js
+  h_2231ff2aa93473 8,16-17,19-25
+src/services/database/database-select-service.js
+  h_2231ff2aa93473 6,31-32,34-40
+src/services/init-service.js
+  h_2231ff2aa93473 13,45,55-58,70-72,205-207,219-236,243-244,252-256,260-261,265-266,269-271,274-280
+src/services/utilities/db-diagnostics-service.js
+  h_2231ff2aa93473 1-242
+src/services/utilities/rollbar-service.js
+  h_2231ff2aa93473 34-99,133,182,224-226,286-288,295-314,319,344,364,368,373-398
+src/stores/db-store.js
+  h_2231ff2aa93473 9-12
+src/use/entry/boot-native.js
+  h_2231ff2aa93473 17,28-31,57-65,85-92,156-158
+src/use/entry/error-reporting-consent.js
+  h_2231ff2aa93473 23,31,35,57
+tests/unit/main.spec.js
+  h_2231ff2aa93473 156-173
+tests/unit/pages/Settings.spec.js
+  h_2231ff2aa93473 61,141-157
+tests/unit/services/database/db-diagnostics-statement.spec.js
+  h_2231ff2aa93473 1-98
+tests/unit/services/init-service.spec.js
+  h_2231ff2aa93473 51-64,113-127,156-174,224-226,237,239-241,251-326
+tests/unit/services/utilities/db-diagnostics-service.spec.js
+  h_2231ff2aa93473 1-281
+tests/unit/services/utilities/rollbar-service.spec.js
+  h_2231ff2aa93473 224-376
+tests/unit/use/entry/boot-native.spec.js
+  h_2231ff2aa93473 1-176
+tests/unit/use/error-reporting-consent.spec.js
+  h_2231ff2aa93473 26,49,62,71,83,95,108,123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e22ed774600aff1764af417684a11380a7e388b3",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
