@@ -1,0 +1,16 @@
+package.json
+  h_2231ff2aa93473 44
+scripts/fake-entries-upload.js
+  h_2231ff2aa93473 1-1175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "144a07b72c666e8a8bb6b7fe3920a2a06a4feb08",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
