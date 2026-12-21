@@ -1,0 +1,18 @@
+src/pages/Entries.vue
+  h_2231ff2aa93473 492-503
+src/use/entries/add-fake-entries.js
+  h_2231ff2aa93473 12,33-35,37-52,54-72,74-78,80-92,94,96,99,102,105-107,110-134,136-137,139-177,179,181-208
+tests/unit/use/add-fake-entries.spec.js
+  h_2231ff2aa93473 1-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e1507716e792ac6ccbc1a9118dd83de9e53c7e1a",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
