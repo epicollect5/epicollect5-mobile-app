@@ -1,0 +1,16 @@
+src/use/entry/boot-native.js
+  h_2231ff2aa93473 57-61
+tests/unit/use/entry/boot-native.spec.js
+  h_2231ff2aa93473 132,134,139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fa1eae3908aaa85fa9d1f350478280a169ea23f6",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
