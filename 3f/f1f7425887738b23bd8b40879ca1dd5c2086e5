@@ -1,0 +1,16 @@
+src/use/project/add-project.js
+  h_2231ff2aa93473 171-177
+tests/unit/use/add-project.spec.js
+  h_2231ff2aa93473 160-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3ff1f7425887738b23bd8b40879ca1dd5c2086e5",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
