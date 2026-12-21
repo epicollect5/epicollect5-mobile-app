@@ -433,6 +433,20 @@ Capacitor does **not** auto-discover iOS plugins: `CapacitorBridge.registerPlugi
 
 Failure symptom if the registration is lost: no crash — the JS fire-and-forget `.catch` swallows the rejection — but native iOS controls silently stop following the in-app theme (they follow the device instead). Look for `Theme sync failed` in the console.
 
+### Wheel selector
+
+TIME questions with seconds (`HH:mm:ss`, `hh:mm:ss`, `mm:ss`) use the
+**`epicollect5-wheel-selector`** Cordova plugin
+(`git+https://github.com/epicollect5/epicollect5-wheel-selector.git`, pinned by
+tag), our standalone copy of `jasonmamy/cordova-wheel-selector-plugin` 1.1.7.
+It keeps the original plugin id (`cordova-wheel-selector-plugin`) and the
+`window.SelectorCordovaPlugin` API. The plugin receives the resolved
+`light`/`dark` theme from `datetime-picker-service.getWheelTheme()` and forces
+that interface style on its views, so it follows the in-app theme even if the
+window style changes later. On iOS 26+ it draws its own capsule actions because
+the old 44pt toolbar clipped the trailing action. `FORK.md` in that repository
+records the base, the patch set and the merge policy; upstream is unmaintained.
+
 ## PWA Architecture
 
 ### Boot Flow

@@ -36,11 +36,6 @@
     <param name="android-package" value="io.sqlc.SQLitePlugin"/>
   </feature>
 
-  <feature name="SelectorCordovaPlugin">
-    <param name="android-package" value="com.wellseek.cordova.SelectorCordovaPlugin"/>
-    <param name="onload" value="true"/>
-  </feature>
-
   <feature name="Diagnostic">
     <param name="android-package" value="cordova.plugins.Diagnostic"/>
     <param name="onload" value="true"/>
@@ -68,6 +63,11 @@
 
   <feature name="Diagnostic_External_Storage">
     <param name="android-package" value="cordova.plugins.Diagnostic_External_Storage"/>
+    <param name="onload" value="true"/>
+  </feature>
+
+  <feature name="SelectorCordovaPlugin">
+    <param name="android-package" value="com.wellseek.cordova.SelectorCordovaPlugin"/>
     <param name="onload" value="true"/>
   </feature>
 
