@@ -1,0 +1,18 @@
+docs/ARCHITECTURE.md
+  h_2231ff2aa93473 390-401
+ios/App/App/App.swift
+  h_2231ff2aa93473 11
+tests/unit/ios-safe-area.spec.js
+  h_2231ff2aa93473 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b57dd62498ed3fda010e60bbc50cc0c9b6dee293",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
