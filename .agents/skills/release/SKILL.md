@@ -1,13 +1,14 @@
 ---
 name: release
-description: Cut a mobile-app release — bump version across native + web config, prepend changelog release notes, and attach the signed APK to the GitHub Release
+description: Cut a mobile-app release — bump version across native + web config, prepend changelog release notes, generate Play Store / App Store release notes, and attach the signed APK to the GitHub Release
 ---
 
 # Release
 
 Cut a new release. Given an optional release number, determine the version, bump it
-across the version files, prepend release notes to `CHANGELOG.md`, then verify the
-production Android bundle and attach the signed APK to the GitHub Release.
+across the version files, prepend release notes to `CHANGELOG.md`, generate the
+Play Store and App Store release note templates, then verify the production
+Android bundle and attach the signed APK to the GitHub Release.
 
 ## Inputs
 
@@ -103,6 +104,59 @@ production Android bundle and attach the signed APK to the GitHub Release.
    - Prepend to `CHANGELOG.md` right after the `## Release Notes` line:
      `# <new> - build <build>` followed by ` - ...` bullets.
    - Mirror the existing bullet style (` - ` / `- `).
+
+5a. Generate store release notes (Play Store + App Store)
+   - Attribute each change in the same commit range (`git log --oneline
+     <base>..HEAD`, plus `git log --name-only <base>..HEAD` when a commit's
+     scope is unclear):
+     - touches `android/` only -> Play Store template only
+     - touches `ios/` only     -> App Store template only
+     - touches shared web code (`src/`, `public/`, root web config, deps used
+       by both builds) -> both templates
+   - Produce TWO separate outputs: one Play Store template and one iOS/App Store
+     template, each containing only the bullets that apply to that platform.
+   - For each template, fill in EVERY language block below (`en-GB`, `es-US`,
+     `fr-CA`, `fr-FR`, `it-IT`), translating faithfully so all five carry the
+     same meaning and the same bullets.
+   - Rules per language block:
+     - Max 5 bullets, short and scannable.
+     - Friendly, plain user-facing wording; no technical detail unless it
+       matters to users (e.g. "now targets a newer Android SDK / iOS version").
+     - Max 500 Unicode characters per language block (count the whole block).
+   - Display BOTH filled templates in the conversation inside markdown code
+     fences. Do NOT write them to any file.
+
+   ```
+   <en-GB>
+
+   Enter or paste your release notes for en-GB here
+
+   </en-GB>
+
+   <es-US>
+
+   Enter or paste your release notes for es-US here
+
+   </es-US>
+
+   <fr-CA>
+
+   Enter or paste your release notes for fr-CA here
+
+   </fr-CA>
+
+   <fr-FR>
+
+   Enter or paste your release notes for fr-FR here
+
+   </fr-FR>
+
+   <it-IT>
+
+   Enter or paste your release notes for it-IT here
+
+   </it-IT>
+   ```
 
 6. Validate
    - `NODE_ENV=test npx vitest run tests/unit/changelog.spec.js` (enforces heading format,
