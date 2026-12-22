@@ -1,0 +1,27 @@
+android/app/build.gradle
+  s_0a1c252f2d0b0e::t_3a58bd52b4e4a6 23-24
+CHANGELOG.md
+  s_0a1c252f2d0b0e::t_3a58bd52b4e4a6 3-6
+package.json
+  s_0a1c252f2d0b0e::t_3a58bd52b4e4a6 3
+ios/App/App.xcodeproj/project.pbxproj
+  s_0a1c252f2d0b0e::t_de63330dfbd782 387,395,417,425
+package-lock.json
+  s_0a1c252f2d0b0e::t_c0153373162d17 3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c5b013763a57a24a4039a5564422a1888c9de66b",
+  "prompts": {},
+  "sessions": {
+    "s_0a1c252f2d0b0e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e74-6c10-7b51-b689-88af80d69915",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
