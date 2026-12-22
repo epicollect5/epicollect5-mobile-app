@@ -20,6 +20,7 @@ function initDownloader({state, rootStore, labels, language, projectModel}) {
     state.noEntriesFound = false;
     state.enabledButtons = [];
     state.entriesDownloaded = [];
+    state.loadingFormRef = null;
 
     state.forms.forEach((form, formIndex) => {
       state.enabledButtons[form.formRef] = formIndex === 0;
@@ -288,6 +289,8 @@ function initDownloader({state, rootStore, labels, language, projectModel}) {
           total: resumeDownload ? formCache.totalEntries : 0,
           done: resumeDownload ? formCache.processedEntries : 0
         });
+        //the modal now covers the page: restore the button icon underneath
+        state.loadingFormRef = null;
 
         const hasEntries = await downloadService.downloadFormEntries(formRef, {
           delayMs: 3 * PARAMETERS.DELAY_LONG,
@@ -444,23 +447,31 @@ function initDownloader({state, rootStore, labels, language, projectModel}) {
       return;
     }
 
-    if (!shouldResume && state.resumeAvailable[formRef]) {
-      await handleResumePrompt();
-      return;
-    }
+    //in-place button feedback: set before the first await, cleared when the
+    //progress modal is presented or on every other exit path (finally)
+    state.loadingFormRef = formRef;
 
-    if (state.showWarning && !shouldResume) {
-      state.promptOpen = true;
-
-      try {
-        if (await confirmDownloadWarning()) {
-          await beginDownload(false);
-        }
-      } finally {
-        state.promptOpen = false;
+    try {
+      if (!shouldResume && state.resumeAvailable[formRef]) {
+        await handleResumePrompt();
+        return;
       }
-    } else {
-      await beginDownload(shouldResume);
+
+      if (state.showWarning && !shouldResume) {
+        state.promptOpen = true;
+
+        try {
+          if (await confirmDownloadWarning()) {
+            await beginDownload(false);
+          }
+        } finally {
+          state.promptOpen = false;
+        }
+      } else {
+        await beginDownload(shouldResume);
+      }
+    } finally {
+      state.loadingFormRef = null;
     }
   }
 

@@ -145,6 +145,39 @@ describe('DateTimeField.vue', () => {
         expect(wrapper.emitted('change')[0]).toEqual(['2026-10-09T00:00:00.000']);
     });
 
+    it('never forwards a malformed date or bounds to the native picker', async () => {
+        //the plugin parses value/min/max with SimpleDateFormat and throws on
+        //partial dates: '--'/'----' must arrive as undefined, not as strings
+        datetimePickerService.presentDate.mockResolvedValueOnce('2026-10-09');
+        const wrapper = factory({ type: 'date', answer: '--', min: '----', max: '' });
+
+        await wrapper.find('.datetime-picker-button').trigger('click');
+
+        expect(datetimePickerService.presentDate).toHaveBeenCalledWith(expect.objectContaining({
+            value: undefined,
+            min: undefined,
+            max: undefined
+        }));
+    });
+
+    it('forwards a valid date and bounds to the native picker', async () => {
+        datetimePickerService.presentDate.mockResolvedValueOnce('2026-10-09');
+        const wrapper = factory({
+            type: 'date',
+            answer: '2026-10-09T00:00:00.000',
+            min: '2026-01-01',
+            max: '2026-12-31'
+        });
+
+        await wrapper.find('.datetime-picker-button').trigger('click');
+
+        expect(datetimePickerService.presentDate).toHaveBeenCalledWith(expect.objectContaining({
+            value: '2026-10-09',
+            min: '2026-01-01',
+            max: '2026-12-31'
+        }));
+    });
+
     it('opens the OS time picker on native without seconds and emits canonical change', async () => {
         datetimePickerService.presentTime.mockResolvedValueOnce('14:30');
         const wrapper = factory({
@@ -196,7 +229,11 @@ describe('DateTimeField.vue', () => {
         await wrapper.find('.datetime-picker-button').trigger('click');
 
         expect(showSelector).toHaveBeenCalled();
-        expect(showSelector.mock.calls[0][0]).toMatchObject({ theme: 'dark' });
+        expect(showSelector.mock.calls[0][0]).toMatchObject({
+            theme: 'dark',
+            positiveButtonText: 'OK',
+            negativeButtonText: 'CANCEL'
+        });
         expect(utilsService.getISOTime).toHaveBeenCalled();
         expect(wrapper.emitted('change')).toBeTruthy();
 

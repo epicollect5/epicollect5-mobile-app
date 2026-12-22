@@ -13,7 +13,8 @@ vi.mock('@/models/project-model.js', () => ({
         getProjectRef: vi.fn(() => 'project-ref'),
         getSlug: vi.fn(() => 'test-slug'),
         getLastUpdated: vi.fn(() => 'v1'),
-        getExtraForm: vi.fn(() => ({})),
+        hasInitialised: vi.fn(() => true),
+        getExtraForm: vi.fn(() => ({ details: { ref: 'form-ref', name: 'Form' }, inputs: [] })),
         getExtraInputs: vi.fn(() => ({})),
         getFormIndex: vi.fn(() => 0),
         getFormInputs: vi.fn(() => []),
@@ -156,8 +157,37 @@ describe('entryService.saveEntry', () => {
         expect(databaseInsertService.moveBranchEntries).toHaveBeenCalledTimes(1);
     });
 
-    it('skips foreign queued deletions instead of crashing the save', async () => {
-        const { useRootStore } = await import('@/stores/root-store');
+    it('rejects when moving the temp branches fails, so the caller can stop the save', async () => {
+        const { databaseInsertService } = await import('@/services/database/database-insert-service');
+        const { rollbarService } = await import('@/services/utilities/rollbar-service');
+        const error = new Error('database or disk is full');
+        databaseInsertService.moveBranchEntries.mockRejectedValueOnce(error);
+
+        await expect(entryService.saveEntry(0)).rejects.toBe(error);
+
+        expect(rollbarService.critical).toHaveBeenCalled();
+    });
+
+    it('rejects when moving the temp unique answers fails', async () => {
+        const { databaseInsertService } = await import('@/services/database/database-insert-service');
+        const error = new Error('database or disk is full');
+        databaseInsertService.moveUniqueAnswers.mockRejectedValueOnce(error);
+
+        await expect(entryService.saveEntry(0)).rejects.toBe(error);
+    });
+
+    it('rejects when unsyncing the parent entry fails', async () => {
+        const { databaseUpdateService } = await import('@/services/database/database-update-service');
+        const { databaseInsertService } = await import('@/services/database/database-insert-service');
+        const error = new Error('database or disk is full');
+        databaseUpdateService.unsyncParentEntry.mockRejectedValueOnce(error);
+
+        await expect(entryService.saveEntry(0)).rejects.toBe(error);
+
+        expect(databaseInsertService.insertEntry).not.toHaveBeenCalled();
+    });
+
+    it('skips foreign queued deletions instead of crashing the save', async () => {        const { useRootStore } = await import('@/stores/root-store');
         const staleStore = {
             queueFilesToDelete: [{
                 inputRef: 'branch-q1',
@@ -288,6 +318,59 @@ describe('entryService.setUpNew', () => {
         entryService.setUpNew('form-ref', '', '');
 
         expect(staleStore.queueFilesToDelete).toEqual([]);
+    });
+
+    it('rejects an unknown form ref before touching the models', async () => {
+        //getExtraForm returns {} for a ref missing from the loaded project
+        //(empty post-load state, form deleted server-side): previously this
+        //crashed inside formModel.initialise reading 'ref' of undefined
+        const { projectModel } = await import('@/models/project-model.js');
+        const { formModel } = await import('@/models/form-model.js');
+        formModel.initialise.mockClear();
+        projectModel.getExtraForm.mockReturnValueOnce({});
+
+        let caught;
+        try {
+            entryService.setUpNew('deleted-form-ref', '', '');
+        } catch (error) {
+            caught = error;
+        }
+
+        expect(caught).toBeInstanceOf(Error);
+        expect(caught.message).toContain('deleted-form-ref');
+        expect(caught.message).toContain('project-ref');
+        expect(caught.formRef).toBe('deleted-form-ref');
+        expect(caught.projectRef).toBe('project-ref');
+        expect(formModel.initialise).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty form ref when no project is initialised', async () => {
+        const { projectModel } = await import('@/models/project-model.js');
+        projectModel.getExtraForm.mockReturnValueOnce({});
+        projectModel.hasInitialised.mockReturnValueOnce(false);
+
+        let caught;
+        try {
+            entryService.setUpNew('', '', '');
+        } catch (error) {
+            caught = error;
+        }
+
+        expect(caught).toBeInstanceOf(Error);
+        expect(caught.formRef).toBe('');
+        expect(caught.projectRef).toBe('');
+    });
+
+    it('initialises the form model with the resolved form on the happy path', async () => {
+        const { projectModel } = await import('@/models/project-model.js');
+        const { formModel } = await import('@/models/form-model.js');
+        const form = { details: { ref: 'form-ref', name: 'Form' }, inputs: ['q1'] };
+        projectModel.getExtraForm.mockReturnValueOnce(form);
+
+        entryService.setUpNew('form-ref', '', '');
+
+        expect(formModel.initialise).toHaveBeenCalledWith(form);
+        expect(entryService.entry.formRef).toBe('form-ref');
     });
 });
 

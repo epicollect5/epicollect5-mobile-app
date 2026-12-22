@@ -23,7 +23,7 @@ import {
 } from '@/use/entry/error-reporting-consent';
 
 vi.mock('@/services/utilities/rollbar-service', () => ({
-    rollbarService: {configure: vi.fn()}
+    rollbarService: {configure: vi.fn(), applyReportingPolicy: vi.fn()}
 }));
 
 describe('error reporting consent (PWA)', () => {
@@ -46,7 +46,7 @@ describe('error reporting consent (PWA)', () => {
 
         applyErrorReportingConsent();
 
-        expect(rollbarService.configure).toHaveBeenCalledWith({enabled: true});
+        expect(rollbarService.applyReportingPolicy).toHaveBeenCalledWith(true);
         expect(rootStore.showErrorReportingConsentPWA).toBe(false);
     });
 
@@ -59,7 +59,7 @@ describe('error reporting consent (PWA)', () => {
 
         applyErrorReportingConsent();
 
-        expect(rollbarService.configure).toHaveBeenCalledWith({enabled: false});
+        expect(rollbarService.applyReportingPolicy).toHaveBeenCalledWith(false);
         expect(rootStore.showErrorReportingConsentPWA).toBe(false);
     });
 
@@ -68,7 +68,7 @@ describe('error reporting consent (PWA)', () => {
 
         applyErrorReportingConsent();
 
-        expect(rollbarService.configure).toHaveBeenCalledWith({enabled: false});
+        expect(rollbarService.applyReportingPolicy).toHaveBeenCalledWith(false);
         expect(rootStore.showErrorReportingConsentPWA).toBe(true);
     });
 
@@ -80,7 +80,7 @@ describe('error reporting consent (PWA)', () => {
 
         expect(localStorage.getItem(PARAMETERS.PWA_ERROR_REPORTING_CONSENT.STORAGE_KEY))
             .toBe(PARAMETERS.PWA_ERROR_REPORTING_CONSENT.GRANTED);
-        expect(rollbarService.configure).toHaveBeenCalledWith({enabled: true});
+        expect(rollbarService.applyReportingPolicy).toHaveBeenCalledWith(true);
         expect(rootStore.showErrorReportingConsentPWA).toBe(false);
     });
 
@@ -92,7 +92,7 @@ describe('error reporting consent (PWA)', () => {
 
         expect(localStorage.getItem(PARAMETERS.PWA_ERROR_REPORTING_CONSENT.STORAGE_KEY))
             .toBe(PARAMETERS.PWA_ERROR_REPORTING_CONSENT.DECLINED);
-        expect(rollbarService.configure).toHaveBeenCalledWith({enabled: false});
+        expect(rollbarService.applyReportingPolicy).toHaveBeenCalledWith(false);
         expect(rootStore.showErrorReportingConsentPWA).toBe(false);
     });
 
@@ -105,7 +105,7 @@ describe('error reporting consent (PWA)', () => {
 
         applyErrorReportingConsent();
 
-        expect(rollbarService.configure).toHaveBeenCalledWith({enabled: false});
+        expect(rollbarService.applyReportingPolicy).toHaveBeenCalledWith(false);
         expect(rootStore.showErrorReportingConsentPWA).toBe(true);
         getItemSpy.mockRestore();
     });
@@ -120,7 +120,7 @@ describe('error reporting consent (PWA)', () => {
 
         answerErrorReportingConsent(true);
 
-        expect(rollbarService.configure).toHaveBeenCalledWith({enabled: true});
+        expect(rollbarService.applyReportingPolicy).toHaveBeenCalledWith(true);
         expect(rootStore.showErrorReportingConsentPWA).toBe(false);
         setItemSpy.mockRestore();
 

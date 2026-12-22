@@ -17,7 +17,7 @@
 				{{state.question}}
 			</ion-card-title>
 		</ion-card-header>
-		<ion-card-content class="question-group animate__animated animate__fadeIn">
+		<ion-card-content class="question-group">
 			<div
 				v-for="groupInput in state.groupInputs"
 				:key="groupInput.ref"

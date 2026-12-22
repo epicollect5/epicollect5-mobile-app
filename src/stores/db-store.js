@@ -6,6 +6,10 @@ export const useDBStore = defineStore('DBStore', {
         return {
             db: {},
             dbVersion: 0,
+            //diagnostics only (iOS): the iosDatabaseLocation the open was
+            //requested with ('default' or the 'Documents' fallback), read by
+            //db-diagnostics-service for reports fired after the open
+            dbLocationRequested: '',
             dbEntriesOrder: {
                 field: PARAMETERS.DEFAULT_ORDERING_COLUMN,
                 sortType: PARAMETERS.DEFAULT_ORDERING

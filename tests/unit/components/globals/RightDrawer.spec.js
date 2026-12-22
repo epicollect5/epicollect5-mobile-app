@@ -497,6 +497,7 @@ describe('RightDrawer component', () => {
         rootStore.device = {
             platform: PARAMETERS.WEB
         };
+        rootStore.hierarchyNavigation = [{ parentEntryUuid: 'parent', parentEntryName: 'Parent' }];
         const wrapper = mount(RightDrawer);
 
         //mocks
@@ -542,6 +543,7 @@ describe('RightDrawer component', () => {
             name: PARAMETERS.ROUTES.PROJECTS,
             query: { refresh: true }
         });
+        expect(rootStore.hierarchyNavigation).toEqual([]);
     });
 
     it('should dismiss delete project modal if user dismiss', async () => {

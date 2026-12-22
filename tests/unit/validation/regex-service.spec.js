@@ -1,10 +1,12 @@
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, afterEach } from 'vitest';
 
 //the engine is WASM: stub it so the cache, its cleanup and its failure path
 //can all be observed
-const { compiledHandles, engineState, createPCRE2Mock, rollbarCritical } = vi.hoisted(() => {
+const { compiledHandles, engineState, deviceState, createPCRE2Mock, rollbarCritical } = vi.hoisted(() => {
     const compiledHandles = [];
     const engineState = { fail: false, attempts: 0 };
+    //non-iOS by default, so the init-failure reporting test below is unaffected
+    const deviceState = { platform: 'android' };
     const createPCRE2Mock = async () => {
         engineState.attempts++;
         if (engineState.fail) {
@@ -29,7 +31,7 @@ const { compiledHandles, engineState, createPCRE2Mock, rollbarCritical } = vi.ho
             }
         };
     };
-    return { compiledHandles, engineState, createPCRE2Mock, rollbarCritical: vi.fn() };
+    return { compiledHandles, engineState, deviceState, createPCRE2Mock, rollbarCritical: vi.fn() };
 });
 
 vi.mock('pcre2-wasm', () => ({
@@ -47,15 +49,24 @@ vi.mock('@/services/utilities/rollbar-service', () => ({
     rollbarService: { criticalWithContext: rollbarCritical }
 }));
 
+vi.mock('@/stores/root-store', () => ({
+    useRootStore: () => ({ device: deviceState })
+}));
+
 //a fresh module per test: the compiled-pattern cache is module state
 async function loadService () {
     vi.resetModules();
     compiledHandles.length = 0;
     engineState.fail = false;
     engineState.attempts = 0;
+    deviceState.platform = 'android';
     rollbarCritical.mockClear();
     return import('@/services/validation/regex-service');
 }
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
 
 function patternName (index) {
     return '^answer_' + index + '$';
@@ -148,6 +159,45 @@ describe('regexService pattern cache', () => {
         //the import path calls the engine directly: it must not retry either
         await expect(regexService.validatePattern('^[0-9]{3}$')).rejects.toBeInstanceOf(RegexEngineUnavailableError);
         expect(engineState.attempts).toBe(2);
+
+        consoleWarnSpy.mockRestore();
+    });
+
+    it('does not report an initialisation failure on iOS when WebAssembly is missing (Lockdown Mode)', async () => {
+        const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { regexService, RegexEngineUnavailableError } = await loadService();
+        deviceState.platform = 'ios';
+        //Lockdown Mode runs the WebView without the JIT: JavaScriptCore omits
+        //the WebAssembly global, and no API exposes the mode itself
+        vi.stubGlobal('WebAssembly', undefined);
+        engineState.fail = true;
+
+        await expect(regexService.isAvailable()).resolves.toBe(false);
+        await expect(regexService.isAvailable()).resolves.toBe(false);
+        expect(rollbarCritical).not.toHaveBeenCalled();
+
+        //only reporting is skipped: attempts still latch after 2
+        await expect(regexService.isAvailable()).resolves.toBe(false);
+        expect(engineState.attempts).toBe(2);
+
+        //the import path still sees a typed engine-unavailable error
+        await expect(regexService.validatePattern('^[0-9]{3}$')).rejects.toBeInstanceOf(RegexEngineUnavailableError);
+        expect(engineState.attempts).toBe(2);
+
+        consoleWarnSpy.mockRestore();
+    });
+
+    it('reports an initialisation failure on iOS when WebAssembly is available', async () => {
+        const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { regexService } = await loadService();
+        deviceState.platform = 'ios';
+        engineState.fail = true;
+
+        //a missing global without Lockdown Mode is a WebKit defect: page on it
+        await expect(regexService.isAvailable()).resolves.toBe(false);
+
+        expect(rollbarCritical).toHaveBeenCalledTimes(1);
+        expect(rollbarCritical).toHaveBeenCalledWith('regex: PCRE2 engine init failed', expect.any(Error));
 
         consoleWarnSpy.mockRestore();
     });

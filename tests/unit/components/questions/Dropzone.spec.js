@@ -14,6 +14,11 @@ import { utilsService } from '@/services/utilities/utils-service';
 vi.mock('@/services/web-service');
 vi.mock('@/models/project-model');
 vi.mock('@/services/notification-service');
+vi.mock('@/services/errors-service', () => ({
+    errorsService: {
+        handleWebError: vi.fn().mockResolvedValue('ec5_116')
+    }
+}));
 
 
 const factory = (props = {}) => {

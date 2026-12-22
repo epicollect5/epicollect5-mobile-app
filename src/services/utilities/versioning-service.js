@@ -140,16 +140,142 @@ export const versioningService = {
 
         // Update entries for each form
         const forms = projectModel.getFormsInOrder();
+
+        // Emit an initial progress event so the modal renders the full UI
+        // (first form name and totals) from the start, instead of the form
+        // name and counts popping in at the first chunk
+        if (onProgress && forms.length > 0) {
+            onProgress({
+                formIndex: 0,
+                formsTotal: forms.length,
+                formRef: forms[0].formRef,
+                formName: forms[0].name,
+                entriesDone: 0,
+                entriesTotal: 0
+            });
+        }
+
+        // Count the entries the migration will examine (same rows the selects
+        // below page through, remote rows included) so progress can be
+        // reported per chunk: a 30k-entry form would otherwise hold the
+        // modal at 0% until the whole form completes
+        const projectRef = projectModel.getProjectRef();
+        let entriesTotal = 0;
+        let entriesDone = 0;
+        const formTotals = [];
+        const skippedBranchTotals = [];
+        try {
+            for (let formIndex = 0; formIndex < forms.length; formIndex++) {
+                const countResponse = await databaseSelectService.countEntriesForUpdate(
+                    projectRef,
+                    forms[formIndex].formRef
+                );
+                let formTotal = countResponse.rows.item(0).total;
+
+                const form = projectModel.getExtraForm(forms[formIndex].formRef);
+                const branchInputs = this.getBranchInputs(form);
+                const migratableBranchRefs = [];
+                const migratableBranchInputs = this.getMigratableBranchInputs(form);
+                for (let refIndex = 0; refIndex < migratableBranchInputs.length; refIndex++) {
+                    migratableBranchRefs.push(migratableBranchInputs[refIndex].ref);
+                }
+                let skippedBranchTotal = 0;
+                for (let branchIndex = 0; branchIndex < branchInputs.length; branchIndex++) {
+                    const branchCountResponse = await databaseSelectService.countBranchEntriesForUpdate(
+                        projectRef,
+                        forms[formIndex].formRef,
+                        branchInputs[branchIndex].ref
+                    );
+                    const branchTotal = branchCountResponse.rows.item(0).total;
+                    formTotal += branchTotal;
+                    // Branches the update cannot change are never scanned below,
+                    // so their rows are credited as checked upfront (same
+                    // convention as the whole-form skip) or the modal would
+                    // finish below 100% on unchanged branches with entries.
+                    // Compare by ref: getBranchInputs() returns fresh objects
+                    // per call, so identity would never match
+                    if (migratableBranchRefs.indexOf(branchInputs[branchIndex].ref) === -1) {
+                        skippedBranchTotal += branchTotal;
+                    }
+                }
+                formTotals.push(formTotal);
+                entriesTotal += formTotal;
+                skippedBranchTotals.push(skippedBranchTotal);
+            }
+        } catch (error) {
+            // Database was never updated, so only the in-memory model needs
+            // to be restored: the structure was already swapped above, and a
+            // failure here must not leave the new last_updated in memory or
+            // checkProjectVersion() would skip the retry for the session
+            // (see the restore below for the cleanup and persist phases)
+            projectModel.loadExtraStructure(this.previousProjectStructure);
+            projectModel.loadMappings(previousMapping);
+            projectModel.setLastUpdated(previousLastUpdated);
+            throw error;
+        }
+
         for (let formIndex = 0; formIndex < forms.length; formIndex++) {
             const form = forms[formIndex];
+            // The migration only ever adds default answers for input refs the
+            // update introduced (see updateEntry): a form with no new refs can
+            // never change an entry, so its rows are counted as checked and
+            // the scan is skipped entirely
+            if (!this.formNeedsMigration(form.formRef)) {
+                entriesDone += formTotals[formIndex];
+                if (onProgress) {
+                    onProgress({
+                        formIndex: formIndex + 1,
+                        formsTotal: forms.length,
+                        formRef: form.formRef,
+                        formName: form.name,
+                        entriesDone: entriesDone,
+                        entriesTotal: entriesTotal
+                    });
+                }
+                continue;
+            }
+            // Unchanged branches were counted in the total but are never
+            // scanned: credit their rows upfront so the form finishes at
+            // its full total
+            entriesDone += skippedBranchTotals[formIndex];
             try {
-                await this.selectAndUpdateEntries(form.formRef);
+                await this.selectAndUpdateEntries(form.formRef, (chunkRows) => {
+                    // Per-chunk progress: keep the modal moving while a form
+                    // with thousands of entries is still migrating
+                    entriesDone += chunkRows;
+                    if (onProgress) {
+                        onProgress({
+                            formIndex: formIndex,
+                            formsTotal: forms.length,
+                            formRef: form.formRef,
+                            formName: form.name,
+                            entriesDone: entriesDone,
+                            entriesTotal: entriesTotal
+                        });
+                    }
+                });
                 console.log('successfully updated entries for form: ' + form.formRef);
-            } catch (_) {
+            } catch (error) {
+                // A failed migration must not persist the new version: restore
+                // the in-memory model (structure, mapping, last_updated) so the
+                // next checkProjectVersion() still sees a mismatch and retries.
+                // Completed chunks stay committed: the existing-answer guard in
+                // updateEntry() skips them on the next attempt
                 console.log('failed updated entries for form: ' + form.formRef);
+                projectModel.loadExtraStructure(this.previousProjectStructure);
+                projectModel.loadMappings(previousMapping);
+                projectModel.setLastUpdated(previousLastUpdated);
+                throw error;
             }
             if (onProgress) {
-                onProgress({ formIndex: formIndex + 1, formsTotal: forms.length, formRef: form.formRef });
+                onProgress({
+                    formIndex: formIndex + 1,
+                    formsTotal: forms.length,
+                    formRef: form.formRef,
+                    formName: form.name,
+                    entriesDone: entriesDone,
+                    entriesTotal: entriesTotal
+                });
             }
         }
 
@@ -213,9 +339,11 @@ export const versioningService = {
     async _removeStaleFormsEntries (projectRef, formRefs) {
 
         for (const formRef of formRefs) {
+            // Only the uuids are needed: loading full rows here would pull every
+            // entry's answers (including thousands of downloaded ones) into memory
             const [entriesResult, branchEntriesResult] = await Promise.all([
-                databaseSelectService.selectEntries(projectRef, formRef),
-                databaseSelectService.selectBranchEntries(projectRef, formRef)
+                databaseSelectService.selectEntryUuids(projectRef, formRef),
+                databaseSelectService.selectBranchEntryUuids(projectRef, formRef)
             ]);
 
             // Collect all the entry uuids (entries and branch entries) for this form
@@ -330,7 +458,8 @@ export const versioningService = {
 
     async _removeRemovedBranchEntries (projectRef, formRef, branchRef) {
 
-        const response = await databaseSelectService.selectBranchEntries(projectRef, formRef, branchRef);
+        // Only the uuids are needed, not the (potentially large) answers
+        const response = await databaseSelectService.selectBranchEntryUuids(projectRef, formRef, branchRef);
 
         for (let i = 0; i < response.rows.length; i++) {
             const entryUuid = response.rows.item(i).entry_uuid;
@@ -356,21 +485,96 @@ export const versioningService = {
         }
     },
 
-    selectAndUpdateEntries (formRef) {
+    /**
+     * True when the update introduced input refs (top level, group or branch)
+     * that did not exist in the previous structure: only those refs can make
+     * updateEntry() add a default answer, so a form without any needs no scan
+     */
+    formNeedsMigration (formRef) {
+
+        const form = projectModel.getExtraForm(formRef);
+
+        if (this.hasNewInputs(this.getInputRefs(form.inputs, form.group))) {
+            return true;
+        }
+
+        const branchInputs = this.getBranchInputs(form);
+        for (let i = 0; i < branchInputs.length; i++) {
+            if (this.hasNewInputs(this.getInputRefs(branchInputs[i].inputs, form.group))) {
+                return true;
+            }
+        }
+        return false;
+    },
+
+    /**
+     * Only branches with refs the update introduced can change entries;
+     * the others are skipped the same way whole forms are
+     */
+    getMigratableBranchInputs (form) {
+
+        const self = this;
+        const branchInputs = this.getBranchInputs(form);
+
+        return branchInputs.filter(function (branch) {
+            return self.hasNewInputs(self.getInputRefs(branch.inputs, form.group));
+        });
+    },
+
+    /**
+     * True when at least one ref in the flat list does not exist in the
+     * previous project structure
+     */
+    hasNewInputs (inputRefs) {
+
+        const previousInputs = this.previousProjectStructure.inputs;
+
+        for (let i = 0; i < inputRefs.length; i++) {
+            if (!Object.prototype.hasOwnProperty.call(previousInputs, inputRefs[i])) {
+                return true;
+            }
+        }
+        return false;
+    },
+
+    selectAndUpdateEntries (formRef, onChunk) {
 
         const self = this;
         const form = projectModel.getExtraForm(formRef);
         const groupInputs = form.group;
-        const branchInputs = self.getBranchInputs(form);
+        // Only branches with refs the update introduced can change entries;
+        // the others are skipped the same way whole forms are
+        const migratableBranchInputs = self.getMigratableBranchInputs(form);
         let inputs;
         let inputRefs;
 
+        //Dev only: chunk size + heap snapshot, to watch memory behaviour
+        //while tens of thousands of entries stream through the migration
+        function _logChunkMemory (kind, rows) {
+            if (PARAMETERS.DEBUG) {
+                console.log(
+                    'update ' + kind + ' chunk: ' + rows + ' rows, heap ' + utilsService.getHeapMemoryUsage()
+                );
+            }
+        }
+
         return new Promise((resolve, reject) => {
 
-            //Select the entries to update
+            //Select the entries to update, one keyset-cursor chunk at a time,
+            //so thousands of downloaded entries never sit in memory at once
             function _selectEntries () {
 
-                databaseSelectService.selectEntries(projectModel.getProjectRef(), formRef).then(
+                _selectEntryChunk(0);
+            }
+
+            function _selectEntryChunk (lastId) {
+
+                databaseSelectService.selectEntriesForUpdate(
+                    projectModel.getProjectRef(),
+                    formRef,
+                    lastId,
+                    PARAMETERS.ENTRIES_UPDATE_CHUNK_SIZE
+                ).then(
                     function (response) {
 
                         if (response.rows.length > 0) {
@@ -379,43 +583,78 @@ export const versioningService = {
                             inputs = form.inputs;
                             inputRefs = self.getInputRefs(inputs, groupInputs);
 
-                            // Update these form entries then move on to either its branches OR the next form
+                            // Update this chunk, then move on to the next chunk or,
+                            // once the last (short) chunk is done, to the branches
                             self.updateEntries(PARAMETERS.ENTRIES_TABLE, response, inputRefs).then(
                                 function () {
-                                    if (branchInputs.length > 0) {
-                                        // Now get the branch entries for this form and update, if applicable
-                                        // Starting from the first one
-                                        selectBranchEntries(0);
+                                    _logChunkMemory('entries', response.rows.length);
+                                    if (onChunk) {
+                                        onChunk(response.rows.length);
+                                    }
+                                    if (response.rows.length < PARAMETERS.ENTRIES_UPDATE_CHUNK_SIZE) {
+                                        _selectBranches();
                                     } else {
-                                        // Else move on to next form
-                                        resolve();
+                                        /*
+                                         * False positive (review): keyset cursor is ascending and exclusive, no row can be skipped — by design. See docs/known-review-false-positives.md
+                                         * (`src/services/utilities/versioning-service.js`, `_selectEntryChunk / _selectBranchChunk` keyset cursor advance).
+                                         */
+                                        _selectEntryChunk(response.rows.item(response.rows.length - 1).id);
                                     }
                                 },
-                                function () {
-                                    reject();
+                                function (error) {
+                                    reject(error);
                                 });
                         } else {
-                            resolve();
+                            // No entries for this form, but branch entries can still
+                            // hang off a missing parent, so branches must be migrated
+                            // independently of the parent entries
+                            _selectBranches();
                         }
                     },
-                    function () {
-                        reject();
+                    function (error) {
+                        reject(error);
                     });
             }
 
             /**
-             * Select the branch entries to update
+             * Start migrating the branch entries, if the form has branch inputs
+             */
+            function _selectBranches () {
+
+                if (migratableBranchInputs.length > 0) {
+                    // Now get the branch entries for this form and update, if applicable
+                    // Starting from the first one
+                    selectBranchEntries(0);
+                } else {
+                    // Else move on to next form
+                    resolve();
+                }
+            }
+
+            /**
+             * Select the branch entries to update, one keyset-cursor chunk at a time
              *
              * @param branchIndex
              */
             function selectBranchEntries (branchIndex) {
 
+                _selectBranchChunk(branchIndex, 0);
+            }
+
+            function _selectBranchChunk (branchIndex, lastId) {
+
                 console.log('branch: ' + branchIndex);
-                const currentBranch = branchInputs[branchIndex];
+                const currentBranch = migratableBranchInputs[branchIndex];
                 const currentBranchRef = currentBranch.ref;
 
                 // Select the branch entries for this owner_input_ref (branch ref)
-                databaseSelectService.selectBranchEntries(projectModel.getProjectRef(), formRef, currentBranchRef).then(
+                databaseSelectService.selectBranchEntriesForUpdate(
+                    projectModel.getProjectRef(),
+                    formRef,
+                    currentBranchRef,
+                    lastId,
+                    PARAMETERS.ENTRIES_UPDATE_CHUNK_SIZE
+                ).then(
                     function (response) {
 
                         if (response.rows.length > 0) {
@@ -424,29 +663,54 @@ export const versioningService = {
                             inputs = currentBranch.inputs;
                             inputRefs = self.getInputRefs(inputs, groupInputs);
 
-                            // Update these entries then move on to next form
+                            // Update this chunk, then move on to the next chunk or,
+                            // once the last (short) chunk is done, to the next branch input
                             self.updateEntries(PARAMETERS.BRANCH_ENTRIES_TABLE, response, inputRefs).then(
                                 function () {
-
-                                    branchIndex += 1;
-                                    if (branchIndex < branchInputs.length) {
-                                        selectBranchEntries(branchIndex);
+                                    _logChunkMemory('branch entries', response.rows.length);
+                                    if (onChunk) {
+                                        onChunk(response.rows.length);
+                                    }
+                                    if (response.rows.length < PARAMETERS.ENTRIES_UPDATE_CHUNK_SIZE) {
+                                        _selectNextBranch(branchIndex);
                                     } else {
-                                        // Resolve
-                                        resolve();
+                                        /*
+                                         * False positive (review): keyset cursor is ascending and exclusive, no row can be skipped — by design. See docs/known-review-false-positives.md
+                                         * (`src/services/utilities/versioning-service.js`, `_selectEntryChunk / _selectBranchChunk` keyset cursor advance).
+                                         */
+                                        _selectBranchChunk(branchIndex, response.rows.item(response.rows.length - 1).id);
                                     }
                                 },
-                                function () {
-                                    reject();
+                                function (error) {
+                                    reject(error);
                                 });
                         } else {
-                            resolve();
+                            // No branch entries for this input (in this chunk): keep walking,
+                            // later branch inputs can still hold entries
+                            _selectNextBranch(branchIndex);
                         }
                     },
-                    function () {
-                        reject();
+                    function (error) {
+                        reject(error);
                     });
             }
+
+            /**
+             * Move on to the next branch input, resolving when there are no more
+             *
+             * @param branchIndex
+             */
+            function _selectNextBranch (branchIndex) {
+
+                branchIndex += 1;
+                if (branchIndex < migratableBranchInputs.length) {
+                    selectBranchEntries(branchIndex);
+                } else {
+                    // Resolve
+                    resolve();
+                }
+            }
+
             // Start selecting entries to update
             // Begin with top level entries
             // Then move on to branches
@@ -456,66 +720,69 @@ export const versioningService = {
 
     updateEntries (table, response, inputRefs) {
 
-        let entryId;
-        let entryAnswers;
-        const i = 0;
         const self = this;
-        let changeDetected;
 
         return new Promise(function (resolve, reject) {
 
-            function _updateNext (index) {
+            //Prepare every changed entry of the chunk first, then write them
+            //all in one transaction (see updateEntriesAnswers): one
+            //begin/commit per chunk instead of per row
+            const updates = [];
 
-                // If we have no more entries, resolve
-                if (index === response.rows.length) {
-                    resolve();
-                } else {
+            for (let index = 0; index < response.rows.length; index++) {
+                const entry = response.rows.item(index);
+                let entryAnswers;
 
-                    const entry = response.rows.item(index);
+                try {
+                    entryAnswers = JSON.parse(entry.answers);
+                } catch (e) {
+                    // A malformed row (legacy data, a NULL answers column) must
+                    // not block the project update forever: skip it and keep
+                    // migrating the rest of the chunk
+                    console.log('skipping entry ' + entry.id + ': invalid answers JSON');
+                    continue;
+                }
 
-                    try {
-                        entryId = entry.id;
-                        entryAnswers = JSON.parse(entry.answers);
-                    } catch (e) {
-                        reject();
-                    }
+                // JSON.parse can return a non-object (null, a string, a number)
+                // or an array, and updateEntry needs a plain object to look
+                // input refs up: refs added to an array are non-index
+                // properties that JSON.stringify drops, so the row would be
+                // marked migrated without gaining the answers
+                if (entryAnswers === null || typeof entryAnswers !== 'object' || Array.isArray(entryAnswers)) {
+                    console.log('skipping entry ' + entry.id + ': answers is not an object');
+                    continue;
+                }
 
-                    // Loop and compare the input refs to the answer input refs
-                    // If a change was detected, we will update the db
-                    changeDetected = self.updateEntry(entryAnswers, inputRefs);
+                // Loop and compare the input refs to the answer input refs
+                // If a change was detected, we will update the db
+                const changeDetected = self.updateEntry(entryAnswers, inputRefs);
 
-                    // If no change detected, resolve and return
-                    if (!changeDetected) {
-                        console.log('no change, resolving');
-                        // No need to continue, there are no new inputs
-                        resolve();
-                        return;
-                    }
+                // No change detected, keep scanning the rest of the chunk:
+                // stopping here would silently abandon the remaining rows
+                if (!changeDetected) {
+                    console.log('no change');
+                    continue;
+                }
 
-                    // Set global change made param
-                    self.changeMade = changeDetected;
+                // Set global change made param
+                self.changeMade = true;
 
-                    console.log('change');
-                    try {
-                        entryAnswers = JSON.stringify(entryAnswers);
-                    } catch (e) {
-                        console.log('failed');
-                        reject();
-                    }
-                    databaseUpdateService.updateEntryAnswers(table, entryId, entryAnswers).then(
-                        function () {
-                            index++;
-                            _updateNext(index);
-                        },
-                        function () {
-                            index++;
-                            _updateNext(index);
-                        }
-                    );
+                console.log('change');
+                try {
+                    updates.push({ id: entry.id, answers: JSON.stringify(entryAnswers) });
+                } catch (e) {
+                    console.log('failed');
+                    reject(e);
+                    return;
                 }
             }
-            // Start updating entries
-            _updateNext(i);
+
+            if (updates.length === 0) {
+                resolve();
+                return;
+            }
+
+            databaseUpdateService.updateEntriesAnswers(table, updates).then(resolve, reject);
         });
     },
 
@@ -536,11 +803,16 @@ export const versioningService = {
                 // Based on the passed input refs
 
                 if (!Object.prototype.hasOwnProperty.call(this.previousProjectStructure.inputs, inputRefs[ref])) {
-                    inputDetails = projectModel.getInput(inputRefs[ref]);
-                    entryAnswers[inputRefs[ref]] = answerService.createDefaultAnswer(inputDetails);
+                    // Skip entries that already hold the ref (e.g. a previous
+                    // update attempt wrote the default before failing): the
+                    // retry must not re-write thousands of untouched entries
+                    if (!Object.prototype.hasOwnProperty.call(entryAnswers, inputRefs[ref])) {
+                        inputDetails = projectModel.getInput(inputRefs[ref]);
+                        entryAnswers[inputRefs[ref]] = answerService.createDefaultAnswer(inputDetails);
 
-                    // A change has been made
-                    changeDetected = true;
+                        // A change has been made
+                        changeDetected = true;
+                    }
                 }
             }
         }

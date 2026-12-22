@@ -12,7 +12,9 @@ vi.mock('@/models/project-model.js', () => ({
         getFirstFormRef: vi.fn(),
         getNextFormRef: vi.fn(),
         getParentFormRef: vi.fn(),
-        getFormName: vi.fn()
+        getFormName: vi.fn(),
+        hasInitialised: vi.fn(),
+        getProjectRef: vi.fn()
     }
 }));
 
@@ -103,5 +105,44 @@ describe('entries-list-service', () => {
 
         expect(context.formRef).toBe('first');
         expect(context.resetHierarchy).toBe(true);
+    });
+
+    it('throws a typed error when even the first form is missing (model wiped)', () => {
+        //a destroyed mid-flight model (back press during the post-update
+        //reload) makes getFirstFormRef() return '' and getExtraForm() {}
+        projectModel.getExtraForm.mockReturnValue({});
+        projectModel.getFirstFormRef.mockReturnValue('');
+        projectModel.hasInitialised.mockReturnValue(false);
+
+        expect(() => entriesListService.setActiveForm({
+            projectRef: 'p1',
+            formRef: 'stale-ref',
+            hierarchyNavigation: [],
+            language: 'en',
+            bookmarks: []
+        })).toThrowError(expect.objectContaining({
+            message: 'Cannot resolve active form: unknown formRef \'stale-ref\' (fallback \'\') for project \'\'',
+            formRef: 'stale-ref',
+            projectRef: ''
+        }));
+    });
+
+    it('throws a typed error naming the project when the model is initialised but the form is gone', () => {
+        projectModel.getExtraForm.mockReturnValue({});
+        projectModel.getFirstFormRef.mockReturnValue('missing-ref');
+        projectModel.hasInitialised.mockReturnValue(true);
+        projectModel.getProjectRef.mockReturnValue('p1');
+
+        expect(() => entriesListService.setActiveForm({
+            projectRef: 'p1',
+            formRef: 'stale-ref',
+            hierarchyNavigation: [],
+            language: 'en',
+            bookmarks: []
+        })).toThrowError(expect.objectContaining({
+            message: 'Cannot resolve active form: unknown formRef \'stale-ref\' (fallback \'missing-ref\') for project \'p1\'',
+            formRef: 'stale-ref',
+            projectRef: 'p1'
+        }));
     });
 });

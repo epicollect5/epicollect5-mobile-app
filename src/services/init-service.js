@@ -10,6 +10,7 @@ import {PARAMETERS, MIGRATIONS, DEMO_PROJECT} from '@/config';
 import {STRINGS} from '@/config/strings';
 import axios from 'axios';
 import {Filesystem, Directory} from '@capacitor/filesystem';
+import {dbDiagnosticsService} from '@/services/utilities/db-diagnostics-service';
 
 export const initService = {
 
@@ -41,6 +42,7 @@ export const initService = {
     async initDatabaseIOS() {
         let dbLocation = 'default';
         const dbName = PARAMETERS.DB_NAME;
+        const dbStore = useDBStore();
 
         // 1. Wait for migration
         const isPrivateReady = await this.migrateLegacyDatabase();
@@ -49,6 +51,10 @@ export const initService = {
             console.warn('Migration failed. Falling back to Documents.');
             dbLocation = 'Documents';
         }
+
+        //record the requested location for the iOS db diagnostics (reports
+        //fired after the open read it from the store)
+        dbStore.dbLocationRequested = dbLocation;
 
         // 2. Wrap the Callback-based openDatabase in a Promise
         return new Promise((resolve, reject) => {
@@ -61,6 +67,9 @@ export const initService = {
                 resolve(db);
             }, (err) => {
                 console.error('Critical database open error:', err);
+                //iOS-only diagnostic: stage, requested location, migration
+                //outcome and file presence, reported directly (fire-and-forget)
+                dbDiagnosticsService.reportOpenFailure(err, dbLocation, isPrivateReady);
                 reject(err);
             });
         });
@@ -193,6 +202,9 @@ export const initService = {
 
         } catch (error) {
             console.error('Migration Logic Failure:', error);
+            //iOS-only diagnostic: which copies/sidecars exist at the moment of
+            //failure (fire-and-forget, must not change the migration flow)
+            dbDiagnosticsService.reportMigrationFailure(error, 'exception');
             return false;
         }
     },
@@ -204,11 +216,31 @@ export const initService = {
     async verifyDatabaseIntegrity(name) {
         let db = {};
         return new Promise((resolve) => {
+            //the sqlite plugin caches open databases by name on the prototype
+            //(openDBs), so this handle and the app's own open right after share
+            //one cache entry: the close must COMPLETE before the verdict is
+            //handed back. A fire-and-forget close here used to delete the
+            //shared entry after the app's open, leaving it with a dead handle
+            //and "database not open" on every later statement
+            const closeAndResolve = (result) => {
+                db.close(
+                    () => {
+                        console.log('Temp DB closed safely.');
+                        resolve(result);
+                    },
+                    (e) => {
+                        console.warn('Failed to close temp DB:', e);
+                        resolve(result);
+                    }
+                );
+            };
             try {
                 db = window.sqlitePlugin.openDatabase({
                     name: name,
                     iosDatabaseLocation: 'default'
                 });
+
+                let isHealthy = true;
 
                 // Use a simple executeSql if your plugin version supports it,
                 // otherwise keep the transaction but wait for the SUCCESS callback.
@@ -217,32 +249,35 @@ export const initService = {
                         const status = results.rows.item(0).integrity_check;
                         console.log('Verification status:', status);
 
-                        if (status === 'ok') {
-                            resolve(true);
-                        } else {
-                            resolve(false);
-                            db.close(() => {}, (e) => console.warn('Close after bad integrity:', e));
+                        if (status !== 'ok') {
+                            isHealthy = false;
+                            //iOS-only diagnostic: a non-'ok' verdict is a
+                            //corrupted copy, not an open failure
+                            dbDiagnosticsService.reportIntegrityFailure({integrity_check: status});
                         }
                     }, (tx, err) => {
                         console.error('SQL Error during integrity check', err);
-                        db.close(() => {}, (e) => console.warn('Close after SQL error:', e));
-                        resolve(false);
+                        isHealthy = false;
+                        dbDiagnosticsService.reportIntegrityFailure(err);
                     });
                 }, (err) => {
                     console.error('Transaction Error', err);
-                    db.close(() => {}, (e) => console.warn('Close after tx error:', e));
-                    resolve(false);
+                    dbDiagnosticsService.reportIntegrityFailure(err);
+                    closeAndResolve(false);
                 }, () => {
                     // SUCCESS CALLBACK: The transaction is fully finished and committed here.
-                    // It is now safe to close the DB without the "transaction in progress" error.
-                    db.close(
-                        () => console.log('Temp DB closed safely.'),
-                        (e) => console.warn('Failed to close temp DB:', e)
-                    );
+                    // It is now safe to close the DB without the "transaction in progress" error,
+                    // and the verdict resolves only once the close has completed.
+                    closeAndResolve(isHealthy);
                 });
             } catch (e) {
-                db.close(() => {}, (e) => console.warn('Close after catch:', e));
-                resolve(false);
+                dbDiagnosticsService.reportIntegrityFailure(e);
+                try {
+                    closeAndResolve(false);
+                } catch (closeError) {
+                    //no usable handle (openDatabase itself threw): nothing to close
+                    resolve(false);
+                }
             }
         });
     },

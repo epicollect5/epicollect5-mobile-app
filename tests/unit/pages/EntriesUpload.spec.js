@@ -287,6 +287,39 @@ describe('EntriesUpload page', () => {
         wrapper.unmount();
     });
 
+    it('restores the entries route for the loaded project, not a stale snapshot', async () => {
+        const rootStore = useRootStore();
+        //snapshot taken before leaving the entries page: its project was left
+        //(or deleted) since, e.g. upload opened from another page
+        rootStore.routeParamsEntries = {
+            projectRef: 'deleted-project-ref',
+            formRef: 'stale-form-ref'
+        };
+        rootStore.attemptedUploadOrErrorFix = true;
+
+        const wrapper = mountPage();
+        await flushPromises();
+
+        wrapper.vm.goBack();
+        await flushPromises();
+
+        expect(routerReplace).toHaveBeenCalledWith({
+            name: PARAMETERS.ROUTES.ENTRIES,
+            query: {
+                refreshEntries: true,
+                timestamp: expect.any(Number)
+            }
+        });
+        //the loaded project wins on projectRef, the rest of the context is kept
+        expect(rootStore.routeParams).toEqual({
+            projectRef: 'fake-project-ref',
+            formRef: 'stale-form-ref'
+        });
+        expect(rootStore.attemptedUploadOrErrorFix).toBe(false);
+
+        wrapper.unmount();
+    });
+
     it('ignores the entries errors button while a project update is in flight', async () => {
         const rootStore = useRootStore();
         const wrapper = mountPage();

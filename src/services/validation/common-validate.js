@@ -82,6 +82,16 @@ export const commonValidate = {
     //Check whether answer is required
     checkRequired (inputDetails, answer) {
 
+        //readme, location and media inputs cannot be required (JSON schema),
+        //whatever is_required says in the project definition
+        if (inputDetails.type === PARAMETERS.QUESTION_TYPES.README ||
+            inputDetails.type === PARAMETERS.QUESTION_TYPES.LOCATION ||
+            inputDetails.type === PARAMETERS.QUESTION_TYPES.PHOTO ||
+            inputDetails.type === PARAMETERS.QUESTION_TYPES.AUDIO ||
+            inputDetails.type === PARAMETERS.QUESTION_TYPES.VIDEO) {
+            return true;
+        }
+
         if (inputDetails.is_required === true) {
             // Check against all empty answer types
             if (answer === '' || answer === null || typeof answer === 'undefined' || (Array.isArray(answer) && answer.length === 0)) {

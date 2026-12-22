@@ -2,6 +2,12 @@
 include ':capacitor-android'
 project(':capacitor-android').projectDir = new File('../node_modules/@capacitor/android/capacitor')
 
+include ':capacitor-cordova-android'
+project(':capacitor-cordova-android').projectDir = new File('../node_modules/@capacitor/android/capacitor-cordova')
+
+include ':capacitor-cordova-android-plugins'
+project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
+
 include ':capacitor-community-keep-awake'
 project(':capacitor-community-keep-awake').projectDir = new File('../node_modules/@capacitor-community/keep-awake/android')
 
@@ -13,9 +19,6 @@ project(':capacitor-app').projectDir = new File('../node_modules/@capacitor/app/
 
 include ':capacitor-barcode-scanner'
 project(':capacitor-barcode-scanner').projectDir = new File('../node_modules/@capacitor/barcode-scanner/android')
-
-include ':capacitor-camera'
-project(':capacitor-camera').projectDir = new File('../node_modules/@capacitor/camera/android')
 
 include ':capacitor-clipboard'
 project(':capacitor-clipboard').projectDir = new File('../node_modules/@capacitor/clipboard/android')
@@ -73,6 +76,9 @@ project(':capgo-camera-preview').projectDir = new File('../node_modules/@capgo/c
 
 include ':capgo-capacitor-zip'
 project(':capgo-capacitor-zip').projectDir = new File('../node_modules/@capgo/capacitor-zip/android')
+
+include ':epicollect5-capacitor-native-camera'
+project(':epicollect5-capacitor-native-camera').projectDir = new File('../node_modules/@epicollect5/capacitor-native-camera/android')
 
 include ':epicollect5-capacitor-native-loader'
 project(':epicollect5-capacitor-native-loader').projectDir = new File('../node_modules/@epicollect5/capacitor-native-loader/android')

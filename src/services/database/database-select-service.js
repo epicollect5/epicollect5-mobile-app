@@ -3,6 +3,7 @@
 import { useRootStore } from '@/stores/root-store';
 import { useDBStore } from '@/stores/db-store';
 import { PARAMETERS } from '@/config';
+import { dbDiagnosticsService } from '@/services/utilities/db-diagnostics-service';
 
 function _sanitiseLikeParameters(value) {
     const escaped = String(value).replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
@@ -27,10 +28,16 @@ export const databaseSelectService = {
         const dbStore = useDBStore();
         return new Promise((resolve, reject) => {
 
-            function _onError(tx, error) {
+            function _onError(txOrError, error) {
+                const dbError = error ?? txOrError;
                 console.log('*** ' + query + '--------------------***');
-                console.log(error);
-                reject(error);
+                console.log(dbError);
+                //iOS-only diagnostics: the failing statement text (no bound
+                //values, capped) rides on the error for any reporter, and the
+                //first open/handle-class failure is reported per launch
+                dbDiagnosticsService.attachStatement(dbError, query);
+                dbDiagnosticsService.reportSqlFailure(dbError, query);
+                reject(dbError);
             }
 
             dbStore.db.transaction((tx) => {
@@ -454,6 +461,28 @@ export const databaseSelectService = {
 
         return await this.getRows(query, params);
     },
+    //Entries for project update: local AND remote rows, read in keyset-cursor
+    //chunks (id > lastId) so thousands of downloaded entries never sit in
+    //memory at once. No OFFSET: it scans from the start every page and shifts
+    //if rows change mid-migration; the cursor cannot skip or repeat a row.
+    async selectEntriesForUpdate(projectRef, formRef, lastId, chunkSize) {
+        const query = 'SELECT id, entry_uuid, title, synced, can_edit, is_remote, answers, created_at ' +
+            'FROM entries WHERE project_ref = ? AND form_ref = ? AND id > ? ORDER BY id ASC LIMIT ?';
+        return await this.getRows(query, [projectRef, formRef, lastId, chunkSize]);
+    },
+    //Count the rows selectEntriesForUpdate would page through: same WHERE,
+    //no keyset/LIMIT. Kept next to the select so the filters stay in sync
+    async countEntriesForUpdate(projectRef, formRef) {
+        const query = 'SELECT count(id) as total ' +
+            'FROM entries WHERE project_ref = ? AND form_ref = ?';
+        return await this.getRows(query, [projectRef, formRef]);
+    },
+    //Select only the entry uuids of a form: used to clean up stale entries
+    //without loading their (potentially large) answers
+    async selectEntryUuids(projectRef, formRef) {
+        const query = 'SELECT entry_uuid FROM entries WHERE project_ref = ? AND form_ref = ?';
+        return await this.getRows(query, [projectRef, formRef]);
+    },
     //count entries unsynced for a project (entries + branch_entries)
     async countEntriesUnsynced(projectRef) {
         let query = 'SELECT SUM(total) as total from ( ';
@@ -589,6 +618,35 @@ export const databaseSelectService = {
             else {
                 query += ' ORDER BY ' + dbField + ' ' + dbSortType;
             }
+        }
+
+        return await this.getRows(query, params);
+    },
+    //Branch entries for project update: same keyset-cursor chunking as above,
+    //remote rows included so downloaded branches gain new inputs too.
+    async selectBranchEntriesForUpdate(projectRef, formRef, ownerInputRef, lastId, chunkSize) {
+        const query = 'SELECT id, entry_uuid, title, synced, can_edit, answers ' +
+            'FROM branch_entries WHERE project_ref = ? AND form_ref = ? ' +
+            'AND owner_input_ref = ? AND id > ? ORDER BY id ASC LIMIT ?';
+        return await this.getRows(query, [projectRef, formRef, ownerInputRef, lastId, chunkSize]);
+    },
+    //Count the rows selectBranchEntriesForUpdate would page through: same WHERE,
+    //no keyset/LIMIT. Kept next to the select so the filters stay in sync
+    async countBranchEntriesForUpdate(projectRef, formRef, ownerInputRef) {
+        const query = 'SELECT count(id) as total ' +
+            'FROM branch_entries WHERE project_ref = ? AND form_ref = ? ' +
+            'AND owner_input_ref = ?';
+        return await this.getRows(query, [projectRef, formRef, ownerInputRef]);
+    },
+    //Select only the branch entry uuids of a form (optionally for a single
+    //branch input): used to clean up stale entries without loading their answers
+    async selectBranchEntryUuids(projectRef, formRef, ownerInputRef) {
+        let query = 'SELECT entry_uuid FROM branch_entries WHERE project_ref = ? AND form_ref = ?';
+        const params = [projectRef, formRef];
+
+        if (ownerInputRef) {
+            query += ' AND owner_input_ref = ?';
+            params.push(ownerInputRef);
         }
 
         return await this.getRows(query, params);

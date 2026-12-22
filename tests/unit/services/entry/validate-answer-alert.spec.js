@@ -97,7 +97,9 @@ const NO_LOCATION = { answer: {}, was_jumped: false };
 
 //one invalid answer per question type: a required question left unanswered
 //(ec5_21) — location answers are objects, so an empty location object fails its
-//own validator (ec5_30) instead
+//own validator (ec5_30) instead, even though location cannot be required.
+//readme, photo, audio and video cannot be required either (JSON schema), so
+//they are covered by the SKIPPED_CASES below instead of this list
 const SINGLE_CASES = [
     { type: PARAMETERS.QUESTION_TYPES.TEXT, answer: EMPTY, code: 'ec5_21' },
     { type: PARAMETERS.QUESTION_TYPES.PHONE, answer: EMPTY, code: 'ec5_21' },
@@ -109,14 +111,22 @@ const SINGLE_CASES = [
     { type: PARAMETERS.QUESTION_TYPES.RADIO, answer: EMPTY, code: 'ec5_21' },
     { type: PARAMETERS.QUESTION_TYPES.DROPDOWN, answer: EMPTY, code: 'ec5_21' },
     { type: PARAMETERS.QUESTION_TYPES.BARCODE, answer: EMPTY, code: 'ec5_21' },
-    { type: PARAMETERS.QUESTION_TYPES.PHOTO, answer: EMPTY, code: 'ec5_21' },
-    { type: PARAMETERS.QUESTION_TYPES.AUDIO, answer: EMPTY, code: 'ec5_21' },
-    { type: PARAMETERS.QUESTION_TYPES.VIDEO, answer: EMPTY, code: 'ec5_21' },
     { type: PARAMETERS.QUESTION_TYPES.BRANCH, answer: EMPTY, code: 'ec5_21' },
     { type: PARAMETERS.QUESTION_TYPES.CHECKBOX, answer: NO_SELECTION, code: 'ec5_21' },
     { type: PARAMETERS.QUESTION_TYPES.SEARCH_SINGLE, answer: NO_SELECTION, code: 'ec5_21' },
     { type: PARAMETERS.QUESTION_TYPES.SEARCH_MULTIPLE, answer: NO_SELECTION, code: 'ec5_21' },
-    { type: PARAMETERS.QUESTION_TYPES.LOCATION, answer: NO_LOCATION, code: 'ec5_30', isRequired: false }
+    { type: PARAMETERS.QUESTION_TYPES.LOCATION, answer: NO_LOCATION, code: 'ec5_30' }
+];
+
+//types that cannot be required (JSON schema): is_required:true in the project
+//definition must not block their unanswered answer — the location answer is
+//the realistic all-empty object, not a bare string
+const SKIPPED_CASES = [
+    { type: PARAMETERS.QUESTION_TYPES.README, answer: EMPTY },
+    { type: PARAMETERS.QUESTION_TYPES.PHOTO, answer: EMPTY },
+    { type: PARAMETERS.QUESTION_TYPES.AUDIO, answer: EMPTY },
+    { type: PARAMETERS.QUESTION_TYPES.VIDEO, answer: EMPTY },
+    { type: PARAMETERS.QUESTION_TYPES.LOCATION, answer: { answer: { latitude: '', longitude: '', accuracy: '' }, was_jumped: false } }
 ];
 
 function inputDetails(type, ref, overrides = {}) {
@@ -260,5 +270,54 @@ describe('a validation error on next() is always surfaced in the UI', () => {
         expect(message).toBe(expectedMessage('ec5_21'));
         expect(state.error.hasError).toBe(true);
         expect(state.error.errors[ref].message).toBe(expectedMessage('ec5_21'));
+    });
+
+    it.each(SKIPPED_CASES)('required $type left unanswered does not block', async ({ type, answer }) => {
+        const ref = 'input_ref';
+        const details = inputDetails(type, ref, { is_required: true });
+        projectModel.getExtraInputs.mockReturnValue({ [ref]: { data: details } });
+
+        const answers = { [ref]: answer };
+        const confirmAnswer = { [ref]: { verify: false, answer: '' } };
+        const entry = { formRef: 'form-1', isBranch: false, answers, uniqueAnswers: {} };
+
+        await expect(entryCommonService.validateAnswer(entry, {
+            existingAnswer: '',
+            answers,
+            confirmAnswer,
+            mainInputDetails: details,
+            error: { hasError: false, errors: {} }
+        })).resolves.toBeUndefined();
+        expect(entry.answers[ref]).toBeDefined();
+    });
+
+    it('required readme nested in a group does not block the group', async () => {
+        const groupRef = 'group_ref';
+        const childRef = 'child_ref';
+        const groupDetails = inputDetails(PARAMETERS.QUESTION_TYPES.GROUP, groupRef, { is_required: false });
+        const childDetails = inputDetails(PARAMETERS.QUESTION_TYPES.README, childRef, { is_required: true });
+        projectModel.getExtraInputs.mockReturnValue({
+            [groupRef]: { data: groupDetails },
+            [childRef]: { data: childDetails }
+        });
+        projectModel.getFormGroups.mockReturnValue({ [groupRef]: [childRef] });
+
+        const answers = {
+            [groupRef]: { answer: '', was_jumped: false },
+            [childRef]: { answer: '', was_jumped: false }
+        };
+        const confirmAnswer = {
+            [groupRef]: { verify: false, answer: '' },
+            [childRef]: { verify: false, answer: '' }
+        };
+        const entry = { formRef: 'form-1', isBranch: false, answers, uniqueAnswers: {} };
+
+        await expect(entryCommonService.validateAnswer(entry, {
+            existingAnswer: '',
+            answers,
+            confirmAnswer,
+            mainInputDetails: groupDetails,
+            error: { hasError: false, errors: {} }
+        })).resolves.toBeUndefined();
     });
 });

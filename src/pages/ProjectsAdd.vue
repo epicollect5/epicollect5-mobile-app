@@ -93,6 +93,7 @@ export default {
 		const router = useRouter();
 		const state = reactive({
 			isFetching: false,
+			isAddingProject: false,
 			projects: [],
 			searchTerm: ''
 		});
@@ -100,12 +101,27 @@ export default {
 		const methods = {
 			//redirect to projects list
 			goToProjectsList() {
+				//do not leave while a project is being added/downloaded: the add
+				//flow keeps using the shared project model and navigates on its
+				//own when done
+				if (state.isAddingProject) {
+					return;
+				}
 				router.replace({
 					name: PARAMETERS.ROUTES.PROJECTS
 				});
 			},
-			onProjectSelected(project) {
-				addProject(project, router);
+			async onProjectSelected(project) {
+				//a second tap must not start another add on the same shared model
+				if (state.isAddingProject) {
+					return;
+				}
+				state.isAddingProject = true;
+				try {
+					await addProject(project, router);
+				} finally {
+					state.isAddingProject = false;
+				}
 			},
 			async fetchProjects(e) {
 				state.searchTerm = e.target.value.trimStart();
@@ -155,9 +171,13 @@ export default {
 		//back to projects list with back button (Android)
 		useBackButton(10, () => {
 			console.log(window.history);
-			if (!state.isFetching) {
-				methods.goToProjectsList();
+			//block back while the project list is loading or a project is being
+			//added/downloaded: leaving mid-flight would keep the add running
+			//against the shared project model from another page
+			if (state.isFetching || state.isAddingProject) {
+				return false;
 			}
+			methods.goToProjectsList();
 		});
 
 		return {

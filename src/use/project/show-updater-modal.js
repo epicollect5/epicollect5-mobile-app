@@ -31,6 +31,6 @@ export async function cleanupUpdateModal(handle) {
     }
     rootStore.isProjectUpdating = false;
     rootStore.isProjectUpdateModalActive = false;
-    rootStore.progressUpdate = { total: 0, done: 0 };
+    rootStore.progressUpdate = { total: 0, done: 0, formName: '', entriesDone: 0, entriesTotal: 0 };
     rootStore.updateDone = false;
 }

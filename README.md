@@ -27,6 +27,37 @@
    
 4. Update `.env.local` with your configuration (see Environment Variables section below)
 
+### Native config after install
+
+`npx cap copy` (run by `native:debug`, `native:prod`, `native:copy`, `android:*`, `ios:*` and `prod`; `native:browser` only starts the dev server) regenerates `android/app/src/main/res/xml/config.xml` and `ios/App/App/config.xml` from the installed Cordova plugins. Run `npx cap sync` after changing plugins or Capacitor versions: `cap copy` does not update the native plugin dependencies.
+
+#### `cordova.plugins.diagnostic` module selection
+
+Epicollect5 only uses the diagnostic modules listed in `config.xml` / `capacitor.config.json` (`cordova.plugins.diagnostic.modules`): `LOCATION WIFI CAMERA NOTIFICATIONS MICROPHONE EXTERNAL_STORAGE`. The plugin's postinstall (`scripts/apply-modules.js`) comments out every other module in `node_modules/cordova.plugins.diagnostic/plugin.xml` so Capacitor does not inject unused iOS usage descriptions (Bluetooth/Contacts/Calendars/Reminders/Motion) or unused native features.
+
+If `npm ci` / `npm install` skips or misapplies that postinstall, `npx cap sync` will warn about missing Info.plist keys for permissions the app does not use (e.g. `NSBluetoothAlwaysUsageDescription`, `NSContactsUsageDescription`). `npm install` runs `scripts/check-diagnostic-modules.js` (postinstall) and prints a warning when the installed `plugin.xml` no longer matches the selected modules.
+
+Fix:
+
+```bash
+npm rebuild cordova.plugins.diagnostic
+npx cap sync
+```
+
+If you change `cordova.plugins.diagnostic.modules`, uninstall/reinstall the plugin (or rerun its `apply-modules.js`) before syncing, as the plugin applies the preference at install time.
+
+### Switching branches
+
+`node_modules` and the generated native config are not tracked, so after `git switch` to a branch with different dependency pins restore them from that branch's lockfile:
+
+```bash
+npm ci
+npx cap sync
+```
+
+- `npm ci` installs exactly the checked-out `package-lock.json` (for example the registry datetime-picker on `upgrade/capacitor-9` versus the pinned fork on a fix branch). If npm blocks a needed postinstall, run it manually (see the diagnostic section above). If npm refuses to replace an already-installed git dependency (`EALLOWGIT`), run `npm_config_allow_git=all npm install` once.
+- `npx cap sync` rewrites `ios/App/Podfile.lock` (the `CordovaPlugins` checksum) when the installed Cordova plugins changed. Run it from a UTF-8 terminal (`export LANG=en_US.UTF-8`; CocoaPods fails with a `Unicode Normalization` error otherwise) and let `npx cap sync ios` settle the file instead of reverting it by hand.
+
 ## Environment Variables
 
 The application uses environment variables to configure different aspects of the build and runtime behavior. 

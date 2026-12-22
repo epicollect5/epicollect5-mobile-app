@@ -288,7 +288,7 @@ describe('QuestionBranch PWA removeBranchPWA queue integrity', () => {
         //the queue holds 30 branches, only the first page (25) is displayed
         const queue = [];
         for (let i = 1; i <= 30; i++) {
-            queue.push({id: 'branch-' + i});
+            queue.push({id: 'branch-' + i, branch_entry: {title: 'Branch ' + i}});
         }
         rootStore.queueTempBranchEntriesPWA['input-ref'] = queue;
         pwaVm(wrapper).state.branchEntries = queue.slice(0, PARAMETERS.ENTRIES_PER_PAGE);
@@ -309,8 +309,8 @@ describe('QuestionBranch PWA removeBranchPWA queue integrity', () => {
         const rootStore = useRootStore();
         const wrapper = await factory();
 
-        rootStore.queueTempBranchEntriesPWA['input-ref'] = [{id: 'branch-1'}];
-        pwaVm(wrapper).state.branchEntries = [{id: 'branch-1'}];
+        rootStore.queueTempBranchEntriesPWA['input-ref'] = [{id: 'branch-1', branch_entry: {title: 'Branch 1'}}];
+        pwaVm(wrapper).state.branchEntries = [{id: 'branch-1', branch_entry: {title: 'Branch 1'}}];
 
         await pwaVm(wrapper).removeBranchPWA('branch-1');
         await flushPromises();

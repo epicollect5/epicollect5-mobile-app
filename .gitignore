@@ -60,6 +60,7 @@ deploy-pwa.sh
 scripts/projects
 scripts/*.csv
 docs/QA-*
+docs/issues
 
 # Generated regex audit data
 scripts/regexes.csv

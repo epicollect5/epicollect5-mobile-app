@@ -77,6 +77,8 @@ export async function deleteProject (router) {
         }
         // Destroy project model
         projectModel.destroy();
+        //the deleted project's navigation context must not leak into the next one
+        rootStore.hierarchyNavigation = [];
         //show feedback to user
         notificationService.hideProgressDialog();
         notificationService.showToast(STRINGS[language].status_codes.ec5_114);

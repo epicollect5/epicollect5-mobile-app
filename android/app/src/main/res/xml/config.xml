@@ -36,11 +36,6 @@
     <param name="android-package" value="io.sqlc.SQLitePlugin"/>
   </feature>
 
-  <feature name="SelectorCordovaPlugin">
-    <param name="android-package" value="com.wellseek.cordova.SelectorCordovaPlugin"/>
-    <param name="onload" value="true"/>
-  </feature>
-
   <feature name="Diagnostic">
     <param name="android-package" value="cordova.plugins.Diagnostic"/>
     <param name="onload" value="true"/>
@@ -71,11 +66,16 @@
     <param name="onload" value="true"/>
   </feature>
 
+  <feature name="SelectorCordovaPlugin">
+    <param name="android-package" value="com.wellseek.cordova.SelectorCordovaPlugin"/>
+    <param name="onload" value="true"/>
+  </feature>
+
   
   <preference name="webviewbounce" value="false" />
   <preference name="DisallowOverscroll" value="true" />
   <preference name="android-minSdkVersion" value="29" />
-  <preference name="android-targetSdkVersion" value="36" />
+  <preference name="android-targetSdkVersion" value="37" />
   <preference name="BackupWebStorage" value="none" />
   <preference name="ShowSplashScreenSpinner" value="false" />
   <preference name="AutoHideSplashScreen" value="false" />

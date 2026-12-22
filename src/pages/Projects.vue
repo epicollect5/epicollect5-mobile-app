@@ -138,6 +138,9 @@ export default {
       },
 
       async onProjectSelected(project) {
+        //a project switch starts from the root: the previous project's
+        //parent context must not leak into the selected one
+        rootStore.hierarchyNavigation = [];
         //set route parameters
         rootStore.routeParams = {
           projectRef: project.ref,

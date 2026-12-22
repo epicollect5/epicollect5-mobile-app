@@ -96,4 +96,21 @@ describe('Projects - hardware back button', () => {
         expect(wrapper.vm.state.isExitPromptOpen).toBe(false);
         wrapper.unmount();
     });
+
+    it('starts a selected project from the root of the hierarchy', async () => {
+        const rootStore = useRootStore();
+        //leftover parent context from the previous project
+        rootStore.hierarchyNavigation = [{ parentEntryUuid: 'parent', parentEntryName: 'Parent' }];
+        const wrapper = mountPage();
+
+        await wrapper.vm.onProjectSelected({ ref: 'project-ref' });
+
+        expect(rootStore.hierarchyNavigation).toEqual([]);
+        expect(rootStore.routeParams).toEqual({
+            projectRef: 'project-ref',
+            formRef: '',
+            status: null
+        });
+        wrapper.unmount();
+    });
 });

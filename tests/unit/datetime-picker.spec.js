@@ -21,13 +21,26 @@ const packageJson = readJson('package.json');
 const packageLock = readJson('package-lock.json');
 
 describe('capacitor datetime-picker plugin', () => {
-    it('is added with a caret range on v8', () => {
-        expect(packageJson.dependencies[PLUGIN]).toMatch(/^\^8/);
+    //the Android picker is patched (requested locale for value/min/max) and
+    //installed from our fork, pinned to an immutable ref: a release tag or a
+    //full commit hash. Branch refs (#main) and empty refs (#) silently move.
+    const GITHUB_PINNED_DEP = /^github:epicollect5\/capacitor-datetime-picker#(v\d+\.\d+\.\d+-ec5\.\d+|[0-9a-f]{40})$/;
+
+    it('is installed pinned from github, never the npm registry', () => {
+        expect(packageJson.dependencies[PLUGIN]).toMatch(GITHUB_PINNED_DEP);
+        expect(packageLock.packages[''].dependencies[PLUGIN]).toMatch(GITHUB_PINNED_DEP);
     });
 
-    it('resolves v8 in the lockfile', () => {
-        expect(packageLock.packages[''].dependencies[PLUGIN]).toMatch(/^\^8/);
-        expect(packageLock.packages[`node_modules/${PLUGIN}`].version).toMatch(/^8\./);
+    it('rejects moving, partial or empty refs', () => {
+        expect('github:epicollect5/capacitor-datetime-picker#main').not.toMatch(GITHUB_PINNED_DEP);
+        expect('github:epicollect5/capacitor-datetime-picker#').not.toMatch(GITHUB_PINNED_DEP);
+        expect('github:epicollect5/capacitor-datetime-picker#v8.2.0').not.toMatch(GITHUB_PINNED_DEP);
+    });
+
+    it('resolves the fork in the lockfile', () => {
+        const locked = packageLock.packages[`node_modules/${PLUGIN}`];
+        expect(locked.version).toBe('8.2.0');
+        expect(locked.resolved).toContain('epicollect5/capacitor-datetime-picker');
     });
 
     it('is wired into the committed Android project', () => {
