@@ -1,0 +1,20 @@
+src/components/DateTimeField.vue
+  h_2231ff2aa93473 264-265
+src/services/utilities/datetime-picker-service.js
+  h_2231ff2aa93473 4,77-87,114,122-124,155,161-163,183-184
+tests/unit/components/DateTimeField.spec.js
+  h_2231ff2aa93473 232-236
+tests/unit/services/utilities/datetime-picker-service.spec.js
+  h_2231ff2aa93473 63-65,84-86,161-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "003f43be2930d0d0a88bb3008d490fc3e20340ee",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
