@@ -261,8 +261,8 @@ export default {
 				title: props.datetimeFormat,
 				items,
 				wrapWheelText: true,
-				positiveButtonText: labels.confirm,
-				negativeButtonText: labels.dismiss,
+				positiveButtonText: labels.ok.toUpperCase(),
+				negativeButtonText: labels.cancel.toUpperCase(),
 				defaultItems,
 				theme: datetimePickerService.getWheelTheme()
 			};

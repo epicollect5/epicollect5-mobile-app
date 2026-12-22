@@ -229,7 +229,11 @@ describe('DateTimeField.vue', () => {
         await wrapper.find('.datetime-picker-button').trigger('click');
 
         expect(showSelector).toHaveBeenCalled();
-        expect(showSelector.mock.calls[0][0]).toMatchObject({ theme: 'dark' });
+        expect(showSelector.mock.calls[0][0]).toMatchObject({
+            theme: 'dark',
+            positiveButtonText: 'OK',
+            negativeButtonText: 'CANCEL'
+        });
         expect(utilsService.getISOTime).toHaveBeenCalled();
         expect(wrapper.emitted('change')).toBeTruthy();
 
