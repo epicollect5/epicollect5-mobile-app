@@ -1,5 +1,20 @@
 ## Release Notes
 
+# 99.0.0 - build 9900
+
+ - The app is upgraded to Capacitor 9.1.1 on Android and iOS, with the Ionic 9 runtime, Android Gradle Plugin 9.4.1 / Gradle 9.8.2, target SDK 37, and the new SwiftUI and UIScene entry point on iOS; the splash no longer fades out on launch.
+ - The native camera now comes from the Epicollect5 camera fork (v9.0.1-ec5.4) and the date/time picker installs from the patched fork; malformed dates can no longer open the native picker.
+ - Project updates migrate remote entries, including branch entries whose parents are remote, in batches that skip unchanged forms; progress is tracked in the updater modal and the model is restored if a migration fails.
+ - Back navigation is blocked while a project is being added or updated, hierarchy navigation resets on project selection and deletion, and the loaded project is kept when navigating back from upload.
+ - Entry saves now surface database write failures, database errors map to their status codes, and required-answer checks skip README, location and media answers.
+ - The native loader waits for settled frames (tolerating a 30 Hz cadence), ignores superseded hides and bounds every frame wait; status bar icons stay light after returning from plugin activities.
+ - iOS: the keyboard safe area is respected in the SwiftUI shell, database sidecars are probed at both iOS locations, boot and open failures are reported once with boot-stage diagnostics for Rollbar, and the regex engine init report is skipped on iOS 18.5.
+ - A Lockdown Mode alert explains when the WebAssembly regex engine is unavailable, and the app keeps working without pattern enforcement.
+ - Rollbar payloads are attributed to the loaded project, including pre-init and collect-errors reports, and the reporting policy is restored after diagnostics.
+ - Passwordless login modals stay single-instance, project logos fall back to a placeholder when they fail to load, object-shaped project mappings are normalised, branch answers render in structure order, and add-entry guards an unknown form ref.
+ - Downloads show an in-place spinner while starting, answer cards update in place so rendered entries stay current, and the project version request settles cleanly on failure.
+ - A granted "while in use" location permission is handled correctly, and a fake-entries upload script with test coverage was added for staging QA.
+
 # 98.7.1 - build 9871
 
  - PWA entry editing now warns when changed jumps will remove existing branch entries; skipped branches are not uploaded, and empty queued branch uploads are avoided.

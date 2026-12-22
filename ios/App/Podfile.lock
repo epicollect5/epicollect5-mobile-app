@@ -51,7 +51,7 @@ PODS:
     - Capacitor
   - CapawesomeTeamCapacitorDatetimePicker (8.2.0):
     - Capacitor
-  - CapgoCameraPreview (8.15.8):
+  - CapgoCameraPreview (9.0.1-ec5.2):
     - Capacitor
   - CapgoCapacitorZip (9.0.1):
     - Capacitor
@@ -258,7 +258,7 @@ SPEC CHECKSUMS:
   CapacitorStatusBar: d5438de431bd3b98883d4a465f28c44b801c83f4
   CapacitorToast: 95dd9fd3fd6705d4f4b9bdb96a7d9a271403e45c
   CapawesomeTeamCapacitorDatetimePicker: e0ec746bbc0350e3c04176031943e3376b7f703c
-  CapgoCameraPreview: aa18ca76adf928fc496357da2ee5dbbd03e98aba
+  CapgoCameraPreview: 3ad53affb7a55a5fcfb6184ca8bb6403884a9414
   CapgoCapacitorZip: 0bcc4f9cc05df07f3ddee2d8cc78cc30135e29df
   CordovaPlugins: 17db4322e5f3cd03eff91f88b63f93220180bf68
   CordovaPluginsResources: da93847212bf7b16ba770e4d6c3e7dba820174c7

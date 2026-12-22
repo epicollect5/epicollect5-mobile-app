@@ -20,8 +20,8 @@ android {
     defaultConfig {
         applicationId "uk.ac.imperial.epicollect.five"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 9871
-        versionName "98.7.1"
+        versionCode 9900
+        versionName "99.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
