@@ -1,0 +1,19 @@
+package.json
+  s_5591fd382bc530::t_0bbf7bb9e8e246 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c70474d87750f4d732121f77e9d0a78e2111c359",
+  "prompts": {},
+  "sessions": {
+    "s_5591fd382bc530": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a3b-ecda-7883-8b1c-0863ce9938d7",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
