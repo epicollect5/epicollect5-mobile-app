@@ -499,20 +499,19 @@ export const webService = {
 
         const self = this;
 
-        return new Promise(function (resolve, reject) {
+        //chain the inner request: a throw while building it (e.g. getServerUrl
+        //with no project loaded) or a getHeaders failure must reject the
+        //returned promise, not leave it pending with an unhandled rejection
+        return self.getHeaders(true).then(function (headers) {
 
-            // Attempt to retrieve the jwt token
-            self.getHeaders(true).then(function (headers) {
-
-                axios({
-                    method: 'GET',
-                    url: self.getServerUrl() + PARAMETERS.API.ROUTES.ROOT + PARAMETERS.API.ROUTES.PROJECT_VERSION + projectSlug,
-                    headers: headers
-                }).then(function (response) {
-                    resolve(response);
-                }, function (error) {
-                    reject(error.response);
-                });
+            return axios({
+                method: 'GET',
+                url: self.getServerUrl() + PARAMETERS.API.ROUTES.ROOT + PARAMETERS.API.ROUTES.PROJECT_VERSION + projectSlug,
+                headers: headers
+            }).then(function (response) {
+                return response;
+            }, function (error) {
+                throw error.response;
             });
         });
     },

@@ -143,6 +143,21 @@ describe('ListItemProjects.vue template', () => {
         expect(wrapper.find('ion-spinner').isVisible()).toBe(true);
     });
 
+    it('falls back to the placeholder and hides the spinner when the logo fails to load', async () => {
+        wrapper = mountComponent(
+            [{ ref: 'p1', name: 'Local', logo: 'capacitor://localhost/_capacitor_file_/data/logos/p1/mobile-logo.jpg' }],
+            'projects'
+        );
+
+        const img = wrapper.find('img');
+        expect(wrapper.find('ion-spinner').isVisible()).toBe(true);
+
+        await img.trigger('error');
+
+        expect(img.attributes('src')).toBe(PARAMETERS.PROJECT_LOGO_PLACEHOLDER);
+        expect(wrapper.find('ion-spinner').isVisible()).toBe(false);
+    });
+
     it('emits project-selected with the clicked project', async () => {
         const projects = [{ ref: 'p1', name: 'X', access: 'public', logo: DATA_URI }];
         wrapper = mountComponent(projects, 'add-project');

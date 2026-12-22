@@ -1,4 +1,5 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { PARAMETERS } from '@/config';
 import { commonValidate } from '@/services/validation/common-validate';
 import { regexService } from '@/services/validation/regex-service';
 import { rollbarService } from '@/services/utilities/rollbar-service';
@@ -114,6 +115,54 @@ describe('commonValidate.checkRegex()', () => {
         //the engine reports its own init failure once per session
         expect(regexService.test).not.toHaveBeenCalled();
         expect(rollbarService.criticalWithContext).not.toHaveBeenCalled();
+        expect(commonValidate.getErrors()).toEqual({});
+    });
+});
+
+describe('commonValidate.checkRequired()', () => {
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        commonValidate.resetErrors();
+    });
+
+    //readme, location and media inputs cannot be required (JSON schema):
+    //is_required in the project definition must never block their answer
+    it.each([
+        PARAMETERS.QUESTION_TYPES.README,
+        PARAMETERS.QUESTION_TYPES.LOCATION,
+        PARAMETERS.QUESTION_TYPES.PHOTO,
+        PARAMETERS.QUESTION_TYPES.AUDIO,
+        PARAMETERS.QUESTION_TYPES.VIDEO
+    ])('skips $type even when required and unanswered', (type) => {
+
+        const inputDetails = { ref: 'ref', type, is_required: true };
+
+        expect(commonValidate.checkRequired(inputDetails, '')).toBe(true);
+        expect(commonValidate.getErrors()).toEqual({});
+    });
+
+    it('flags a required text answer left empty', () => {
+
+        const inputDetails = { ref: 'ref', type: PARAMETERS.QUESTION_TYPES.TEXT, is_required: true };
+
+        expect(commonValidate.checkRequired(inputDetails, '')).toBe(false);
+        expect(commonValidate.getErrors()).toEqual({ ref: ['ec5_21'] });
+    });
+
+    it('accepts a required text answer that is filled in', () => {
+
+        const inputDetails = { ref: 'ref', type: PARAMETERS.QUESTION_TYPES.TEXT, is_required: true };
+
+        expect(commonValidate.checkRequired(inputDetails, 'an answer')).toBe(true);
+        expect(commonValidate.getErrors()).toEqual({});
+    });
+
+    it('accepts an empty answer when not required', () => {
+
+        const inputDetails = { ref: 'ref', type: PARAMETERS.QUESTION_TYPES.TEXT, is_required: false };
+
+        expect(commonValidate.checkRequired(inputDetails, '')).toBe(true);
         expect(commonValidate.getErrors()).toEqual({});
     });
 });

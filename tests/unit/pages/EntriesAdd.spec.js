@@ -184,6 +184,29 @@ describe('EntriesAdd - add another entry (PWA)', () => {
         wrapper.unmount();
     });
 
+    it('reports a failed add-another setup and stays on the saved screen', async () => {
+        const setupError = new Error('Cannot set up new entry: unknown formRef deleted-form');
+        setupPWAEntry.mockRejectedValueOnce(setupError);
+        const wrapper = mountPage();
+        await showSavedScreen(wrapper);
+
+        const saved = wrapper.findComponent(QuestionSaved);
+        saved.vm.$emit('add-entry-pwa');
+        await flushPromises();
+
+        //the dialog must not strand: hidden with no delay, the failure is
+        //reported with context and the generic alert shows
+        expect(notificationService.hideProgressDialog).toHaveBeenCalledWith(0);
+        expect(rollbarService.criticalWithContext).toHaveBeenCalledWith('Add entry PWA failed', setupError);
+        expect(notificationService.showAlert).toHaveBeenCalledWith(STRINGS.en.labels.error);
+
+        //no restart machinery ran: still on the saved screen, prev() not called
+        expect(handlePrev).not.toHaveBeenCalled();
+        expect(wrapper.vm.state.entrySavedPWA).toBe(true);
+        expect(wrapper.vm.state.showSaved).toBe(true);
+        wrapper.unmount();
+    });
+
     const getBackHandler = () => useBackButton.mock.calls[0][1];
 
     it('ignores the hardware back button while the entry is being saved or quit', () => {

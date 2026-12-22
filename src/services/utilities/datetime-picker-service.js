@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { DatetimePicker } from '@capawesome-team/capacitor-datetime-picker';
 import { PARAMETERS } from '@/config';
+import { STRINGS } from '@/config/strings.js';
 import { useRootStore } from '@/stores/root-store';
 
 const DATE_FORMAT = 'yyyy-MM-dd';
@@ -73,6 +74,17 @@ function getWheelTheme() {
     }
 }
 
+function getLabels() {
+    try {
+        const rootStore = useRootStore();
+        const language = rootStore.language;
+        return STRINGS[language] ? STRINGS[language].labels : STRINGS.en.labels;
+    } catch (error) {
+        console.log(error);
+        return STRINGS.en.labels;
+    }
+}
+
 function isDismissal(error) {
     if (!error) {
         return false;
@@ -99,6 +111,7 @@ async function presentDate(params) {
         return null;
     }
     try {
+        const labels = getLabels();
         const result = await DatetimePicker.present({
             mode: 'date',
             format: DATE_FORMAT,
@@ -106,7 +119,9 @@ async function presentDate(params) {
             min,
             max,
             locale: locale || getLocale(),
-            theme: theme || getTheme()
+            theme: theme || getTheme(),
+            doneButtonText: labels.ok.toUpperCase(),
+            cancelButtonText: labels.cancel.toUpperCase()
         });
         return result.value;
     } catch (error) {
@@ -137,12 +152,15 @@ async function presentTime(params) {
         resolvedLocale = 'en-GB';
     }
     try {
+        const labels = getLabels();
         const result = await DatetimePicker.present({
             mode: 'time',
             format: TIME_FORMAT,
             value,
             locale: resolvedLocale,
-            theme: theme || getTheme()
+            theme: theme || getTheme(),
+            doneButtonText: labels.ok.toUpperCase(),
+            cancelButtonText: labels.cancel.toUpperCase()
         });
         return result.value;
     } catch (error) {
@@ -162,5 +180,6 @@ export const datetimePickerService = {
     toBCP47,
     getLocale,
     getTheme,
-    getWheelTheme
+    getWheelTheme,
+    getLabels
 };

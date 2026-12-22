@@ -40,9 +40,10 @@
 											mode="md"
 											size="default"
 											color="secondary"
-											:disabled="state.authPasswordlessCredentials.email === ''"
+											:disabled="isSendDisabled"
 											@click="requestPasswordlessCode()"
 										>
+											<ion-icon slot="start" :icon="send"></ion-icon>
 											{{ labels.send }}
 										</ion-button>
 									</div>
@@ -61,9 +62,10 @@
 <script>
 import { modalController } from '@ionic/vue';
 import { reactive } from '@vue/reactivity';
+import { send } from 'ionicons/icons';
 import { STRINGS } from '@/config/strings';
 import { useRootStore } from '@/stores/root-store';
-import { readonly } from 'vue';
+import { computed, readonly } from 'vue';
 import ModalPasswordlessLogin from '@/components/modals/ModalPasswordlessLogin.vue';
 import HeaderModal from '@/components/modals/HeaderModal.vue';
 import { notificationService } from '@/services/notification-service';
@@ -89,49 +91,74 @@ export default {
 			// Auth method specific ids ie google CLIENT_ID
 			authPasswordlessCredentials: {
 				email: ''
-			}
+			},
+			//true while the code request is in flight: a second tap would send
+			//another code and open a second code modal, untracked by the slot
+			isRequestingCode: false
 		});
 		const scope = {};
 		const methods = {
 			dismiss() {
-				modalsHandlerService.passwordlessSend.dismiss();
+				//the tracked reference can be gone (e.g. cleared by dismissAll
+				//while this instance was still open): fall back to dismissing the
+				//topmost overlay instead of throwing on null
+				const passwordlessSend = modalsHandlerService.passwordlessSend;
+				return passwordlessSend ? passwordlessSend.dismiss() : modalController.dismiss();
 			},
 			async requestPasswordlessCode() {
-				const email = readonly(state.authPasswordlessCredentials.email);
-				authPasswordlessService.getCode(email).then(
-					async () => {
-						//open modal to enter code
-						modalsHandlerService.passwordlessLogin = await modalController.create({
-							cssClass: 'modal-passwordless-login',
-							component: ModalPasswordlessLogin,
-							showBackdrop: true,
-							backdropDismiss: false,
-							componentProps: {
-								email: state.authPasswordlessCredentials.email
-							}
-						});
+				//one request at a time: the send button is disabled while pending,
+				//this also covers a second tap landing in the same tick
+				if (state.isRequestingCode) {
+					return;
+				}
+				state.isRequestingCode = true;
+				try {
+					const email = readonly(state.authPasswordlessCredentials.email);
+					await authPasswordlessService.getCode(email).then(
+						async () => {
+							//open modal to enter code
+							modalsHandlerService.passwordlessLogin = await modalController.create({
+								cssClass: 'modal-passwordless-login',
+								component: ModalPasswordlessLogin,
+								showBackdrop: true,
+								backdropDismiss: false,
+								componentProps: {
+									email: state.authPasswordlessCredentials.email
+								}
+							});
 
-						modalsHandlerService.passwordlessLogin.onDidDismiss().then(async (response) => {
-							console.log('is', response.data);
-							//when user is logged in, close all modals
-							if (response?.data?.closeAllModals) {
-								//todo:
-								await modalController.dismiss({ closeAllModals: true });
-							}
-						});
-						modalsHandlerService.passwordlessLogin.present();
-					},
-					(errorCode) => {
-						//show error to user
-						notificationService.showAlert(STRINGS[language].status_codes[errorCode]);
-					}
-				);
+							modalsHandlerService.passwordlessLogin.onDidDismiss().then(async (response) => {
+								console.log('is', response.data);
+								//when user is logged in, close all modals
+								if (response?.data?.closeAllModals) {
+									//todo:
+									await modalController.dismiss({ closeAllModals: true });
+								}
+							});
+							modalsHandlerService.passwordlessLogin.present();
+						},
+						(errorCode) => {
+							//show error to user
+							notificationService.showAlert(STRINGS[language].status_codes[errorCode]);
+						}
+					);
+				} finally {
+					state.isRequestingCode = false;
+				}
 			}
+		};
+		const computedScope = {
+			isSendDisabled: computed(() => {
+				return state.authPasswordlessCredentials.email === '' || state.isRequestingCode;
+			})
 		};
 		return {
 			labels,
 			state,
-			...methods
+			...methods,
+			...computedScope,
+			//icons
+			send
 		};
 	}
 };

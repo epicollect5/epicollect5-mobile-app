@@ -60,7 +60,9 @@ describe('datetime-picker-service', () => {
             min: '2026-01-01',
             max: '2026-12-31',
             locale: 'en-US',
-            theme: 'light'
+            theme: 'light',
+            doneButtonText: 'OK',
+            cancelButtonText: 'CANCEL'
         });
     });
 
@@ -79,7 +81,9 @@ describe('datetime-picker-service', () => {
             format: 'HH:mm',
             value: '14:30',
             locale: 'en-US',
-            theme: 'dark'
+            theme: 'dark',
+            doneButtonText: 'OK',
+            cancelButtonText: 'CANCEL'
         });
     });
 
@@ -152,6 +156,33 @@ describe('datetime-picker-service', () => {
         expect(datetimePickerService.getWheelTheme()).toBe('dark');
         window.matchMedia = vi.fn(() => ({ matches: false }));
         expect(datetimePickerService.getWheelTheme()).toBe('light');
+    });
+
+    it('passes localized uppercase button labels, falling back to English', async () => {
+        const { useRootStore } = await import('@/stores/root-store');
+
+        useRootStore.mockReturnValue({ language: 'fr', theme: 'light' });
+        presentMock.mockResolvedValueOnce({ value: '2026-10-09' });
+        await datetimePickerService.presentDate({ value: '2026-10-09' });
+        expect(DatetimePicker.present).toHaveBeenCalledWith(expect.objectContaining({
+            doneButtonText: 'OK',
+            cancelButtonText: 'ANNULER'
+        }));
+
+        presentMock.mockResolvedValueOnce({ value: '14:30' });
+        await datetimePickerService.presentTime({ value: '14:30' });
+        expect(DatetimePicker.present).toHaveBeenCalledWith(expect.objectContaining({
+            doneButtonText: 'OK',
+            cancelButtonText: 'ANNULER'
+        }));
+
+        useRootStore.mockReturnValue({ language: 'unknown', theme: 'light' });
+        presentMock.mockResolvedValueOnce({ value: '14:30' });
+        await datetimePickerService.presentTime({ value: '14:30' });
+        expect(DatetimePicker.present).toHaveBeenCalledWith(expect.objectContaining({
+            doneButtonText: 'OK',
+            cancelButtonText: 'CANCEL'
+        }));
     });
 
     it('requests a 24-hour locale for 24-hour time formats', async () => {

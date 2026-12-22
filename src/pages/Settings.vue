@@ -475,7 +475,10 @@ export default {
         state.collectErrors = e.detail.checked;
         rootStore.collectErrors = state.collectErrors;
         console.log('Rollbar reporting ->', rootStore.collectErrors);
-        rollbarService.configure({enabled: Boolean(rootStore.collectErrors)});
+        //applyReportingPolicy (not configure): the policy state must track
+        //this change, otherwise a later db diagnostic restores the previous
+        //value and re-enables ordinary reporting after an opt-out
+        rollbarService.applyReportingPolicy(Boolean(rootStore.collectErrors));
       },
       updateInAppCamera(e) {
         state.inAppCamera = e.detail.checked;

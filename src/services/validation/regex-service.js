@@ -1,4 +1,6 @@
+import { PARAMETERS } from '@/config';
 import { rollbarService } from '@/services/utilities/rollbar-service';
+import { useRootStore } from '@/stores/root-store';
 //aliased per build flavour: PWA loads the engine lazily, native bundles it statically
 import { loadPcre2Module } from '@/services/validation/pcre2-module';
 
@@ -29,6 +31,17 @@ const MAX_ENGINE_ATTEMPTS = 2;
 let enginePromise = null;
 let engineAttempts = 0;
 let engineUnavailable = false;
+
+// WebAssembly is what the bundled PCRE2 engine runs on. iOS provides it only
+// through the JIT, which Lockdown Mode disables, and JavaScriptCore then omits
+// the WebAssembly global entirely ("Can't find variable: WebAssembly"). There
+// is no API exposing Lockdown Mode, so the missing global is the only signal
+// available. A missing global WITHOUT Lockdown Mode is a WebKit defect (e.g.
+// the iOS 18.5 WKWebView one), which is why only the platform check suppresses
+// reporting, never the version
+export function isWebAssemblyAvailable () {
+    return typeof WebAssembly !== 'undefined';
+}
 //set once the pcre2-wasm module has loaded; isMatchLimitError is only called
 //after test() threw, so the module is guaranteed to be there
 let PCRE2MatchError = null;
@@ -94,9 +107,17 @@ function getEngine () {
             enginePromise = null;
             engineUnavailable = (engineAttempts >= MAX_ENGINE_ATTEMPTS);
             console.warn('PCRE2 engine unavailable, regex validation is skipped: ' + error.message);
-            //every supported device (Android 10+, iOS 16+) has WebAssembly, so a
-            //failure here is a defect, not a device limitation: always report it
-            rollbarService.criticalWithContext('regex: PCRE2 engine init failed', error);
+            //A JIT-less iOS WebView has no WebAssembly: that is Lockdown Mode, a
+            //deliberate device configuration the user can undo by allowing the
+            //app, so it is not a defect to page on. Every other failure is:
+            //supported devices have WebAssembly, and a missing global without
+            //Lockdown Mode is a WebKit defect (the iOS 18.5 WKWebView one is the
+            //known example). See isWebAssemblyAvailable above
+            const rootStore = useRootStore();
+            const lockdownMode = rootStore.device.platform === PARAMETERS.IOS && !isWebAssemblyAvailable();
+            if (!lockdownMode) {
+                rollbarService.criticalWithContext('regex: PCRE2 engine init failed', error);
+            }
             throw error;
         });
     }

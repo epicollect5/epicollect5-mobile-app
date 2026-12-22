@@ -1,4 +1,5 @@
 import { STRINGS } from '@/config/strings';
+import { DB_ERRORS } from '@/config';
 import { useRootStore } from '@/stores/root-store';
 import { notificationService } from '@/services/notification-service';
 import { utilsService } from '@/services/utilities/utils-service';
@@ -43,6 +44,13 @@ export const errorsService = {
             } else if (Object.prototype.hasOwnProperty.call(response, 'status')) {
                 // If no ec5  error found, check if we have a status error
                 return this.getStatusError(response.status);
+            } else if (typeof response.code === 'number' && DB_ERRORS[response.code]) {
+                // WebSQL/SQLite errors are not server errors: a full device
+                // storage arrives here as code 4 (quota), mapped by the plugin
+                // from SQLITE_FULL on both iOS and Android. Show the database
+                // status code (e.g. ec5_107 quota) instead of the generic
+                // ec5_116 server error the project update flow used to show
+                return DB_ERRORS[response.code];
             }
         }
         // Default error code

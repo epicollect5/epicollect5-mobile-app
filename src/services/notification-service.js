@@ -21,10 +21,59 @@ import ModalProgressExport from '@/components/modals/ModalProgressExport.vue';
 //the bridge call stayed pending) so a stale ring cannot linger on an
 //already-loaded question
 let nativeLoaderDismissed = false;
+//bumped on every show so a hide waiting for frames can tell its ring was
+//superseded by a newer show and must not dismiss that newer ring
+let nativeLoaderGeneration = 0;
 
 //current sticky warning toast: shown by showWarningToast, dismissed by
 //dismissWarningToast when the caller's operation is visually done
 let warningToast = null;
+
+//resolves once the WebView has painted NATIVE_LOADER_SETTLE_FRAMES short
+//frames in a row, or at the settle timeout. rAF timestamps share the
+//performance.now() origin, and a frame blocked by a long task is long, so it
+//resets the streak: a heavy GROUP keeps the ring up until it stops working.
+const waitForSettledFrames = () => {
+    return new Promise((resolve) => {
+        const startedAt = performance.now();
+        let last = null;
+        let streak = 0;
+        const tick = (now) => {
+            if (last !== null && now - last <= PARAMETERS.NATIVE_LOADER_SETTLE_FRAME_MS) {
+                streak += 1;
+            } else {
+                streak = 0;
+            }
+            last = now;
+            if (streak >= PARAMETERS.NATIVE_LOADER_SETTLE_FRAMES
+                || now - startedAt >= PARAMETERS.NATIVE_LOADER_SETTLE_TIMEOUT) {
+                resolve();
+                return;
+            }
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    });
+};
+
+//resolves after two paint frames followed by a settled WebView. Bounded as a
+//whole by withTimeout: a hidden WebView stops delivering animation frames, so
+//an unbounded frame await would keep the native ring up until painting resumes.
+const waitForPaintedAndSettledFrames = async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await waitForSettledFrames();
+};
+
+//hard cap for work that waits on rAF: a backgrounded WebView stops painting,
+//so the frame wait alone could never resolve there
+const withTimeout = (promise, ms) => {
+    let timer;
+    const timeout = new Promise((resolve) => {
+        timer = setTimeout(resolve, ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+};
 
 export const notificationService = {
 
@@ -440,6 +489,7 @@ buttons
         //the ring (reads as a hang).
         const darkTheme = document.body.classList.contains('theme-dark');
         const colors = darkTheme ? ['#E6E6E6', '#E6E6E6'] : ['#333333', '#333333'];
+        nativeLoaderGeneration += 1;
         nativeLoaderDismissed = false;
         const showPromise = NativeLoader.show({
             style: 'ring',
@@ -478,16 +528,28 @@ buttons
         if (!Capacitor.isNativePlatform()) {
             return;
         }
-        //mark dismissed before waiting: a native show that settles after
-        //this point is a late arrival and must hide itself
-        nativeLoaderDismissed = true;
         //hide the ring when the question content is on screen: a rAF callback
         //runs before its frame is painted, so one rAF still fires while the
         //new question is being laid out (a heavy group paints seconds after
-        //its mount event) — the frame after it is the one to hide on
+        //its mount event) — the frame after it is the one to hide on.
+        //...but one painted frame is not "usable": a heavy group keeps
+        //hydrating, animating and painting across later frames. Hide only
+        //after a few consecutive short frames, capped so a backgrounded app
+        //(rAF paused) cannot keep the ring up.
+        const generation = nativeLoaderGeneration;
         await nextTick();
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await withTimeout(waitForPaintedAndSettledFrames(), PARAMETERS.NATIVE_LOADER_SETTLE_TIMEOUT + 100);
+        //a newer show started during the wait: this hide belongs to the
+        //superseded ring, so leave the dismissal to the newer generation
+        //instead of hiding the ring that is now driving the screen
+        if (generation !== nativeLoaderGeneration) {
+            return;
+        }
+        //mark dismissed only now, immediately before hiding: a native show
+        //that settled during the wait above is not a late arrival and must
+        //stay visible until this hide, while a show that settles after this
+        //point is a late arrival and must hide itself
+        nativeLoaderDismissed = true;
         try {
             await NativeLoader.hideAll({animated: false});
         } catch (error) {
@@ -533,6 +595,9 @@ buttons
                 //PushNotifications reflects the real OS POST_NOTIFICATIONS state:
                 //'prompt' on a fresh API 33+ device (so we can request the native dialog),
                 //'granted' once allowed, 'denied' if the user refused.
+                //On Android 10-12 (API < 33) Capacitor hardcodes 'granted' because
+                //POST_NOTIFICATIONS does not exist, so disabling notifications in
+                //App Info is invisible here and the warning alert below never shows.
                 let status = await PushNotifications.checkPermissions();
                 //always attempt to request when not already granted: on a fresh API 33+
                 //device this shows the native POST_NOTIFICATIONS prompt, and even when the

@@ -54,7 +54,9 @@ vi.mock('@/config/strings', () => ({
 
 vi.mock('@/models/project-model.js', () => ({
     projectModel: {
-        hasInitialised: vi.fn(() => true)
+        hasInitialised: vi.fn(() => true),
+        getFirstFormRef: vi.fn(() => ''),
+        getFirstFormName: vi.fn(() => '')
     }
 }));
 

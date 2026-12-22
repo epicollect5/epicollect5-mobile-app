@@ -109,6 +109,64 @@ describe('authAppleService', () => {
         await flushPromises();
     }
 
+    it('shows the progress dialog before opening native Apple sign in', async () => {
+        window.cordova.plugins.SignInWithApple.signin.mockImplementation(() => {
+            expect(notificationService.showProgressDialog).toHaveBeenCalledWith('Sign In...');
+        });
+
+        await authAppleService.authAppleUser();
+
+        expect(window.cordova.plugins.SignInWithApple.signin).toHaveBeenCalledOnce();
+    });
+
+    it('does not show a progress dialog when there is no connection', async () => {
+        utilsService.hasInternetConnection.mockResolvedValue(false);
+
+        await authAppleService.authAppleUser();
+
+        expect(notificationService.showAlert).toHaveBeenCalledWith('No Internet');
+        expect(notificationService.showProgressDialog).not.toHaveBeenCalled();
+        expect(window.cordova.plugins.SignInWithApple.signin).not.toHaveBeenCalled();
+    });
+
+    it('hides the progress dialog when native Apple sign in fails', async () => {
+        window.cordova.plugins.SignInWithApple.signin.mockImplementation((options, success, failure) => {
+            failure({ message: 'Apple sign in failed' });
+        });
+
+        await authAppleService.authAppleUser();
+
+        expect(notificationService.hideProgressDialog).toHaveBeenCalled();
+        expect(notificationService.showToast).toHaveBeenCalledWith('Unknown error');
+    });
+
+    it('does not show a toast when the user cancels native Apple sign in', async () => {
+        for (const code of [1001, '1001', 1003, '1003']) {
+            vi.clearAllMocks();
+            utilsService.hasInternetConnection.mockResolvedValue(true);
+            notificationService.showProgressDialog.mockResolvedValue();
+            window.cordova.plugins.SignInWithApple.signin.mockImplementation((options, success, failure) => {
+                failure({code});
+            });
+
+            await authAppleService.authAppleUser();
+
+            expect(notificationService.hideProgressDialog).toHaveBeenCalled();
+            expect(notificationService.showToast).not.toHaveBeenCalled();
+        }
+    });
+
+    it('hides the progress dialog when the native Apple plugin throws', async () => {
+        window.cordova.plugins.SignInWithApple.signin.mockImplementation(() => {
+            throw new Error('Apple plugin unavailable');
+        });
+
+        await expect(authAppleService.authAppleUser()).resolves.toBeUndefined();
+
+        expect(notificationService.hideProgressDialog).toHaveBeenCalled();
+        expect(notificationService.showToast).toHaveBeenCalledWith('Unknown error');
+    });
+
     it('does not throw and calls handleWebError when the server error is undefined (network failure)', async () => {
         webService.authAppleUser.mockRejectedValue(undefined);
 
@@ -147,7 +205,20 @@ describe('authAppleService', () => {
 
         expect(jwtDecode).toHaveBeenCalled();
         expect(modalController.create).toHaveBeenCalled();
+        expect(notificationService.hideProgressDialog).toHaveBeenCalled();
         expect(errorsService.handleWebError).not.toHaveBeenCalled();
+    });
+
+    it('hides the progress dialog when requesting the email confirmation code fails', async () => {
+        const error = { data: { errors: [{ code: 'ec5_384' }] } };
+        webService.authAppleUser.mockRejectedValue(error);
+        webService.getEmailConfirmationCode.mockRejectedValue(error);
+
+        await runAuthFlow();
+
+        expect(modalsHandlerService.dismissAll).toHaveBeenCalled();
+        expect(notificationService.hideProgressDialog).toHaveBeenCalled();
+        expect(errorsService.handleWebError).toHaveBeenCalledWith(error);
     });
 
     it('routes ec5_390 to the confirm-password modal', async () => {
@@ -158,6 +229,19 @@ describe('authAppleService', () => {
         await runAuthFlow();
 
         expect(modalController.create).toHaveBeenCalled();
+        expect(notificationService.hideProgressDialog).toHaveBeenCalled();
         expect(errorsService.handleWebError).not.toHaveBeenCalled();
+    });
+
+    it('hides the progress dialog when the Apple identity token cannot be decoded', async () => {
+        webService.authAppleUser.mockRejectedValue(new Error('Invalid token'));
+        jwtDecode.mockImplementationOnce(() => {
+            throw new Error('Invalid token');
+        });
+
+        await runAuthFlow();
+
+        expect(modalsHandlerService.dismissAll).toHaveBeenCalled();
+        expect(notificationService.hideProgressDialog).toHaveBeenCalled();
     });
 });

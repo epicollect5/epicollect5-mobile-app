@@ -2,7 +2,7 @@ import { describe, beforeEach, it, expect, vi } from 'vitest';
 import { photoTake } from '@/use/questions/photo-take';
 import { PARAMETERS } from '@/config';
 import { useRootStore } from '@/stores/root-store';
-import { Camera } from '@capacitor/camera';
+import { Camera } from '@epicollect5/capacitor-native-camera';
 import { moveFileService } from '@/services/filesystem/move-file-service';
 
 const nMock = vi.hoisted(() => ({
@@ -68,7 +68,7 @@ vi.mock('@/config', () => ({
 vi.mock('@/config/strings', () => ({ STRINGS: { en: { labels: { wait: 'wait', saving: 'saving', unknown_error: 'unknown error', error: 'error' } } } }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { convertFileSrc: vi.fn((s) => s) } }));
 vi.mock('@capacitor/filesystem', () => ({ Filesystem: fsMock }));
-vi.mock('@capacitor/camera', () => ({ Camera: { getPhoto: vi.fn() }, CameraResultType: { Uri: 'uri' }, CameraSource: { Photos: 'photos', Camera: 'camera' } }));
+vi.mock('@epicollect5/capacitor-native-camera', () => ({ Camera: { getPhoto: vi.fn() }, CameraResultType: { Uri: 'uri' }, CameraSource: { Photos: 'photos', Camera: 'camera' } }));
 vi.mock('@capgo/camera-preview', () => ({ CameraPreview: cameraPreviewMock }));
 vi.mock('@ionic/vue', () => ({ modalController: modalMock }));
 vi.mock('@/services/notification-service', () => ({ notificationService: nMock }));
@@ -680,7 +680,7 @@ describe('photoTake tests', () => {
     it('releases the capture guard after a successful native capture', async () => {
         setupRootStore({ platform: PARAMETERS.ANDROID, inAppCamera: false });
         nMock.startForegroundService.mockResolvedValue('dismiss');
-        const { Camera: CameraMock } = await import('@capacitor/camera');
+        const { Camera: CameraMock } = await import('@epicollect5/capacitor-native-camera');
         CameraMock.getPhoto.mockResolvedValueOnce({ path: '/capture.jpg' });
         const rootStore = useRootStore();
         const { media, entryUuid, state, filename, action } = makeArgs('camera');

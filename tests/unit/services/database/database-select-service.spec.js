@@ -146,6 +146,61 @@ describe('databaseSelectService', () => {
             expect(rowsToList(incomplete).map((row) => row.entry_uuid)).toEqual(['c']);
         });
 
+        it('selectEntriesForUpdate pages all entries with a keyset cursor', async () => {
+            seedEntry(db, { entry_uuid: 'remote', is_remote: PARAMETERS.REMOTE_CODES.IS });
+            seedEntry(db, { entry_uuid: 'local', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+            seedEntry(db, { entry_uuid: 'other-form', form_ref: 'other-form', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+
+            //remote rows are included: they gain new inputs like local ones
+            const first = await databaseSelectService.selectEntriesForUpdate(PROJECT_REF, FORM_REF, 0, 1);
+
+            expect(rowsToList(first).map((row) => row.entry_uuid)).toEqual(['remote']);
+
+            //cursor continues after the last id, forms stay scoped
+            const lastId = first.rows.item(0).id;
+            const second = await databaseSelectService.selectEntriesForUpdate(PROJECT_REF, FORM_REF, lastId, 10);
+
+            expect(rowsToList(second).map((row) => row.entry_uuid)).toEqual(['local']);
+        });
+
+        it('countEntriesForUpdate matches the rows selectEntriesForUpdate pages through', async () => {
+            seedEntry(db, { entry_uuid: 'remote', is_remote: PARAMETERS.REMOTE_CODES.IS });
+            seedEntry(db, { entry_uuid: 'local', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+            seedEntry(db, { entry_uuid: 'other-form', form_ref: 'other-form', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+
+            //page the select to exhaustion, then compare with the count:
+            //the two queries must agree or update progress never completes
+            const seen = [];
+            let lastId = 0;
+            while (true) {
+                const chunk = await databaseSelectService.selectEntriesForUpdate(PROJECT_REF, FORM_REF, lastId, 1);
+                if (chunk.rows.length === 0) {
+                    break;
+                }
+                seen.push(chunk.rows.item(0).entry_uuid);
+                lastId = chunk.rows.item(0).id;
+            }
+
+            const count = await databaseSelectService.countEntriesForUpdate(PROJECT_REF, FORM_REF);
+
+            expect(count.rows.item(0).total).toBe(seen.length);
+            expect(seen).toEqual(['remote', 'local']);
+        });
+
+        it('selectEntryUuids returns only the form uuids, remote included', async () => {
+            seedEntry(db, { entry_uuid: 'local', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+            seedEntry(db, { entry_uuid: 'remote', is_remote: PARAMETERS.REMOTE_CODES.IS });
+            seedEntry(db, { entry_uuid: 'other-form', form_ref: 'other-form' });
+            seedEntry(db, { entry_uuid: 'other-project', project_ref: 'other-project' });
+
+            const result = await databaseSelectService.selectEntryUuids(PROJECT_REF, FORM_REF);
+            const rows = rowsToList(result);
+
+            expect(rows.map((row) => row.entry_uuid).sort()).toEqual(['local', 'remote']);
+            //no answers are loaded, only the uuid column
+            expect(Object.keys(rows[0])).toEqual(['entry_uuid']);
+        });
+
         it('countEntries filters and reports totals', async () => {
             seedEntry(db, { entry_uuid: 'a', form_ref: FORM_REF, created_at: '2026-01-02T00:00:00.000Z' });
             seedEntry(db, { entry_uuid: 'b', form_ref: FORM_REF, created_at: '2026-01-01T00:00:00.000Z' });
@@ -263,6 +318,59 @@ describe('databaseSelectService', () => {
             const result = await databaseSelectService.selectBranchEntries(PROJECT_REF, FORM_REF, 'input', { field: 'created_at', sortType: 'DESC' });
 
             expect(rowsToList(result).map((row) => row.entry_uuid)).toEqual(['b2', 'b1']);
+        });
+
+        it('selectBranchEntriesForUpdate pages all branch entries with a keyset cursor', async () => {
+            seedBranchEntry(db, { entry_uuid: 'remote-branch', owner_input_ref: 'input', is_remote: PARAMETERS.REMOTE_CODES.IS });
+            seedBranchEntry(db, { entry_uuid: 'local-branch', owner_input_ref: 'input', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+            seedBranchEntry(db, { entry_uuid: 'other-owner', owner_input_ref: 'other-input', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+
+            const first = await databaseSelectService.selectBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input', 0, 1);
+
+            expect(rowsToList(first).map((row) => row.entry_uuid)).toEqual(['remote-branch']);
+
+            const lastId = first.rows.item(0).id;
+            const second = await databaseSelectService.selectBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input', lastId, 10);
+
+            expect(rowsToList(second).map((row) => row.entry_uuid)).toEqual(['local-branch']);
+        });
+
+        it('countBranchEntriesForUpdate matches the rows selectBranchEntriesForUpdate pages through', async () => {
+            seedBranchEntry(db, { entry_uuid: 'remote-branch', owner_input_ref: 'input', is_remote: PARAMETERS.REMOTE_CODES.IS });
+            seedBranchEntry(db, { entry_uuid: 'local-branch', owner_input_ref: 'input', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+            seedBranchEntry(db, { entry_uuid: 'other-owner', owner_input_ref: 'other-input', is_remote: PARAMETERS.REMOTE_CODES.ISNT });
+
+            const seen = [];
+            let lastId = 0;
+            while (true) {
+                const chunk = await databaseSelectService.selectBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input', lastId, 1);
+                if (chunk.rows.length === 0) {
+                    break;
+                }
+                seen.push(chunk.rows.item(0).entry_uuid);
+                lastId = chunk.rows.item(0).id;
+            }
+
+            const count = await databaseSelectService.countBranchEntriesForUpdate(PROJECT_REF, FORM_REF, 'input');
+
+            expect(count.rows.item(0).total).toBe(seen.length);
+            expect(seen).toEqual(['remote-branch', 'local-branch']);
+        });
+
+        it('selectBranchEntryUuids returns only the uuids, optionally for one branch input', async () => {
+            seedBranchEntry(db, { entry_uuid: 'b1', owner_input_ref: 'input' });
+            seedBranchEntry(db, { entry_uuid: 'b2', owner_input_ref: 'input' });
+            seedBranchEntry(db, { entry_uuid: 'other-owner', owner_input_ref: 'other-input' });
+            seedBranchEntry(db, { entry_uuid: 'other-form', form_ref: 'other-form' });
+            seedBranchEntry(db, { entry_uuid: 'other-project', project_ref: 'other-project' });
+
+            const all = await databaseSelectService.selectBranchEntryUuids(PROJECT_REF, FORM_REF);
+            const oneInput = await databaseSelectService.selectBranchEntryUuids(PROJECT_REF, FORM_REF, 'input');
+
+            expect(rowsToList(all).map((row) => row.entry_uuid).sort()).toEqual(['b1', 'b2', 'other-owner']);
+            expect(rowsToList(oneInput).map((row) => row.entry_uuid).sort()).toEqual(['b1', 'b2']);
+            //no answers are loaded, only the uuid column
+            expect(Object.keys(rowsToList(all)[0])).toEqual(['entry_uuid']);
         });
 
         it('selectBranches returns entries for multiple owner uuids and bails out on empty input', async () => {

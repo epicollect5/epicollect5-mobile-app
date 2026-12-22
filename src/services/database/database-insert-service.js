@@ -5,6 +5,7 @@ import { useRootStore } from '@/stores/root-store';
 import { useDBStore } from '@/stores/db-store';
 import { STRINGS } from '@/config/strings';
 import { PARAMETERS } from '@/config';
+import { dbDiagnosticsService } from '@/services/utilities/db-diagnostics-service';
 
 export const databaseInsertService = {
 
@@ -12,10 +13,16 @@ export const databaseInsertService = {
         const dbStore = useDBStore();
         return new Promise((resolve, reject) => {
 
-            function _onError(tx, error) {
+            function _onError(txOrError, error) {
+                const dbError = error ?? txOrError;
                 console.log('*** ' + query + '--------------------***');
-                console.log(error);
-                reject(error);
+                console.log(dbError);
+                //iOS-only diagnostics: the failing statement text (no bound
+                //values, capped) rides on the error for any reporter, and the
+                //first open/handle-class failure is reported per launch
+                dbDiagnosticsService.attachStatement(dbError, query);
+                dbDiagnosticsService.reportSqlFailure(dbError, query);
+                reject(dbError);
             }
 
             dbStore.db.transaction(function (tx) {
@@ -257,16 +264,11 @@ export const databaseInsertService = {
         query += 'FROM temp_branch_entries';
 
         console.log('Moving temp branches: ');
-        return new Promise((resolve, _reject) => {
-            this.insertRows(query, []).then(() => {
-                // Now remove entries from the temporary table
-                query = 'DELETE FROM temp_branch_entries';
-                console.log('Deleting temp branches: ');
-                this.insertRows(query, []).then((res) => {
-                    resolve(res);
-                });
-            });
-        });
+        await this.insertRows(query, []);
+        // Now remove entries from the temporary table
+        query = 'DELETE FROM temp_branch_entries';
+        console.log('Deleting temp branches: ');
+        return await this.insertRows(query, []);
     },
 
     //Function to temporarily save a branch entry
@@ -378,16 +380,11 @@ export const databaseInsertService = {
         query += 'FROM temp_unique_answers';
 
         console.log('Moving temp unique answers: ');
-        return new Promise((resolve) => {
-            this.insertRows(query, []).then(() => {
-                // Now remove entries from the temporary table
-                query = 'DELETE FROM temp_unique_answers';
-                console.log('Deleting temp answers: ');
-                this.insertRows(query, []).then((res) => {
-                    resolve(res);
-                });
-            });
-        });
+        await this.insertRows(query, []);
+        // Now remove entries from the temporary table
+        query = 'DELETE FROM temp_unique_answers';
+        console.log('Deleting temp answers: ');
+        return await this.insertRows(query, []);
     },
 
     //Function to insert a setting field-value

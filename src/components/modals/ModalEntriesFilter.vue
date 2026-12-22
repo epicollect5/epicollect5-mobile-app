@@ -348,11 +348,11 @@ export default {
 			}, PARAMETERS.DELAY_LONG);
 		},
 		onFromChange (canonical) {
-			state.filters.from = utilsService.getInputFormattedDate(canonical);
+			state.filters.from = canonical ? utilsService.getInputFormattedDate(canonical) : null;
 			methods.filterByDate();
 		},
 		onToChange (canonical) {
-			state.filters.to = utilsService.getInputFormattedDate(canonical);
+			state.filters.to = canonical ? utilsService.getInputFormattedDate(canonical) : null;
 			methods.filterByDate();
 		},
 		onFromClear () {

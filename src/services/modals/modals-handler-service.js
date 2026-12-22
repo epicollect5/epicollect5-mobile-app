@@ -45,6 +45,14 @@ export const modalsHandlerService = {
     get confirmEmail () {
         return this.modals.confirmEmail;
     },
+    //drop a modal reference only if it still points to the given instance:
+    //a modal re-presented while the previous dismissal was pending keeps its slot
+    forget (key, modal) {
+        if (this.modals[key] === modal) {
+            this.modals[key] = null;
+            this._presentationOrder = this._presentationOrder.filter((presentedKey) => presentedKey !== key);
+        }
+    },
     //dismiss all modals
     //imp: dismiss stacked modals from the topmost (last presented) to the bottom one,
     //imp: waiting for each to be fully removed. Dismissing all of them at once

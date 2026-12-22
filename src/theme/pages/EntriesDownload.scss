@@ -18,3 +18,13 @@
     justify-content: flex-end;
     padding: 0;
 }
+
+// In-place button spinner: match the slotted ion-icon it replaces
+// (1.35em, button contrast color) so the button keeps its height and the
+// spinner stays dark on the secondary button face.
+.download-entries-spinner {
+    width: 1.35em;
+    height: 1.35em;
+    --color: var(--ion-color-secondary-contrast);
+    color: var(--ion-color-secondary-contrast);
+}

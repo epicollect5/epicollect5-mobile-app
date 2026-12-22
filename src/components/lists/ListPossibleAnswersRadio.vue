@@ -1,10 +1,10 @@
 <template>
 	<ion-list
 		class="possible-answers-list ion-no-padding"
-		:class="{ 'has-error': hasError }"
+		:class="{ 'has-error': hasError, 'animate__animated animate__fadeIn': !isGroupInput }"
 	>
 		<div
-			class="possible-answer-item animate__animated animate__fadeIn"
+			class="possible-answer-item"
 			v-for="possibleAnswer in state.possibleAnswersChunk"
 			:key="possibleAnswer.answer_ref"
 			:class="state.currentSelectedAnswers.indexOf(possibleAnswer.answer_ref) > -1 ? 'checkbox-checked' : ''"

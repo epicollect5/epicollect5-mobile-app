@@ -25,11 +25,10 @@ export const utilsService = {
     },
 
     getInputFormattedDate(date) {
-        const year = date.slice(0, 4);
-        const month = date.slice(5, 7);
-        const day = date.slice(8, 10);
-
-        return year + '-' + month + '-' + day;
+        //reuse the date validator: slicing arbitrary input turned '' into '--'
+        //and '--' into '----', which the native picker then failed to parse
+        const normalized = this.normalizeToISODateOnlyEmpty(date);
+        return normalized ? normalized.slice(0, 10) : '';
     },
     //https://stackoverflow.com/questions/49330139/date-toisostring-but-local-time-instead-of-utc
     toISOStringLocale(d) {
