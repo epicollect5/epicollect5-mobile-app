@@ -1,0 +1,51 @@
+ios/App/App.xcodeproj/project.pbxproj
+  s_0a1c252f2d0b0e::t_de63330dfbd782 387,395,417,425
+package-lock.json
+  s_0a1c252f2d0b0e::t_c0153373162d17 3,9
+CHANGELOG.md
+  s_608a5cd04bf7e7::t_9971f0ec93cbc0 6
+  s_0a1c252f2d0b0e::t_3a58bd52b4e4a6 3-5,7
+src/components/questions/QuestionTime.vue
+  s_608a5cd04bf7e7::t_1b2295087c5c07 23,37,64
+  s_608a5cd04bf7e7::t_91eb53c6110d83 59
+android/app/build.gradle
+  s_0a1c252f2d0b0e::t_3a58bd52b4e4a6 23-24
+src/components/GridQuestionNarrow.vue
+  s_608a5cd04bf7e7::t_91eb53c6110d83 5-6
+package.json
+  s_0a1c252f2d0b0e::t_3a58bd52b4e4a6 3
+src/components/questions/QuestionDate.vue
+  s_608a5cd04bf7e7::t_91eb53c6110d83 61
+  s_608a5cd04bf7e7::t_1b2295087c5c07 24,38,66
+tests/unit/components/GridQuestionWide.spec.js
+  s_608a5cd04bf7e7::t_d6b21d06958517 1-22
+tests/unit/components/questions/question-error.spec.js
+  s_608a5cd04bf7e7::t_d6b21d06958517 87,167-170
+  s_608a5cd04bf7e7::t_15749cea375e3b 171
+tests/unit/components/GridQuestionNarrow.spec.js
+  s_608a5cd04bf7e7::t_d6b21d06958517 19-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "af08149a23bc9de5f096aca51f376f16ed318b35",
+  "prompts": {},
+  "sessions": {
+    "s_0a1c252f2d0b0e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e74-6c10-7b51-b689-88af80d69915",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Mirko <mirko.menegazzo@gmail.com>"
+    },
+    "s_608a5cd04bf7e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ec6-2881-7430-9ca1-42abb757fd00",
+        "model": "gpt-6-luna"
+      },
+      "human_author": null
+    }
+  }
+}
