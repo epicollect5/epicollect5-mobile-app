@@ -1,0 +1,320 @@
+.agents/skills/qa/SKILL.md
+  h_2231ff2aa93473 11-14
+.agents/skills/release/SKILL.md
+  h_2231ff2aa93473 3,9-11,108-160
+.gitignore
+  h_2231ff2aa93473 63
+.npmrc
+  h_2231ff2aa93473 2
+AGENTS.md
+  h_2231ff2aa93473 94-97
+CHANGELOG.md
+  h_2231ff2aa93473 3-17
+README.md
+  h_2231ff2aa93473 30-60
+android/app/build.gradle
+  h_2231ff2aa93473 3-10,23-24,33-34,40
+android/app/capacitor.build.gradle
+  h_2231ff2aa93473 10-15,17,19-20,44
+android/app/proguard-rules.pro
+  h_2231ff2aa93473 22-46
+android/app/src/main/assets/capacitor.config.json
+  h_2231ff2aa93473 20,31
+android/app/src/main/assets/capacitor.plugins.json
+  h_2231ff2aa93473 94-97,113-116
+android/app/src/main/java/uk/ac/imperial/epicollect/five/MainActivity.java
+  h_2231ff2aa93473 3-5,9-23
+android/app/src/main/res/xml/config.xml
+  h_2231ff2aa93473 69-73,78
+android/build.gradle
+  h_2231ff2aa93473 10-11
+android/capacitor.settings.gradle
+  h_2231ff2aa93473 5-10,80-82
+android/gradle/wrapper/gradle-wrapper.properties
+  h_2231ff2aa93473 3-7
+android/gradlew
+  h_2231ff2aa93473 1,4,18-19,22-64,68,70-82,85-89,92,96,103,110-114,117,123,125,134-137,141,145-160,163-169,172-176,178-187,189-197,202-203,205-219,222-247
+android/gradlew.bat
+  h_2231ff2aa93473 16-17,19,22,26-54,57-58,62-64,73,75-79,81-82,88,90-94,96-97,104-107,109-112
+android/variables.gradle
+  h_2231ff2aa93473 3-6,8-9,11,15
+capacitor.config.json
+  h_2231ff2aa93473 20,31
+docs/ARCHITECTURE.md
+  h_2231ff2aa93473 37-39,52-76,290,318,358,365-370,391-402,436-449,583,870-874,877,909-910
+docs/LOCKDOWN-MODE.md
+  h_2231ff2aa93473 1-72
+docs/issues/draft/camera-interim-bugs.md
+  h_2231ff2aa93473 1-32
+docs/known-review-false-positives.md
+  h_2231ff2aa93473 45,99-111
+docs/workflows/qa.md
+  h_2231ff2aa93473 56
+ios/App/App.xcodeproj/project.pbxproj
+  h_2231ff2aa93473 10,20-21,26,37,40,95-97,243-245,387,395,417,425
+ios/App/App/App.swift
+  h_2231ff2aa93473 1-20
+ios/App/App/AppDelegate.swift
+  h_2231ff2aa93473 4,10-17,20-24
+ios/App/App/CapacitorView.swift
+  h_2231ff2aa93473 1-10
+ios/App/App/Info.plist
+  h_2231ff2aa93473 79-83
+ios/App/App/SceneDelegate.swift
+  h_2231ff2aa93473 1-3
+ios/App/App/capacitor.config.json
+  h_2231ff2aa93473 20,31,63,68-69
+ios/App/App/config.xml
+  h_2231ff2aa93473 74-77,82
+ios/App/Podfile
+  h_2231ff2aa93473 14-16,38
+ios/App/Podfile.lock
+  h_2231ff2aa93473 8-9,11,13,15-16,20-22,24,26,28-29,31-32,34,36,40,42,44,46,48,50,54,56,58-59,62,66-69,115-117,119,123,153,228-229,238-243,245-252,254-259,261-263,265-267,269,271,273-275,277,280,282
+package-lock.json
+  h_2231ff2aa93473 3,9,14-33,35,37-40,65,90,230-232,235,239-241,244,248-250,253,257-259,265,269-271,278,292,300,304-306,309,313-315,322-324,327,331-333,336,340-342,348,352-354,360,364-366,369,373-375,378,382-384,387,391-393,396,400-402,405,409-411,414,418-420,423,427-429,432,436-438,441,451-453,456,480,516-518,521,525-527,533,567-574,576-577,2605,2728-2740,4137,4617-4621,6617,6935,9131,9349,9859,10551,11327,12431-12433,12437,12440
+package.json
+  h_2231ff2aa93473 3,11,44,51-70,72,74-77,102,127,154-156
+scripts/check-diagnostic-modules.js
+  h_2231ff2aa93473 1-94
+scripts/fake-entries-upload.js
+  h_2231ff2aa93473 1-1175
+src/components/DateTimeField.vue
+  h_2231ff2aa93473 186-189,192-196,200-202,205-206,264-265,328-329
+src/components/auth/CardLoginDefault.vue
+  h_2231ff2aa93473 94-98,117-130,132-137,139-142
+src/components/lists/ListAnswers.vue
+  h_2231ff2aa93473 2,6
+src/components/lists/ListItemProjects.vue
+  h_2231ff2aa93473 15,30,67-76
+src/components/lists/ListPossibleAnswersCheckbox.vue
+  h_2231ff2aa93473 4,7
+src/components/lists/ListPossibleAnswersRadio.vue
+  h_2231ff2aa93473 4,7
+src/components/lists/ListSavedAnswers.vue
+  h_2231ff2aa93473 2,4
+src/components/modals/ModalEntriesBranchFilter.vue
+  h_2231ff2aa93473 336,340
+src/components/modals/ModalEntriesFilter.vue
+  h_2231ff2aa93473 351,355
+src/components/modals/ModalPasswordlessSend.vue
+  h_2231ff2aa93473 43,46,65,68,94-97,102-106,109-128,130-147,150-154,158-161
+src/components/modals/ModalProjectUpdater.vue
+  h_2231ff2aa93473 32-36,39,44,114,116,119-123,125,127,130-131,133,135-136,138,149
+src/components/questions/QuestionGroup.vue
+  h_2231ff2aa93473 20
+src/config/index.js
+  h_2231ff2aa93473 22,289-298,329
+src/config/strings.js
+  h_2231ff2aa93473 10,17,250,261-262,549,560-561,848,859-860,1147,1158-1159,1204,1446,1457-1458,1745,1756-1757,2044,2055-2056,2095,2343,2354-2355,2642,2653-2654
+src/main.js
+  h_2231ff2aa93473 13,100-105,110-113,128-130
+src/models/project-model.js
+  h_2231ff2aa93473 53-62
+src/pages/Entries.vue
+  h_2231ff2aa93473 44,209-212,271-279,281,303,332-345,360,447-451,456-470,492-503,567-572
+src/pages/EntriesAdd.vue
+  h_2231ff2aa93473 459-464,466-474
+src/pages/EntriesDownload.vue
+  h_2231ff2aa93473 46-51,53,145,181,188-193,262
+src/pages/EntriesUpload.vue
+  h_2231ff2aa93473 545-552
+src/pages/Projects.vue
+  h_2231ff2aa93473 141-143
+src/pages/ProjectsAdd.vue
+  h_2231ff2aa93473 96,104-109,114-124,174-178,180
+src/pages/Settings.vue
+  h_2231ff2aa93473 478-481
+src/services/database/database-insert-service.js
+  h_2231ff2aa93473 8,16-17,19-25,267-271,383-387
+src/services/database/database-select-service.js
+  h_2231ff2aa93473 6,31-32,34-40,464-485,625-653
+src/services/database/database-update-service.js
+  h_2231ff2aa93473 11-14,16-17,186-225
+src/services/entries-download-service.js
+  h_2231ff2aa93473 23,292-293,450-452,454-458,460-468,470-471,473-474
+src/services/entry/entries-list-service.js
+  h_2231ff2aa93473 66-79
+src/services/entry/entry-service.js
+  h_2231ff2aa93473 36-48,73,243,492,498,510
+src/services/errors-service.js
+  h_2231ff2aa93473 2,47-53
+src/services/init-service.js
+  h_2231ff2aa93473 13,45,55-58,70-72,205-207,219-236,243-244,252-256,260-261,265-266,269-271,274-280
+src/services/modals/modals-handler-service.js
+  h_2231ff2aa93473 48-55
+src/services/notification-service.js
+  h_2231ff2aa93473 24-26,32-77,492,534-539,541-552,598-600
+src/services/utilities/datetime-picker-service.js
+  h_2231ff2aa93473 4,77-87,114,122-124,155,161-163,183-184
+src/services/utilities/db-diagnostics-service.js
+  h_2231ff2aa93473 1-242
+src/services/utilities/location-cordova-service.js
+  h_2231ff2aa93473 46-49
+src/services/utilities/rollbar-service.js
+  h_2231ff2aa93473 4,18,20,24,34-99,133,161-196,224-226,286-288,295-314,319,327-331,344,364,368,373-398
+src/services/utilities/utils-service.js
+  h_2231ff2aa93473 28-31
+src/services/utilities/versioning-service.js
+  h_2231ff2aa93473 143-216,219-240,242-256,258-263,265-268,271-278,342-343,345-346,461-462,488-540,545-547,551-560,563-564,567-577,586-587,590-595,597-601,604-605,608-611,614-615,620-635,641-645,647,651-657,666-667,670-675,677-681,684-685,688-690,693-694,697-713,727-744,746-754,756-758,760-765,767-768,770-776,779-785,806-815
+src/services/validation/common-validate.js
+  h_2231ff2aa93473 85-94
+src/services/validation/project-validate.js
+  h_2231ff2aa93473 6,118-138
+src/services/validation/regex-service.js
+  h_2231ff2aa93473 1,3,34-44,110-120
+src/services/web-service.js
+  h_2231ff2aa93473 502-505,507-514
+src/stores/db-store.js
+  h_2231ff2aa93473 9-12
+src/stores/root-store.js
+  h_2231ff2aa93473 73-76
+src/theme/components/modals/ModalProjectUpdater.scss
+  h_2231ff2aa93473 12-16,18
+src/theme/mixins.scss
+  h_2231ff2aa93473 380-386
+src/theme/pages/EntriesDownload.scss
+  h_2231ff2aa93473 21-30
+src/use/answers/fetch-answers.js
+  h_2231ff2aa93473 178-185,257-261,274-275
+src/use/entries/add-fake-entries.js
+  h_2231ff2aa93473 12,33-35,37-52,54-72,74-78,80-92,94,96,99,102,105-107,110-134,136-137,139-177,179,181-208
+src/use/entry/boot-native.js
+  h_2231ff2aa93473 17,28-31,57-63,83-90,154-156
+src/use/entry/error-reporting-consent.js
+  h_2231ff2aa93473 23,31,35,57
+src/use/project/add-project.js
+  h_2231ff2aa93473 171-177
+src/use/project/delete-project.js
+  h_2231ff2aa93473 80-81
+src/use/project/show-updater-modal.js
+  h_2231ff2aa93473 34
+src/use/project/update-local-project.js
+  h_2231ff2aa93473 54-60
+src/use/project/update-project.js
+  h_2231ff2aa93473 60-66
+src/use/questions/photo-take.js
+  h_2231ff2aa93473 4
+tests/unit/components/DateTimeField.spec.js
+  h_2231ff2aa93473 148-180,232-236
+tests/unit/components/ListItemProjects.spec.js
+  h_2231ff2aa93473 146-160
+tests/unit/components/auth/CardLoginDefault.spec.js
+  h_2231ff2aa93473 1-88
+tests/unit/components/globals/RightDrawer.spec.js
+  h_2231ff2aa93473 500,546
+tests/unit/components/modals/ModalEntriesBranchFilter.spec.js
+  h_2231ff2aa93473 172-187
+tests/unit/components/modals/ModalEntriesFilter.spec.js
+  h_2231ff2aa93473 171-186
+tests/unit/components/modals/ModalPasswordlessSend.spec.js
+  h_2231ff2aa93473 1,5-7,15-17,38-93
+tests/unit/components/modals/ModalProjectUpdater.spec.js
+  h_2231ff2aa93473 24,27,39-133
+tests/unit/components/questions/Dropzone.spec.js
+  h_2231ff2aa93473 17-21
+tests/unit/components/questions/QuestionBranch.spec.js
+  h_2231ff2aa93473 291,312-313
+tests/unit/datetime-picker.spec.js
+  h_2231ff2aa93473 24-31,34-43
+tests/unit/ios-safe-area.spec.js
+  h_2231ff2aa93473 1-19
+tests/unit/main.spec.js
+  h_2231ff2aa93473 156-173
+tests/unit/models/project-model.spec.js
+  h_2231ff2aa93473 1,91-125
+tests/unit/notification-service.spec.js
+  h_2231ff2aa93473 2,796-800,804-813,823-826,834-880,977-1088
+tests/unit/pages/Entries.spec.js
+  h_2231ff2aa93473 15-16,167-218,296-465
+tests/unit/pages/EntriesAdd.spec.js
+  h_2231ff2aa93473 187-209
+tests/unit/pages/EntriesDownload.spec.js
+  h_2231ff2aa93473 1-203
+tests/unit/pages/EntriesUpload.spec.js
+  h_2231ff2aa93473 290-322
+tests/unit/pages/Projects.spec.js
+  h_2231ff2aa93473 99-115
+tests/unit/pages/ProjectsAdd.spec.js
+  h_2231ff2aa93473 1-157
+tests/unit/pages/Settings.spec.js
+  h_2231ff2aa93473 61,141-157
+tests/unit/scripts/check-diagnostic-modules.spec.js
+  h_2231ff2aa93473 1-62
+tests/unit/scripts/fake-entries-upload.spec.js
+  h_2231ff2aa93473 1-556
+tests/unit/services/database/database-insert-service.spec.js
+  h_2231ff2aa93473 144-154,204-214
+tests/unit/services/database/database-select-service.spec.js
+  h_2231ff2aa93473 149-203,323-375
+tests/unit/services/database/database-update-service.spec.js
+  h_2231ff2aa93473 193-295
+tests/unit/services/database/db-diagnostics-statement.spec.js
+  h_2231ff2aa93473 1-98
+tests/unit/services/entries-download-service.spec.js
+  h_2231ff2aa93473 159,635-770
+tests/unit/services/entry/entries-list-service.spec.js
+  h_2231ff2aa93473 15-17,109-147
+tests/unit/services/entry/entry-service.spec.js
+  h_2231ff2aa93473 16-17,160-190,322-374
+tests/unit/services/entry/update-local-project.spec.js
+  h_2231ff2aa93473 57-59
+tests/unit/services/entry/validate-answer-alert.spec.js
+  h_2231ff2aa93473 100-102,118-129,274-322
+tests/unit/services/errors-service.spec.js
+  h_2231ff2aa93473 1-47
+tests/unit/services/init-service.spec.js
+  h_2231ff2aa93473 51-64,113-150,179-197,247-249,260,262-264,274-349
+tests/unit/services/modals/modals-handler-service.spec.js
+  h_2231ff2aa93473 138-163
+tests/unit/services/utilities/datetime-picker-service.spec.js
+  h_2231ff2aa93473 63-65,84-86,161-187
+tests/unit/services/utilities/db-diagnostics-service.spec.js
+  h_2231ff2aa93473 1-281
+tests/unit/services/utilities/location-cordova-service.spec.js
+  h_2231ff2aa93473 1-57
+tests/unit/services/utilities/rollbar-service.spec.js
+  h_2231ff2aa93473 1-4,96-186,224-376
+tests/unit/services/utilities/versioning-service.spec.js
+  h_2231ff2aa93473 17-19,21-23,31-35,61-63,75-78,101-113,167-414,560,581,584,647,661,832-906,914,920,987,1055,1132-1656,1750-1751,1768,1774,1793,1815-1816,1830
+tests/unit/upload-data-service.spec.js
+  h_2231ff2aa93473 37,42,68,76,102,110,136,144,170,178,204,212,238,246,272,280,306,314,340,348,374,382,408,416,442,450
+tests/unit/use/add-fake-entries.spec.js
+  h_2231ff2aa93473 1-144
+tests/unit/use/add-project.spec.js
+  h_2231ff2aa93473 160-173
+tests/unit/use/entry/boot-native.spec.js
+  h_2231ff2aa93473 1-173
+tests/unit/use/error-reporting-consent.spec.js
+  h_2231ff2aa93473 26,49,62,71,83,95,108,123
+tests/unit/use/fetch-answers.spec.js
+  h_2231ff2aa93473 26,52-53,59,79-86,167-169,310-389
+tests/unit/use/questions/photo-take.spec.js
+  h_2231ff2aa93473 5,71,683
+tests/unit/use/show-updater-modal.spec.js
+  h_2231ff2aa93473 51,59
+tests/unit/use/update-local-project.spec.js
+  h_2231ff2aa93473 43
+tests/unit/utils-service.spec.js
+  h_2231ff2aa93473 30-37
+tests/unit/validation/common-validate.spec.js
+  h_2231ff2aa93473 2,121-168
+tests/unit/validation/project-validate.spec.js
+  h_2231ff2aa93473 29-31,40,42,55,78,409-503
+tests/unit/validation/regex-service.spec.js
+  h_2231ff2aa93473 1,5,8-9,34,52-55,62,67-70,163-201
+tests/unit/web-service.spec.js
+  h_2231ff2aa93473 65-105
+vite.config.js
+  h_2231ff2aa93473 203-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "95bb17773a040f55a007c9f61569b0123096202c",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
