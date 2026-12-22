@@ -1,0 +1,33 @@
+src/services/auth/auth-apple-service.js
+  s_0a1c252f2d0b0e::t_81c188d887f61a 30,41-45,47-50,69,78,101-102,108,129,134-138
+  s_0a1c252f2d0b0e::t_56927b9e1c2b92 31,39-40
+  s_0a1c252f2d0b0e::t_db5690f69e7af3 32-38
+  s_0a1c252f2d0b0e::t_048ce2cd0480b4 28
+tests/unit/services/auth/auth-apple-service.spec.js
+  s_0a1c252f2d0b0e::t_977c7178f54235 113-115
+  s_0a1c252f2d0b0e::t_6644ca93495db7 122-142,208,212-223,232,235-245
+  s_0a1c252f2d0b0e::t_8e0cb90b573c34 143-158
+  s_0a1c252f2d0b0e::t_ec1bc96fc1061d 112,116-121
+  s_0a1c252f2d0b0e::t_7dc949cf597e51 159-169,246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "16bfbfea9cf10259cf7e9a5ae349be81da4ecf94",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_0a1c252f2d0b0e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e74-6c10-7b51-b689-88af80d69915",
+        "model": "gpt-6-luna"
+      },
+      "human_author": null
+    }
+  }
+}
